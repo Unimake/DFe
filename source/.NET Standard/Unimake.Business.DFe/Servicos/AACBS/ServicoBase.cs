@@ -206,9 +206,20 @@ namespace Unimake.Business.DFe.Servicos.AACBS
                 using (var formulario = new FormUrlEncodedContent(new[] {
                     new System.Collections.Generic.KeyValuePair<string, string>("grant_type", "client_credentials") }))
                 {
-                    var resultado = (RetAutenticar)Enviar(metodoAutenticacao, emissor, formulario, basic, true, RespostaAACBS.Autenticacao);
+                    var httpAutenticacao = (HttpStatusCode)0;
+                    var resultado = (RetAutenticar)Enviar(metodoAutenticacao, emissor, formulario, basic, true, (json, http) =>
+                    {
+                        httpAutenticacao = http;
+                        return RespostaAACBS.Autenticacao(json, http);
+                    });
                     GerarRetornoValidado(resultado, true);
-                    if (resultado.Error != null) SessaoObservacaoDisponibilidade.InformarRejeicaoAutenticacao();
+                    if (resultado.Error != null)
+                    {
+                        SessaoObservacaoDisponibilidade.InformarRejeicaoAutenticacao();
+                        // Fora do parser: a falha OAuth validada não deve virar erro técnico de contrato.
+                        if (Operacao != Servico.AACBSAutenticar)
+                            throw new AACBSAutenticacaoException(resultado.Error, httpAutenticacao);
+                    }
                     return resultado;
                 }
             });
