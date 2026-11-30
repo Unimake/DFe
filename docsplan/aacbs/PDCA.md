@@ -11,7 +11,7 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-002 | Classes XML, XSDs de envio e retorno, validação, integração com recursos da DLL e testes | APPROVED | Aprovação explícita do DEV após correções e nova revisão do ticket |
 | AACBS-003 | Infraestrutura, autenticação, configuração e transporte; débitos com prova offline seguida de ciclo real | APPROVED | Aprovação explícita do DEV em 24/11/2026, liberando AACBS-004 |
 | AACBS-004 | Créditos, pagamentos, recolhimentos e DARF RAD/PCONT; cobertura integral e provas reais incrementais | APPROVED | Aprovação explícita do DEV em 25/11/2026; limitações reais registradas para consolidação na 005 |
-| AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | BLOCKED | RAD-01 autorizada e executada uma vez: HTTP 404, sem retorno fiscal validado; resultado indeterminado exige reconciliação. Demais pendências reais preservadas |
+| AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
 
 ## Estados
 
@@ -152,3 +152,21 @@ Estado AACBS-005 mantido BLOCKED nos critérios reais. Esta prova complementar n
 Atendimento **202601396763**, origem **Receita Atende**, data **25/11/2026**, serviço **Apuração Assistida**, status **Aguardando atendimento**. O DEV confirmou o endereço onde abriu e deve consultar o chamado: [Portal Tributação sobre Consumo — categoria 146](https://consumo.tributos.gov.br/lista-grupo?categoria=146). Os dados e o link estão centralizados no [registro do protocolo](encaminhamento-receita/README.md#protocolo-e-consulta-do-chamado). O horário de abertura não foi informado.
 
 Registro baseado na mensagem do DEV, sem consultar o portal, enviar mensagem, chamar APIs ou alterar journals. Não há resposta da Receita registrada. O protocolo de atendimento não é tíquete fiscal nem comprova geração/ausência de DARF. AACBS-005 permanece BLOCKED nos critérios reais, sem nova autorização de consumo.
+
+## Encerramento sem prova real de DARF — 30/11/2026
+
+| Data | Etapa | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-11-30 | AACBS-005 | BLOCKED | DELIVERED_FOR_REVIEW | DEV informou que a Receita não respondeu e determinou adiar DARF para encerrar o plano sem essa execução. Critério DARF real dispensado para este fechamento; entrega técnica submetida ao aceite final, com pagamentos/recolhimentos 404 e débitos sem itens como ressalvas ainda explícitas |
+
+A [matriz vigente de fechamento](FECHAMENTO-2026-11-30.md) define o restante: aceite final do DEV com as limitações identificadas e commit dos registros quando solicitado. Não há implementação, teste, build ou empacotamento adicional previsto por esta alteração documental. Não houve nova execução fiscal, consulta ao portal ou alteração de dados privados. A mudança não reconcilia RAD-01, não libera repetição e não aprova automaticamente a etapa. Os registros anteriores de BLOCKED permanecem como histórico da exigência real então vigente.
+
+## Aprovação final e encerramento técnico — 30/11/2026
+
+| Data | Etapa | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-11-30 | AACBS-005 | DELIVERED_FOR_REVIEW | APPROVED | DEV aprovou explicitamente a etapa e o encerramento técnico do plano, com DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos HTTP 404 e débitos reais somente com retorno vazio |
+
+Aprovação recebida: "Aprovo o encerramento técnico da AACBS-005 e do plano AACBS, com DARFs reais adiados, pagamentos e recolhimentos sem comprovação real devido aos HTTP 404 e débitos reais validados somente com retorno vazio. Preserve as pendências e condições de retomada para tratamento futuro."
+
+**Plano AACBS encerrado tecnicamente com ressalvas aprovadas.** Etapas 000 a 005 APPROVED. Não há sucessora automática nem execução técnica restante no escopo encerrado. Os [registros de fechamento](FECHAMENTO-2026-11-30.md) aguardam somente versionamento quando solicitado. Reconciliação da RAD-01, consultas ambíguas, PCONT elegível, débitos preenchidos e PRR permanecem pendências futuras, sem sucesso presumido, sem remoção dos journals e sem autorização de replay. Publicação e integração de consumidores permanecem fora do escopo.

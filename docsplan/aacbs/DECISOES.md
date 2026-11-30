@@ -82,3 +82,13 @@ O DEV revisou CNPJ/chave/opção no visualizador local e confirmou: "Sim. Confir
 ## Consolidação para encaminhamento — 25/11/2026
 
 O DEV determinou consolidar o encerramento técnico com pendências reais explícitas e preparar a solicitação à Receita para reconciliar RAD-01 e esclarecer os 404 de RAD, pagamentos e recolhimentos. Proibiu repetir chamadas, emitir novos DARFs e enviar mensagens externas; o material deve ficar pronto para encaminhamento pelo próprio DEV. A [consolidação](ENCERRAMENTO-TECNICO.md) e o [guia de envio](encaminhamento-receita/README.md) registram a entrega. A orientação não aprova integralmente a etapa, não reconcilia as tentativas e não libera novo consumo. O responsável pelo contato é o DEV; a equipe técnica retomará a análise quando houver resposta ou massa autorizada, conforme os critérios documentados.
+## Adiamento de DARF real para encerramento — 30/11/2026
+
+O DEV informou ausência de resposta da Receita e determinou: "Anote no plano para fazermos o DARF em outro momento e vamos encerrar o plano sem ele." A prova real de RAD/PCONT deixa de ser condição de encerramento deste plano. Implementação e provas offline permanecem entregues. Não remover serviços, schemas, XMLs, journals ou bloqueios; a RAD-01 continua indeterminada e exige reconciliação antes de eventual reemissão. O cenário PCONT permanece futuro. Sem novas chamadas ou consulta ao atendimento.
+
+O [fechamento atualizado](FECHAMENTO-2026-11-30.md) registra a exceção explícita e os passos restantes. Essa decisão não declara pagos/emitidos DARFs nem comprova pagamentos/recolhimentos reais. Essas consultas e débitos sem itens devem constar do aceite final com ressalvas do DEV. Não foi presumida aprovação integral da AACBS-005.
+## Aceite final com ressalvas — 30/11/2026
+
+O DEV aprovou explicitamente o encerramento técnico da AACBS-005 e do plano AACBS, incluindo DARFs reais adiados, pagamentos/recolhimentos sem comprovação real devido aos HTTP 404 e débitos reais validados somente com retorno vazio. Determinou preservar as pendências e condições de retomada para tratamento futuro. Aprovação e transição para APPROVED estão no PDCA; a matriz vigente está em [FECHAMENTO-2026-11-30.md](FECHAMENTO-2026-11-30.md).
+
+A aprovação encerra o plano técnico com essas limitações aceitas; não comprova execução real ausente, não reconcilia RAD-01 e não autoriza novas emissões, pagamentos, publicação ou alterações em consumidores. Não foi realizado consumo fiscal, acesso privado, build, teste, pacote ou commit para registrar esta aprovação.

@@ -13,7 +13,7 @@ Estado atual: **AGUARDANDO ATENDIMENTO**, conforme os dados fornecidos pelo DEV 
 | Status | Aguardando atendimento |
 | Abertura e consulta | [Portal Tributação sobre Consumo — categoria 146](https://consumo.tributos.gov.br/lista-grupo?categoria=146) |
 
-O DEV confirmou que abriu o chamado nesse endereço e que deve consultá-lo ali. Estes dados foram registrados a partir de sua mensagem; não houve consulta ao portal ou confirmação independente de atualização do status. O horário da abertura não foi informado. O protocolo identifica o atendimento e não é tíquete fiscal ou prova de processamento da RAD-01. A AACBS-005 permanece BLOCKED nos critérios reais.
+O DEV confirmou que abriu o chamado nesse endereço e que deve consultá-lo ali. Estes dados foram registrados a partir de sua mensagem; não houve consulta ao portal ou confirmação independente de atualização do status. O horário da abertura não foi informado. O protocolo identifica o atendimento e não é tíquete fiscal ou prova de processamento da RAD-01. Em 30/11/2026, o DEV informou que ainda não recebeu resposta e adiou a validação real dos DARFs para encerrar o plano sem ela. O DEV aprovou o encerramento técnico com ressalvas em 30/11/2026, e a AACBS-005 está APPROVED; os bloqueios operacionais das tentativas ambíguas permanecem. Ver [fechamento revisto](../FECHAMENTO-2026-11-30.md).
 
 ## Mensagem
 

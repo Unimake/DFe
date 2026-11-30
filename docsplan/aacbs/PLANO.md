@@ -2,6 +2,12 @@
 
 Revisão de 24/11/2026 — AACBS-000, tentativa-0002. Preserva as decisões iniciais e incorpora o catálogo e os contratos publicados em 13/11, além do preparo local de acesso solicitado pelo DEV.
 
+## Critério de fechamento revisto — 30/11/2026
+
+O DEV determinou adiar a validação real dos DARFs RAD/PCONT e encerrar este plano sem essa execução. Essa decisão substitui a exigência de prova real de DARF como condição de encerramento nas etapas abaixo; mantém implementação, XMLs, XSDs e testes offline já entregues. A [matriz de fechamento e passos restantes](FECHAMENTO-2026-11-30.md) registra o adiamento e as demais ressalvas reais aceitas explicitamente pelo DEV. Após revisar essas ressalvas, o DEV aprovou explicitamente a AACBS-005 e o encerramento técnico do plano em 30/11/2026. O estado é APPROVED; a aprovação não comprova os resultados reais pendentes.
+
+RAD-01 permanece indeterminada e bloqueada para reenvio. Pagamentos/recolhimentos continuam sem ciclo real comprovado, e débitos sem itens reais; o aceite final do DEV citou explicitamente essas limitações. A resposta da Receita, quando chegar, permitirá avaliar uma retomada futura dentro das condições já registradas, sem disparar chamadas automaticamente.
+
 ## Orientação de continuidade — 25/11/2026
 
 O DEV decidiu manter a execução em **Produção Beta**, conforme o fluxo e os limites já autorizados, e **adiar a retomada de Produção Restrita**. A pesquisa complementar foi preservada no [dossiê PRR](evidencias/PESQUISA-PRR-2026-11-25/RESULTADO.md), incluindo fontes oficiais e históricas, URLs ainda não confirmadas, canais oficiais de atendimento, verificação local das chaves e roteiro de acesso sem DARF. PRR não é requisito para continuar o trabalho autorizado em Beta.

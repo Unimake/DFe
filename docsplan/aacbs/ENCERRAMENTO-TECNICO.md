@@ -1,6 +1,6 @@
 # Encerramento técnico da AACBS — consolidação de 25/11/2026
 
-**Entrega técnica consolidada para revisão do DEV. Validação real integral ainda bloqueada.** A AACBS-005 é a última etapa do plano; não há etapa 006 implícita. O [PDCA](PDCA.md) permanece a fonte do estado e das aprovações. Este documento não aprova a etapa, não declara sucesso dos testes reais pendentes e não autoriza novas chamadas.
+**Plano AACBS e etapa AACBS-005 encerrados tecnicamente com aprovação explícita do DEV em 30/11/2026.** O [fechamento aprovado](FECHAMENTO-2026-11-30.md) registra DARFs reais adiados, pagamentos/recolhimentos sem comprovação real e débitos reais somente com retorno vazio. Não há etapa 006 implícita. O [PDCA](PDCA.md) permanece a fonte do estado e das aprovações. A aprovação não declara sucesso dos testes reais pendentes e não autoriza novas chamadas.
 
 O DEV solicitou consolidar as pendências, preparar a solicitação à Receita e as condições de retomada, sem repetir chamadas, emitir DARFs ou enviar mensagens externas. Este encerramento é documental: zero chamadas fiscais, autenticações ou envios ao atendimento. A proposta/journals e seus bloqueios foram preservados.
 
@@ -39,6 +39,8 @@ Em 25/11/2026, após receber a versão resumida em texto de até 5.000 caractere
 
 ## Condições de retomada e responsáveis
 
+Após a decisão de 30/11/2026, as condições abaixo permanecem para uma retomada operacional futura. A reconciliação RAD-01 e o cenário PCONT não são exigências para o encerramento atual, mas continuam indispensáveis antes de eventual nova emissão. As limitações das consultas reais devem integrar o aceite com ressalvas.
+
 | Pendência | Informação/condição indispensável | Ação permitida depois de satisfeita |
 |---|---|---|
 | RAD-01 indeterminada | Receita ou mecanismo oficial precisa esclarecer a chamada original, identificada por empresa/DF-e/horário, e o eventual documento gerado. Responsável pelo contato: DEV/representante; análise da resposta: orquestrador AACBS. | Se gerou, usar o procedimento oficial de recuperação/reconciliação, sem novo POST de emissão. Se a Receita confirmar, de forma vinculada à chamada original, que não houve processamento de negócio nem geração de DARF ou outro registro, guardar a confirmação e só planejar nova tentativa com parâmetros, orçamento e autorização específica do DEV. Se houve processamento/registro, reconciliar seu desfecho pelo procedimento oficial antes de avaliar nova emissão. Ausência de documento localizado, por si, não encerra a reconciliação; resposta inconclusiva mantém o bloqueio. |
@@ -53,7 +55,7 @@ Se houver alteração de contrato/código, repetir somente os checks afetados e 
 
 ## Aceite e limite do fechamento
 
-A consolidação documental foi entregue para revisão. O estado da AACBS-005 continua **BLOCKED nos critérios reais**, sem aprovação integral presumida. O DEV pode revisar a entrega técnica e decidir sobre seu aceite com ressalvas explícitas; isso não transforma testes pendentes em sucessos, não reconcilia RAD-01 e não elimina a confirmação de cada emissão. Para encerrar a validação real integral, atender aos critérios reais acima e obter o aceite do DEV.
+A consolidação documental foi aprovada pelo DEV em 30/11/2026. O estado atual da AACBS-005 é **APPROVED**, encerrando tecnicamente o plano com as ressalvas explícitas de pagamentos/recolhimentos não comprovados, débitos vazios e DARFs reais adiados, conforme a [matriz aprovada](FECHAMENTO-2026-11-30.md). Isso não transforma testes pendentes em sucessos, não reconcilia RAD-01 e não elimina a confirmação de cada emissão futura. Validar integralmente todos os cenários reais permanece trabalho futuro, separado deste encerramento.
 
 Não há novo tráfego fiscal, emissão de token/DARF, envio externo, alteração de configuração privada, desbloqueio de journal, build, pacote, commit ou publicação nesta consolidação. Mudanças externas no projeto/exemplos foram preservadas. Os deltas documentais e os testes complementares ainda pendentes no Git poderão ser commitados quando o DEV solicitar.
 
