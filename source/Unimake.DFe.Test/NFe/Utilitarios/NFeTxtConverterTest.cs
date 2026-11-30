@@ -97,6 +97,7 @@ public class NFeTxtConverterTest
     [InlineData("000024800-credito-ciap-nfe.txt")]
     [InlineData("000107590-venda-nfce-rtc.txt")]
     [InlineData("000177783-valores-liquidos-ipi-nfe.txt")]
+    [InlineData("000035333-icms51-diferimento-nfe.txt")]
     public void ConverterDeveRetornarXmlEmMemoria(string nomeArquivo)
     {
         var arquivo = Path.Combine(Environment.CurrentDirectory, @"NFe\Resources\Txt", nomeArquivo);
@@ -117,6 +118,26 @@ public class NFeTxtConverterTest
         Assert.Equal(47, id.Length);
         Assert.Equal(documento.Chave, id.Substring(3));
         Assert.Equal(documento.Chave.Substring(43, 1), xml.DocumentElement.SelectSingleNode("*[local-name()='infNFe']/*[local-name()='ide']/*[local-name()='cDV']").InnerText);
+    }
+
+    /// <summary>
+    /// O N07 com diferimento integral deve gerar ICMS51 mesmo com os campos de FCP em branco.
+    /// </summary>
+    [Fact]
+    public void ConverterN07DeveGerarIcms51ComDiferimentoIntegral()
+    {
+        var resultado = new NFeTxtConverter().Converter(CaminhoArquivo("000035333-icms51-diferimento-nfe.txt"));
+
+        Assert.True(resultado.Sucesso, resultado.MensagemErro);
+        var xml = new XmlDocument();
+        xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+        var icms51 = xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='ICMS']/*[local-name()='ICMS51']");
+        Assert.NotNull(icms51);
+        Assert.Equal("51", icms51.SelectSingleNode("*[local-name()='CST']")?.InnerText);
+        Assert.Equal("27.00", icms51.SelectSingleNode("*[local-name()='vICMSOp']")?.InnerText);
+        Assert.Equal("100.0000", icms51.SelectSingleNode("*[local-name()='pDif']")?.InnerText);
+        Assert.Equal("27.00", icms51.SelectSingleNode("*[local-name()='vICMSDif']")?.InnerText);
+        Assert.Equal("0.00", icms51.SelectSingleNode("*[local-name()='vICMS']")?.InnerText);
     }
 
     /// <summary>
@@ -2586,6 +2607,12 @@ public class NFeTxtConverterTest
     {
         var dadosIdentificaveis = new[]
         {
+            "CORT-LINE INDUSTRIA E COMERCIO DE ACO LTDA",
+            "SUCALOG COMERCIO E RECICLAGEM DE METAIS",
+            "60652682000149",
+            "33883261000156",
+            "nfe@sucalog.com.br",
+            "ESTRADA JOSE POLI",
             "AM PNEUS DISTRIBUIDORA DE BARRA MANSA LTDA FILIAL 4",
             "CONTINENTAL DO BRASIL PRODUTOS AUTOMOTIVOS LTDA",
             "RUA ARY FONTINELLE",
