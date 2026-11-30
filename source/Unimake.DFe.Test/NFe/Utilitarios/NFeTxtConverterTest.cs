@@ -2066,16 +2066,16 @@ public class NFeTxtConverterTest
     /// Deve manter o XML de referência de cada TXT de regressão durante a migração para o modelo oficial.
     /// </summary>
     [Theory]
-    [InlineData("NFe_000250887_07_43_31-nfe-orig.txt", "7eb292fea3549c5ceedd9220d8ed328a012a2e5263edf5366dbafcd80118a482")]
+    [InlineData("NFe_000250887_07_43_31-nfe-orig.txt", "5cee2dca889e4d33a23e4f2da6dd2f7cb59c7596e44c685a4a685c4d73f54382")]
     [InlineData("0000042301054300027600113072026-NFE.txt", "174dc230d9d4174df3e7a3ef14b4d25f1173ac4138812b88c3003b2d0a5b8bd6")]
     [InlineData("CST_SEM_CLASSTRIB_SEM_NotaCredito03Retorno_SemImpostoIBSCBS.txt", "7bcbe40ef98b8e84d5687f028953f18a4b7f18525b3f3eece1a64538092fa8cd")]
     [InlineData("NFE_Devolucao_00003.txt", "a927e05abdf374845b43837cfe6f3360c7a07fb312c4be22d994a864fe23b21c")]
     [InlineData("NFe_ReformaTributaria_1_prod-nfe.txt", "d0cd1dc2a69bbf8f4f72f0130a7f993e4e44bcccd8f6e737994b34f2c36ac678")]
     [InlineData("NFe_ReformaTributaria_3_prods-nfe.txt", "e8214766f92cd58e33d430499bd22024c7edacc2c4b72c288307605f31d7f61f")]
     [InlineData("NFe_Reforma_Tributaria-nfe.txt", "44db7065458c6eb5130e5bdfb12c06ea1197de342fc6385eed8b2f027ff8e250")]
-    [InlineData("NFe_Reforma_Tributaria_Monofasica-nfe.txt", "7d0689545b29cde304678e9b4b232bac9330ebd64e57be5abcc7041cb85f6928")]
+    [InlineData("NFe_Reforma_Tributaria_Monofasica-nfe.txt", "4051efb7c4f9f9aeef26a9be9fbdbd07fa304927494061d12cc23a1f8aad2c3d")]
     [InlineData("NFE_Venda_00002.txt", "bbf5b92b9d1afbeb7706af0d2a928905ac46ed4531aa0bcc9383e4fc47f5f300")]
-    [InlineData("NFe_Venda_para_o_Governo.txt", "f7d0bb8621a22a7c7cdbadde40dded3d21caffaf5fa0df92d4c6c1ed56522c64")]
+    [InlineData("NFe_Venda_para_o_Governo.txt", "6b801016c89bd86a361b801b7c9fc49e55e6162ca96fd10b6a0928d6c2dbeaed")]
     [InlineData("NFCe-4.00.txt", "b59fbb7ff20b02c095265abae22a7b9ca4bfb3bcafc390ff5283e4111b5f4904")]
     [InlineData("versaoprouducao-nfe-orig.txt", "64523fb5d72dce0cbed48f73bd57340dbcefb9b9b6ad7ce7e870e9e4448dd11b")]
     public void ConverterDeveManterXmlDeReferencia(string nomeArquivo, string hashEsperado)

@@ -16,16 +16,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             ISSQNtot = new DFeNFe.ISSQNtot(),
             RetTrib = new DFeNFe.RetTrib(),
             ISTot = new DFeNFe.ISTot(),
-            IBSCBSTot = new DFeNFe.IBSCBSTot
-            {
-                GIBS = new DFeNFe.GIBSTot
-                {
-                    GIBSUF = new DFeNFe.GIBSUFTot(),
-                    GIBSMun = new DFeNFe.GIBSMunTot()
-                },
-                GCBS = new DFeNFe.GCBSTot(),
-                GMono = new DFeNFe.GMono()
-            }
+            IBSCBSTot = new DFeNFe.IBSCBSTot()
         };
 
         internal void Mapear(DFeNFe.NFe destino, DFeNFe.Ide identificacao, DFeNFe.Dest destinatario,
@@ -105,13 +96,6 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 total.IBSCBSTot = null;
                 return;
             }
-
-            if (!TemMonofasia(total.IBSCBSTot.GMono)) total.IBSCBSTot.GMono = null;
-            if (total.IBSCBSTot.GEstornoCred != null &&
-                total.IBSCBSTot.GEstornoCred.VIBSEstCred + total.IBSCBSTot.GEstornoCred.VCBSEstCred <= 0)
-            {
-                total.IBSCBSTot.GEstornoCred = null;
-            }
         }
 
         private static bool TemIdentificacaoTransportador(DFeNFe.Transporta transportador) =>
@@ -124,9 +108,6 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private static bool TemRetencoes(DFeNFe.RetTrib total) =>
             total.VRetPIS + total.VRetCOFINS + total.VRetCSLL + total.VBCIRRF + total.VIRRF + total.VBCRetPrev + total.VRetPrev > 0;
-
-        private static bool TemMonofasia(DFeNFe.GMono total) =>
-            total.VIBSMono + total.VCBSMono + total.VIBSMonoReten + total.VCBSMonoReten + total.VIBSMonoRet + total.VCBSMonoRet > 0;
 
         private static string VazioParaNulo(string valor) => string.IsNullOrWhiteSpace(valor) ? null : valor;
     }

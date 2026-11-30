@@ -3994,45 +3994,63 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
         {
                     //layout = "W36|vIBS|vCredPres|vCredPresCondSus|"
 
-                    totalOficial.IBSCBSTot.GIBS.VIBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCBS>(nameof(DFeNFe.GIBSCBS.VIBS)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.VCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPres)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.VCredPresCondSus = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPresCondSus)), ObOp.Obrigatorio, 15);
+                    var ibs = ObterTotalIbs();
+                    ibs.VIBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCBS>(nameof(DFeNFe.GIBSCBS.VIBS)), ObOp.Obrigatorio, 15);
+                    ibs.VCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPres)), ObOp.Obrigatorio, 15);
+                    ibs.VCredPresCondSus = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPresCondSus)), ObOp.Obrigatorio, 15);
         }
 
         private void ProcessarTotaisRetencoes(int nProd, int lenPipesRegistro)
         {
                     //layout = "W37|vDif|vDevTrib|vIBSUF|"
 
-                    totalOficial.IBSCBSTot.GIBS.GIBSUF.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.GIBSUF.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.GIBSUF.VIBSUF = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSUF>(nameof(DFeNFe.GIBSUF.VIBSUF)), ObOp.Obrigatorio, 15);
+                    var ibsUf = ObterTotalIbs().GIBSUF;
+                    ibsUf.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
+                    ibsUf.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
+                    ibsUf.VIBSUF = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSUF>(nameof(DFeNFe.GIBSUF.VIBSUF)), ObOp.Obrigatorio, 15);
         }
 
         private void ProcessarTotaisTributos(int nProd, int lenPipesRegistro)
         {
                     //layout = "W42|vDif|vDevTrib|vIBSMun|"
 
-                    totalOficial.IBSCBSTot.GIBS.GIBSMun.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.GIBSMun.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GIBS.GIBSMun.VIBSMun = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSMun>(nameof(DFeNFe.GIBSMun.VIBSMun)), ObOp.Obrigatorio, 15);
+                    var ibsMun = ObterTotalIbs().GIBSMun;
+                    ibsMun.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
+                    ibsMun.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
+                    ibsMun.VIBSMun = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSMun>(nameof(DFeNFe.GIBSMun.VIBSMun)), ObOp.Obrigatorio, 15);
         }
 
         private void ProcessarTotaisIcmsUfDest(int nProd, int lenPipesRegistro)
         {
                     //layout = "W50|vDif|vDevTrib|vCBS|vCredPres|vCredPresCondSus|"
 
-                    totalOficial.IBSCBSTot.GCBS.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GCBS.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GCBS.VCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCBS>(nameof(DFeNFe.GCBS.VCBS)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GCBS.VCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPres)), ObOp.Obrigatorio, 15);
-                    totalOficial.IBSCBSTot.GCBS.VCredPresCondSus = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPresCondSus)), ObOp.Obrigatorio, 15);
+                    var cbs = totalOficial.IBSCBSTot.GCBS ?? (totalOficial.IBSCBSTot.GCBS = new DFeNFe.GCBSTot());
+                    cbs.VDif = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDif>(nameof(DFeNFe.GDif.VDif)), ObOp.Obrigatorio, 15);
+                    cbs.VDevTrib = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.VDevTrib)), ObOp.Obrigatorio, 15);
+                    cbs.VCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCBS>(nameof(DFeNFe.GCBS.VCBS)), ObOp.Obrigatorio, 15);
+                    cbs.VCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPres)), ObOp.Obrigatorio, 15);
+                    cbs.VCredPresCondSus = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCredPres>(nameof(DFeNFe.GIBSCredPres.VCredPresCondSus)), ObOp.Obrigatorio, 15);
+        }
+
+        private DFeNFe.GIBSTot ObterTotalIbs()
+        {
+            if (totalOficial.IBSCBSTot.GIBS == null)
+            {
+                totalOficial.IBSCBSTot.GIBS = new DFeNFe.GIBSTot
+                {
+                    GIBSUF = new DFeNFe.GIBSUFTot(),
+                    GIBSMun = new DFeNFe.GIBSMunTot()
+                };
+            }
+
+            return totalOficial.IBSCBSTot.GIBS;
         }
 
         private void ProcessarTotaisFcpUfDest(int nProd, int lenPipesRegistro)
         {
                     //layout = "W57|vIBSMono|vCBSMono|vIBSMonoReten|vCBSMonoReten|vIBSMonoRet|vCBSMonoRet|"
 
-                    var monofasia = totalOficial.IBSCBSTot.GMono;
+                    var monofasia = totalOficial.IBSCBSTot.GMono ?? (totalOficial.IBSCBSTot.GMono = new DFeNFe.GMono());
                     monofasia.VIBSMono = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GMonoPadrao>(nameof(DFeNFe.GMonoPadrao.VIBSMono)), ObOp.Obrigatorio, 15);
                     monofasia.VCBSMono = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GMonoPadrao>(nameof(DFeNFe.GMonoPadrao.VCBSMono)), ObOp.Obrigatorio, 15);
                     monofasia.VIBSMonoReten = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GMonoReten>(nameof(DFeNFe.GMonoReten.VIBSMonoReten)), ObOp.Obrigatorio, 15);
@@ -4043,11 +4061,19 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ProcessarTotaisFcpUfRemet(int nProd, int lenPipesRegistro)
         {
-                    totalOficial.IBSCBSTot.GEstornoCred = new DFeNFe.GEstornoCred
+                    var campos = Registro.Split('|');
+                    var informouEstorno = (campos.Length > 1 && !string.IsNullOrWhiteSpace(campos[1])) ||
+                        (campos.Length > 2 && !string.IsNullOrWhiteSpace(campos[2]));
+                    var valorIbs = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VIBSEstCred)), ObOp.Opcional, 1, 13);
+                    var valorCbs = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VCBSEstCred)), ObOp.Opcional, 1, 13);
+                    if (informouEstorno)
                     {
-                        VIBSEstCred = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VIBSEstCred)), ObOp.Opcional, 1, 13),
-                        VCBSEstCred = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VCBSEstCred)), ObOp.Opcional, 1, 13)
-                    };
+                        totalOficial.IBSCBSTot.GEstornoCred = new DFeNFe.GEstornoCred
+                        {
+                            VIBSEstCred = valorIbs,
+                            VCBSEstCred = valorCbs
+                        };
+                    }
         }
 
         private void ProcessarTotalTributacaoSimplesNacional()
