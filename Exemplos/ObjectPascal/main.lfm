@@ -1,36 +1,41 @@
 object frmPrincipal: TfrmPrincipal
   Left = 1078
-  Height = 820
+  Height = 1268
   Top = 404
-  Width = 1280
+  Width = 2383
   Caption = 'Como utilizar a DLL Unimake.DFe para envio de NFe, NFCe, CTe, etc.'
-  ClientHeight = 820
-  ClientWidth = 1280
-  DesignTimePPI = 144
-  LCLVersion = '4.6.0.0'
+  ClientHeight = 1268
+  ClientWidth = 2383
   Constraints.MinHeight = 700
   Constraints.MinWidth = 1000
+  DesignTimePPI = 144
   Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
   OnCreate = FormCreate
   object PgDocumentos: TPageControl
     Left = 0
-    Height = 820
+    Height = 1268
     Top = 0
-    Width = 1280
+    Width = 2383
     ActivePage = TabDocumentos
     Align = alClient
+    TabIndex = 0
     TabOrder = 0
     object TabDocumentos: TTabSheet
       Caption = 'Demais documentos'
-      ClientHeight = 780
-      ClientWidth = 1272
+      ClientHeight = 1230
+      ClientWidth = 2375
       object ScbDocumentos: TScrollBox
         Left = 0
-        Height = 780
+        Height = 1230
         Top = 0
-        Width = 1272
+        Width = 2375
+        HorzScrollBar.Page = 2246
+        VertScrollBar.Page = 1037
         Align = alClient
         BorderStyle = bsNone
+        ClientHeight = 1230
+        ClientWidth = 2375
         TabOrder = 0
         object GroupBox1: TGroupBox
           Left = 12
@@ -899,8 +904,6 @@ object frmPrincipal: TfrmPrincipal
     end
     object TabAACBS: TTabSheet
       Caption = 'AACBS'
-      ClientHeight = 780
-      ClientWidth = 1272
     end
   end
 end

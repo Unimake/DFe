@@ -39,7 +39,7 @@
       <HintPath>packages\BouncyCastle.Cryptography.2.7.0\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
     </Reference>
     <Reference Include="GeradorCIOTShared, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>packages\Unimake.DFe.20261021.1612.57\lib\netstandard2.0\GeradorCIOTShared.dll</HintPath>
+      <HintPath>packages\Unimake.DFe.20261201.1220.12\lib\netstandard2.0\GeradorCIOTShared.dll</HintPath>
     </Reference>
     <Reference Include="Microsoft.Bcl.Cryptography, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Bcl.Cryptography.11.0.0\lib\net462\Microsoft.Bcl.Cryptography.dll</HintPath>
@@ -129,8 +129,8 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
-    <Reference Include="Unimake.Business.DFe, Version=2026.10.21.1612, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>packages\Unimake.DFe.20261021.1612.57\lib\netstandard2.0\Unimake.Business.DFe.dll</HintPath>
+    <Reference Include="Unimake.Business.DFe, Version=2026.12.1.1220, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\Unimake.DFe.20261201.1220.12\lib\netstandard2.0\Unimake.Business.DFe.dll</HintPath>
     </Reference>
     <Reference Include="Unimake.Cryptography, Version=2026.11.11.1051, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>packages\Unimake.Cryptography.20261111.1051.53\lib\netstandard2.0\Unimake.Cryptography.dll</HintPath>
@@ -171,6 +171,7 @@
     <Compile Include="AACBS\ExemploAACBS.cs" />
     <Compile Include="FormTestes.AACBS.cs">
       <DependentUpon>FormTestes.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="FormTestes.cs">
       <SubType>Form</SubType>
