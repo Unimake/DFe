@@ -58,7 +58,7 @@ namespace Unimake.Business.DFe.Servicos.NFeABI
         /// Cria uma cópia do retorno compatível com a sigla de UF atualmente devolvida em homologação.
         /// </summary>
         /// <param name="retornoXml">XML bruto recebido do serviço.</param>
-        /// <returns>Cópia do XML com tags cUF normalizadas para o código IBGE.</returns>
+        /// <returns>Cópia do XML com as siglas de UF convertidas para o código numérico.</returns>
         protected XmlDocument CriarRetornoCompativel(string retornoXml)
         {
             var retorno = new XmlDocument();
@@ -67,15 +67,24 @@ namespace Unimake.Business.DFe.Servicos.NFeABI
             var namespaceManager = new XmlNamespaceManager(retorno.NameTable);
             namespaceManager.AddNamespace("nfeabi", "http://www.portalfiscal.inf.br/nfeabi");
 
-            foreach (XmlNode tagCUF in retorno.SelectNodes("//nfeabi:cUF", namespaceManager))
+            foreach (XmlNode tagOrgao in retorno.SelectNodes(
+                "//nfeabi:cUF | /nfeabi:retEventoNFeABI/nfeabi:infEvento/nfeabi:cOrgao", namespaceManager))
             {
-                if (!int.TryParse(tagCUF.InnerText, out _))
+                var codigoOuSigla = tagOrgao.InnerText;
+                if (int.TryParse(codigoOuSigla, out _))
                 {
-                    UFBrasil uf;
-                    if (Enum.TryParse(tagCUF.InnerText, true, out uf))
-                    {
-                        tagCUF.InnerText = ((int)uf).ToString();
-                    }
+                    continue;
+                }
+
+                if (tagOrgao.LocalName == "cOrgao" &&
+                    !Enum.IsDefined(typeof(UFBrasil), codigoOuSigla.Trim().ToUpperInvariant()))
+                {
+                    continue;
+                }
+
+                if (Enum.TryParse(codigoOuSigla, true, out UFBrasil uf))
+                {
+                    tagOrgao.InnerText = ((int)uf).ToString();
                 }
             }
 

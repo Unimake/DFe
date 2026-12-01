@@ -58,7 +58,7 @@ namespace Unimake.Business.DFe.Servicos.NFeABI
             {
                 if (RetornoWSXML?.DocumentElement != null)
                 {
-                    return XMLUtility.Deserializar<RetEventoNFeABI>(RetornoWSXML);
+                    return XMLUtility.Deserializar<RetEventoNFeABI>(CriarRetornoCompativel(RetornoWSXML.OuterXml));
                 }
 
                 return new RetEventoNFeABI
