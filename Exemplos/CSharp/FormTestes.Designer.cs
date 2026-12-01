@@ -182,6 +182,35 @@ namespace TreinamentoDLL
             this.btnConsultarCIOTGerado = new System.Windows.Forms.Button();
             this.btnDeclaracaoOperacaoTransporte = new System.Windows.Forms.Button();
             this.btnGerarIdOperacaoTransporte = new System.Windows.Forms.Button();
+            this.tabPageAACBS = new System.Windows.Forms.TabPage();
+            this.lblAACBSAmbiente = new System.Windows.Forms.Label();
+            this.groupAACBSAutenticacao = new System.Windows.Forms.GroupBox();
+            this.lblAACBSClientID = new System.Windows.Forms.Label();
+            this.txtAACBSClientID = new System.Windows.Forms.TextBox();
+            this.lblAACBSClientSecret = new System.Windows.Forms.Label();
+            this.txtAACBSClientSecret = new System.Windows.Forms.TextBox();
+            this.btnAACBSAutenticar = new System.Windows.Forms.Button();
+            this.lblAACBSCredenciais = new System.Windows.Forms.Label();
+            this.groupAACBSConsulta = new System.Windows.Forms.GroupBox();
+            this.lblAACBSCnpjBase = new System.Windows.Forms.Label();
+            this.txtAACBSCnpjBase = new System.Windows.Forms.TextBox();
+            this.lblAACBSTipoConsulta = new System.Windows.Forms.Label();
+            this.cmbAACBSTipoConsulta = new System.Windows.Forms.ComboBox();
+            this.lblAACBSTiquete = new System.Windows.Forms.Label();
+            this.txtAACBSTiquete = new System.Windows.Forms.TextBox();
+            this.lblAACBSUrlAssinada = new System.Windows.Forms.Label();
+            this.txtAACBSUrlAssinada = new System.Windows.Forms.TextBox();
+            this.lblAACBSExpiracao = new System.Windows.Forms.Label();
+            this.lblAACBSOrientacaoDownload = new System.Windows.Forms.Label();
+            this.txtAACBSExpiracao = new System.Windows.Forms.TextBox();
+            this.btnAACBSConsultarDebitos = new System.Windows.Forms.Button();
+            this.btnAACBSConsultarCreditos = new System.Windows.Forms.Button();
+            this.btnAACBSConsultarSituacao = new System.Windows.Forms.Button();
+            this.btnAACBSConsultarLink = new System.Windows.Forms.Button();
+            this.btnAACBSBaixarArquivo = new System.Windows.Forms.Button();
+            this.lblAACBSRetorno = new System.Windows.Forms.Label();
+            this.txtAACBSRetorno = new System.Windows.Forms.TextBox();
+            this.btnAACBSSalvarRetorno = new System.Windows.Forms.Button();
             this.tabControl1.SuspendLayout();
             this.tabPage1.SuspendLayout();
             this.groupBoxDisponibilidadeNFe.SuspendLayout();
@@ -202,6 +231,9 @@ namespace TreinamentoDLL
             this.tabPage13.SuspendLayout();
             this.tabPage15.SuspendLayout();
             this.tabPage14.SuspendLayout();
+            this.tabPageAACBS.SuspendLayout();
+            this.groupAACBSAutenticacao.SuspendLayout();
+            this.groupAACBSConsulta.SuspendLayout();
             this.SuspendLayout();
             // 
             // BtnConsultaStatusNFe
@@ -1369,6 +1401,7 @@ namespace TreinamentoDLL
             this.tabControl1.Controls.Add(this.tabPage13);
             this.tabControl1.Controls.Add(this.tabPage15);
             this.tabControl1.Controls.Add(this.tabPage14);
+            this.tabControl1.Controls.Add(this.tabPageAACBS);
             this.tabControl1.Location = new System.Drawing.Point(12, 3);
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
@@ -2072,7 +2105,308 @@ namespace TreinamentoDLL
             this.btnGerarIdOperacaoTransporte.Text = "Gerar ID Operacao Transporte";
             this.btnGerarIdOperacaoTransporte.UseVisualStyleBackColor = true;
             this.btnGerarIdOperacaoTransporte.Click += new System.EventHandler(this.btnGerarIdOperacaoTransporte_Click);
-            // 
+            //
+            //
+            // tabPageAACBS
+            //
+            this.tabPageAACBS.Controls.Add(this.lblAACBSAmbiente);
+            this.tabPageAACBS.Controls.Add(this.groupAACBSAutenticacao);
+            this.tabPageAACBS.Controls.Add(this.groupAACBSConsulta);
+            this.tabPageAACBS.Controls.Add(this.lblAACBSRetorno);
+            this.tabPageAACBS.Controls.Add(this.txtAACBSRetorno);
+            this.tabPageAACBS.Controls.Add(this.btnAACBSSalvarRetorno);
+            this.tabPageAACBS.AutoScroll = true;
+            this.tabPageAACBS.AutoScrollMinSize = new System.Drawing.Size(1000, 720);
+            this.tabPageAACBS.Location = new System.Drawing.Point(4, 29);
+            this.tabPageAACBS.Name = "tabPageAACBS";
+            this.tabPageAACBS.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageAACBS.Size = new System.Drawing.Size(1694, 997);
+            this.tabPageAACBS.TabIndex = 15;
+            this.tabPageAACBS.Text = "AACBS";
+            this.tabPageAACBS.UseVisualStyleBackColor = true;
+            //
+            // lblAACBSAmbiente
+            //
+            this.lblAACBSAmbiente.Location = new System.Drawing.Point(20, 18);
+            this.lblAACBSAmbiente.Name = "lblAACBSAmbiente";
+            this.lblAACBSAmbiente.Size = new System.Drawing.Size(1654, 56);
+            this.lblAACBSAmbiente.TabIndex = 0;
+            this.lblAACBSAmbiente.Text = "AACBS — Apuração Assistida da CBS | Produção Beta\r\nConsultas incrementais: um retorno vazio pode ser válido. Cada botão executa uma etapa, sem consulta automática.";
+            this.lblAACBSAmbiente.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // groupAACBSAutenticacao
+            //
+            this.groupAACBSAutenticacao.Location = new System.Drawing.Point(20, 86);
+            this.groupAACBSAutenticacao.Name = "groupAACBSAutenticacao";
+            this.groupAACBSAutenticacao.Size = new System.Drawing.Size(1654, 145);
+            this.groupAACBSAutenticacao.TabIndex = 1;
+            this.groupAACBSAutenticacao.Text = "Autenticação OAuth (sem certificado digital)";
+            this.groupAACBSAutenticacao.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupAACBSAutenticacao.TabStop = false;
+            this.groupAACBSAutenticacao.Controls.Add(this.lblAACBSClientID);
+            this.groupAACBSAutenticacao.Controls.Add(this.txtAACBSClientID);
+            this.groupAACBSAutenticacao.Controls.Add(this.lblAACBSClientSecret);
+            this.groupAACBSAutenticacao.Controls.Add(this.txtAACBSClientSecret);
+            this.groupAACBSAutenticacao.Controls.Add(this.btnAACBSAutenticar);
+            this.groupAACBSAutenticacao.Controls.Add(this.lblAACBSCredenciais);
+            //
+            // lblAACBSClientID
+            //
+            this.lblAACBSClientID.Location = new System.Drawing.Point(16, 30);
+            this.lblAACBSClientID.Name = "lblAACBSClientID";
+            this.lblAACBSClientID.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSClientID.TabIndex = 0;
+            this.lblAACBSClientID.Text = "Client ID:";
+            //
+            // txtAACBSClientID
+            //
+            this.txtAACBSClientID.Location = new System.Drawing.Point(190, 27);
+            this.txtAACBSClientID.Name = "txtAACBSClientID";
+            this.txtAACBSClientID.Size = new System.Drawing.Size(1444, 26);
+            this.txtAACBSClientID.TabIndex = 1;
+            this.txtAACBSClientID.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // lblAACBSClientSecret
+            //
+            this.lblAACBSClientSecret.Location = new System.Drawing.Point(16, 72);
+            this.lblAACBSClientSecret.Name = "lblAACBSClientSecret";
+            this.lblAACBSClientSecret.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSClientSecret.TabIndex = 2;
+            this.lblAACBSClientSecret.Text = "Client Secret:";
+            //
+            // txtAACBSClientSecret
+            //
+            this.txtAACBSClientSecret.Location = new System.Drawing.Point(190, 69);
+            this.txtAACBSClientSecret.Name = "txtAACBSClientSecret";
+            this.txtAACBSClientSecret.Size = new System.Drawing.Size(1444, 26);
+            this.txtAACBSClientSecret.TabIndex = 3;
+            this.txtAACBSClientSecret.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtAACBSClientSecret.UseSystemPasswordChar = true;
+            //
+            // btnAACBSAutenticar
+            //
+            this.btnAACBSAutenticar.Location = new System.Drawing.Point(16, 104);
+            this.btnAACBSAutenticar.Name = "btnAACBSAutenticar";
+            this.btnAACBSAutenticar.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSAutenticar.TabIndex = 4;
+            this.btnAACBSAutenticar.Text = "Testar autenticação";
+            this.btnAACBSAutenticar.UseVisualStyleBackColor = true;
+            this.btnAACBSAutenticar.Click += new System.EventHandler(this.BtnAACBSAutenticar_Click);
+            //
+            // lblAACBSCredenciais
+            //
+            this.lblAACBSCredenciais.Location = new System.Drawing.Point(320, 110);
+            this.lblAACBSCredenciais.Name = "lblAACBSCredenciais";
+            this.lblAACBSCredenciais.Size = new System.Drawing.Size(1314, 28);
+            this.lblAACBSCredenciais.TabIndex = 5;
+            this.lblAACBSCredenciais.Text = "Credenciais somente em memória. As consultas autenticam automaticamente; não é preciso testar antes.";
+            this.lblAACBSCredenciais.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // groupAACBSConsulta
+            //
+            this.groupAACBSConsulta.Location = new System.Drawing.Point(20, 246);
+            this.groupAACBSConsulta.Name = "groupAACBSConsulta";
+            this.groupAACBSConsulta.Size = new System.Drawing.Size(1654, 300);
+            this.groupAACBSConsulta.TabIndex = 2;
+            this.groupAACBSConsulta.Text = "Etapas da consulta — preserve os zeros da base CNPJ e guarde o tíquete";
+            this.groupAACBSConsulta.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupAACBSConsulta.TabStop = false;
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSCnpjBase);
+            this.groupAACBSConsulta.Controls.Add(this.txtAACBSCnpjBase);
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSTipoConsulta);
+            this.groupAACBSConsulta.Controls.Add(this.cmbAACBSTipoConsulta);
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSTiquete);
+            this.groupAACBSConsulta.Controls.Add(this.txtAACBSTiquete);
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSUrlAssinada);
+            this.groupAACBSConsulta.Controls.Add(this.txtAACBSUrlAssinada);
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSExpiracao);
+            this.groupAACBSConsulta.Controls.Add(this.txtAACBSExpiracao);
+            this.groupAACBSConsulta.Controls.Add(this.lblAACBSOrientacaoDownload);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarDebitos);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarCreditos);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarSituacao);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarLink);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSBaixarArquivo);
+            //
+            // lblAACBSCnpjBase
+            //
+            this.lblAACBSCnpjBase.Location = new System.Drawing.Point(16, 30);
+            this.lblAACBSCnpjBase.Name = "lblAACBSCnpjBase";
+            this.lblAACBSCnpjBase.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSCnpjBase.TabIndex = 0;
+            this.lblAACBSCnpjBase.Text = "CNPJ base (8):";
+            //
+            // txtAACBSCnpjBase
+            //
+            this.txtAACBSCnpjBase.Location = new System.Drawing.Point(190, 27);
+            this.txtAACBSCnpjBase.Name = "txtAACBSCnpjBase";
+            this.txtAACBSCnpjBase.Size = new System.Drawing.Size(160, 26);
+            this.txtAACBSCnpjBase.TabIndex = 1;
+            this.txtAACBSCnpjBase.MaxLength = 8;
+            this.txtAACBSCnpjBase.TextChanged += new System.EventHandler(this.AACBSContextoAlterado);
+            //
+            // lblAACBSTipoConsulta
+            //
+            this.lblAACBSTipoConsulta.Location = new System.Drawing.Point(380, 30);
+            this.lblAACBSTipoConsulta.Name = "lblAACBSTipoConsulta";
+            this.lblAACBSTipoConsulta.Size = new System.Drawing.Size(180, 26);
+            this.lblAACBSTipoConsulta.TabIndex = 2;
+            this.lblAACBSTipoConsulta.Text = "Família do arquivo:";
+            //
+            // cmbAACBSTipoConsulta
+            //
+            this.cmbAACBSTipoConsulta.Location = new System.Drawing.Point(570, 27);
+            this.cmbAACBSTipoConsulta.Name = "cmbAACBSTipoConsulta";
+            this.cmbAACBSTipoConsulta.Size = new System.Drawing.Size(344, 28);
+            this.cmbAACBSTipoConsulta.TabIndex = 3;
+            this.cmbAACBSTipoConsulta.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbAACBSTipoConsulta.FormattingEnabled = true;
+            this.cmbAACBSTipoConsulta.Items.AddRange(new object[] { "Débitos", "Créditos" });
+            this.cmbAACBSTipoConsulta.SelectedIndex = 0;
+            this.cmbAACBSTipoConsulta.SelectedIndexChanged += new System.EventHandler(this.AACBSContextoAlterado);
+            //
+            // lblAACBSTiquete
+            //
+            this.lblAACBSTiquete.Location = new System.Drawing.Point(16, 72);
+            this.lblAACBSTiquete.Name = "lblAACBSTiquete";
+            this.lblAACBSTiquete.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSTiquete.TabIndex = 4;
+            this.lblAACBSTiquete.Text = "Tíquete:";
+            //
+            // txtAACBSTiquete
+            //
+            this.txtAACBSTiquete.Location = new System.Drawing.Point(190, 69);
+            this.txtAACBSTiquete.Name = "txtAACBSTiquete";
+            this.txtAACBSTiquete.Size = new System.Drawing.Size(1444, 26);
+            this.txtAACBSTiquete.TabIndex = 5;
+            this.txtAACBSTiquete.TextChanged += new System.EventHandler(this.AACBSContextoAlterado);
+            this.txtAACBSTiquete.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // lblAACBSUrlAssinada
+            //
+            this.lblAACBSUrlAssinada.Location = new System.Drawing.Point(16, 114);
+            this.lblAACBSUrlAssinada.Name = "lblAACBSUrlAssinada";
+            this.lblAACBSUrlAssinada.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSUrlAssinada.TabIndex = 6;
+            this.lblAACBSUrlAssinada.Text = "URL assinada:";
+            //
+            // txtAACBSUrlAssinada
+            //
+            this.txtAACBSUrlAssinada.Location = new System.Drawing.Point(190, 111);
+            this.txtAACBSUrlAssinada.Name = "txtAACBSUrlAssinada";
+            this.txtAACBSUrlAssinada.Size = new System.Drawing.Size(1444, 26);
+            this.txtAACBSUrlAssinada.TabIndex = 7;
+            this.txtAACBSUrlAssinada.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // lblAACBSExpiracao
+            //
+            this.lblAACBSExpiracao.Location = new System.Drawing.Point(16, 156);
+            this.lblAACBSExpiracao.Name = "lblAACBSExpiracao";
+            this.lblAACBSExpiracao.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSExpiracao.TabIndex = 8;
+            this.lblAACBSExpiracao.Text = "Expiração (opcional):";
+            //
+            // txtAACBSExpiracao
+            //
+            this.txtAACBSExpiracao.Location = new System.Drawing.Point(190, 153);
+            this.txtAACBSExpiracao.Name = "txtAACBSExpiracao";
+            this.txtAACBSExpiracao.Size = new System.Drawing.Size(1444, 26);
+            this.txtAACBSExpiracao.TabIndex = 9;
+            this.txtAACBSExpiracao.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // btnAACBSConsultarDebitos
+            //
+            this.btnAACBSConsultarDebitos.Location = new System.Drawing.Point(16, 200);
+            this.btnAACBSConsultarDebitos.Name = "btnAACBSConsultarDebitos";
+            this.btnAACBSConsultarDebitos.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarDebitos.TabIndex = 10;
+            this.btnAACBSConsultarDebitos.Text = "1. Solicitar débitos";
+            this.btnAACBSConsultarDebitos.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarDebitos.Click += new System.EventHandler(this.BtnAACBSConsultarDebitos_Click);
+            //
+            // btnAACBSConsultarCreditos
+            //
+            this.btnAACBSConsultarCreditos.Location = new System.Drawing.Point(320, 200);
+            this.btnAACBSConsultarCreditos.Name = "btnAACBSConsultarCreditos";
+            this.btnAACBSConsultarCreditos.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarCreditos.TabIndex = 11;
+            this.btnAACBSConsultarCreditos.Text = "1. Solicitar créditos";
+            this.btnAACBSConsultarCreditos.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarCreditos.Click += new System.EventHandler(this.BtnAACBSConsultarCreditos_Click);
+            //
+            // btnAACBSConsultarSituacao
+            //
+            this.btnAACBSConsultarSituacao.Location = new System.Drawing.Point(624, 200);
+            this.btnAACBSConsultarSituacao.Name = "btnAACBSConsultarSituacao";
+            this.btnAACBSConsultarSituacao.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarSituacao.TabIndex = 12;
+            this.btnAACBSConsultarSituacao.Text = "2. Consultar situação";
+            this.btnAACBSConsultarSituacao.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarSituacao.Click += new System.EventHandler(this.BtnAACBSConsultarSituacao_Click);
+            //
+            // btnAACBSConsultarLink
+            //
+            this.btnAACBSConsultarLink.Location = new System.Drawing.Point(16, 248);
+            this.btnAACBSConsultarLink.Name = "btnAACBSConsultarLink";
+            this.btnAACBSConsultarLink.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarLink.TabIndex = 13;
+            this.btnAACBSConsultarLink.Text = "3. Consultar link e expiração";
+            this.btnAACBSConsultarLink.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarLink.Click += new System.EventHandler(this.BtnAACBSConsultarLink_Click);
+            //
+            // btnAACBSBaixarArquivo
+            //
+            this.btnAACBSBaixarArquivo.Location = new System.Drawing.Point(320, 248);
+            this.btnAACBSBaixarArquivo.Name = "btnAACBSBaixarArquivo";
+            this.btnAACBSBaixarArquivo.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSBaixarArquivo.TabIndex = 14;
+            this.btnAACBSBaixarArquivo.Text = "4. Baixar arquivo de retorno";
+            this.btnAACBSBaixarArquivo.UseVisualStyleBackColor = true;
+            this.btnAACBSBaixarArquivo.Click += new System.EventHandler(this.BtnAACBSBaixarArquivo_Click);
+            //
+            // lblAACBSOrientacaoDownload
+            //
+            this.lblAACBSOrientacaoDownload.Location = new System.Drawing.Point(624, 245);
+            this.lblAACBSOrientacaoDownload.Name = "lblAACBSOrientacaoDownload";
+            this.lblAACBSOrientacaoDownload.Size = new System.Drawing.Size(1010, 45);
+            this.lblAACBSOrientacaoDownload.TabIndex = 15;
+            this.lblAACBSOrientacaoDownload.Text = "Copie a expiração quando informada no retorno do link.\r\nNo download, use a mesma base, família e tíquete da solicitação.";
+            this.lblAACBSOrientacaoDownload.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // lblAACBSRetorno
+            //
+            this.lblAACBSRetorno.Location = new System.Drawing.Point(20, 566);
+            this.lblAACBSRetorno.Name = "lblAACBSRetorno";
+            this.lblAACBSRetorno.Size = new System.Drawing.Size(1320, 26);
+            this.lblAACBSRetorno.TabIndex = 3;
+            this.lblAACBSRetorno.Text = "XML de retorno / resumo seguro de autenticação:";
+            this.lblAACBSRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // btnAACBSSalvarRetorno
+            //
+            this.btnAACBSSalvarRetorno.Location = new System.Drawing.Point(1374, 556);
+            this.btnAACBSSalvarRetorno.Name = "btnAACBSSalvarRetorno";
+            this.btnAACBSSalvarRetorno.Size = new System.Drawing.Size(300, 36);
+            this.btnAACBSSalvarRetorno.TabIndex = 4;
+            this.btnAACBSSalvarRetorno.Text = "Salvar XML de retorno...";
+            this.btnAACBSSalvarRetorno.UseVisualStyleBackColor = true;
+            this.btnAACBSSalvarRetorno.Click += new System.EventHandler(this.BtnAACBSSalvarRetorno_Click);
+            this.btnAACBSSalvarRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnAACBSSalvarRetorno.Enabled = false;
+            //
+            // txtAACBSRetorno
+            //
+            this.txtAACBSRetorno.Location = new System.Drawing.Point(20, 604);
+            this.txtAACBSRetorno.Name = "txtAACBSRetorno";
+            this.txtAACBSRetorno.Size = new System.Drawing.Size(1654, 365);
+            this.txtAACBSRetorno.TabIndex = 5;
+            this.txtAACBSRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtAACBSRetorno.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtAACBSRetorno.Multiline = true;
+            this.txtAACBSRetorno.ReadOnly = true;
+            this.txtAACBSRetorno.ScrollBars = System.Windows.Forms.ScrollBars.Both;
+            this.txtAACBSRetorno.WordWrap = false;
+            //
             // FormTestes
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 20F);
@@ -2103,6 +2437,12 @@ namespace TreinamentoDLL
             this.tabPage13.ResumeLayout(false);
             this.tabPage15.ResumeLayout(false);
             this.tabPage14.ResumeLayout(false);
+            this.tabPageAACBS.ResumeLayout(false);
+            this.tabPageAACBS.PerformLayout();
+            this.groupAACBSAutenticacao.ResumeLayout(false);
+            this.groupAACBSAutenticacao.PerformLayout();
+            this.groupAACBSConsulta.ResumeLayout(false);
+            this.groupAACBSConsulta.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -2262,6 +2602,35 @@ namespace TreinamentoDLL
         private System.Windows.Forms.Label IndicadorNFe;
         private System.Windows.Forms.GroupBox groupBoxDisponibilidadeNFCe;
         private System.Windows.Forms.Label IndicadorNFCe;
+        private System.Windows.Forms.TabPage tabPageAACBS;
+        private System.Windows.Forms.Label lblAACBSAmbiente;
+        private System.Windows.Forms.GroupBox groupAACBSAutenticacao;
+        private System.Windows.Forms.Label lblAACBSClientID;
+        private System.Windows.Forms.TextBox txtAACBSClientID;
+        private System.Windows.Forms.Label lblAACBSClientSecret;
+        private System.Windows.Forms.TextBox txtAACBSClientSecret;
+        private System.Windows.Forms.Button btnAACBSAutenticar;
+        private System.Windows.Forms.Label lblAACBSCredenciais;
+        private System.Windows.Forms.GroupBox groupAACBSConsulta;
+        private System.Windows.Forms.Label lblAACBSCnpjBase;
+        private System.Windows.Forms.TextBox txtAACBSCnpjBase;
+        private System.Windows.Forms.Label lblAACBSTipoConsulta;
+        private System.Windows.Forms.ComboBox cmbAACBSTipoConsulta;
+        private System.Windows.Forms.Label lblAACBSTiquete;
+        private System.Windows.Forms.TextBox txtAACBSTiquete;
+        private System.Windows.Forms.Label lblAACBSUrlAssinada;
+        private System.Windows.Forms.TextBox txtAACBSUrlAssinada;
+        private System.Windows.Forms.Label lblAACBSExpiracao;
+        private System.Windows.Forms.Label lblAACBSOrientacaoDownload;
+        private System.Windows.Forms.TextBox txtAACBSExpiracao;
+        private System.Windows.Forms.Button btnAACBSConsultarDebitos;
+        private System.Windows.Forms.Button btnAACBSConsultarCreditos;
+        private System.Windows.Forms.Button btnAACBSConsultarSituacao;
+        private System.Windows.Forms.Button btnAACBSConsultarLink;
+        private System.Windows.Forms.Button btnAACBSBaixarArquivo;
+        private System.Windows.Forms.Label lblAACBSRetorno;
+        private System.Windows.Forms.TextBox txtAACBSRetorno;
+        private System.Windows.Forms.Button btnAACBSSalvarRetorno;
     }
 }
 
