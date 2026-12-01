@@ -30,6 +30,13 @@ OBJFILES = //
  $(SRC02)\EnviarNfeAssincrono.obj //
  $(SRC02)\InutilizarNumeroNFe.obj //
  $(SRC02)\TesteDiversoCertificado.obj //
+ $(SRC02)\AACBSExemplos.obj //
+ $(SRC02)\AACBSAutenticar.obj //
+ $(SRC02)\AACBSConsultarDebitos.obj //
+ $(SRC02)\AACBSConsultarCreditos.obj //
+ $(SRC02)\AACBSConsultarSituacao.obj //
+ $(SRC02)\AACBSConsultarLink.obj //
+ $(SRC02)\AACBSBaixarArquivo.obj //
  $(OB) 
 PRGFILES = //
  menu.PRG //
@@ -42,6 +49,13 @@ PRGFILES = //
  EnviarNfeAssincrono.prg //
  InutilizarNumeroNFe.prg //
  TesteDiversoCertificado.prg //
+ AACBSExemplos.prg //
+ AACBSAutenticar.prg //
+ AACBSConsultarDebitos.prg //
+ AACBSConsultarCreditos.prg //
+ AACBSConsultarSituacao.prg //
+ AACBSConsultarLink.prg //
+ AACBSBaixarArquivo.prg //
  $(PS)
 OBJCFILES = $(OBC) 
 CFILES = $(CF)

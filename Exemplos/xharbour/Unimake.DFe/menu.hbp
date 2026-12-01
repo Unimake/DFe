@@ -16,5 +16,12 @@ EnviarNfeAssincrono.prg
 InutilizarNumeroNFe.prg
 TesteDiversoCertificado.prg
 hb30compat.prg
+AACBSExemplos.prg
+AACBSAutenticar.prg
+AACBSConsultarDebitos.prg
+AACBSConsultarCreditos.prg
+AACBSConsultarSituacao.prg
+AACBSConsultarLink.prg
+AACBSBaixarArquivo.prg
 
 -nulrdd

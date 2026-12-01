@@ -116,6 +116,7 @@ FUNCTION Main()
    AddOpcaoMenu(aOpcoes, aAcoes, "BP-e TM - Enviar modo sincrono", {|| EnviarBPeTMSincrono()})
    AddOpcaoMenu(aOpcoes, aAcoes, "BP-e - Consulta Situacao", {|| ConsultarSituacaoBPe()})
    AddOpcaoMenu(aOpcoes, aAcoes, "BP-e - Enviar Evento de Cancelamento", {|| EnviarEventoCancelamentoBPe()})
+   AddOpcaoMenu(aOpcoes, aAcoes, "AACBS - Apuracao Assistida da CBS", {|| AACBSExemplos()})
 
    Do While .T.
       Cls
