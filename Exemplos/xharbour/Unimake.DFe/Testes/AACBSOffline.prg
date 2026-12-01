@@ -133,11 +133,68 @@ Function Main()
    Conferir(Empty(aExecucoes), "Familia pendente bloqueada sem executar")
 
    TestarEntradaURLLonga()
+   TestarDiagnosticoSeguro()
 
    OutStd(Chr(13) + Chr(10) + "AACBS offline: " + LTrim(Str(nAssercoes)) + " verificacoes; " + LTrim(Str(Len(aFalhas))) + " falhas." + Chr(13) + Chr(10))
    AEval(aFalhas, {| cFalha | OutStd("FALHOU: " + cFalha + Chr(13) + Chr(10))})
    ErrorLevel(IIf(Empty(aFalhas), 0, 1))
 Return NIL
+
+Static Procedure TestarDiagnosticoSeguro()
+   Local aCaso, aContexto
+   Local aCasos := { ;
+      { "falha-config", "Criacao/configuracao", 0 }, ;
+      { "falha-modelo", "Criacao/preenchimento", 0 }, ;
+      { "falha-servico", "Criacao do objeto COM do servico", 0 }, ;
+      { "falha", "Executar da DLL", 1 }, ;
+      { "falha-com", "Executar da DLL", 1 }, ;
+      { "falha-retorno", "Leitura local do retorno", 1 }, ;
+      { "falha-apresentacao", "Apresentacao local do retorno", 1 } }
+   For Each aCaso In aCasos
+      aContexto := ContextoTeste()
+      Reiniciar(aCaso[1])
+      AACBSConsultarDebitos(aContexto)
+      Conferir(aCaso[2] $ cExibido, "Diagnostico informa etapa: " + aCaso[1])
+      Conferir(Len(aExecucoes) == aCaso[3], "Diagnostico nao repete chamada: " + aCaso[1])
+      Conferir(!("SENTINELA" $ cExibido), "Diagnostico nao expoe descricao/operacao/argumentos: " + aCaso[1])
+      If aCaso[1] == "falha-retorno" .or. aCaso[1] == "falha-apresentacao"
+         Conferir(!Empty(aContexto[AACBS_XML]), "Falha local preserva XML apos Executar: " + aCaso[1])
+         Conferir("XML fiscal preservado" $ cExibido, "Diagnostico orienta recuperar retorno: " + aCaso[1])
+      Else
+         Conferir(Empty(aContexto[AACBS_XML]), "Falha anterior ao retorno nao preserva XML antigo: " + aCaso[1])
+      Endif
+   Next
+   Conferir("SubCode=" $ cExibido, "Erro local apresenta codigo numerico")
+
+   Reiniciar("")
+   AACBSExibirFalha(ErroSintetico(), 4, .F., -2147352571)
+   Conferir("GenCode=11" $ cExibido, "GenCode numerico preservado")
+   Conferir("SubCode=1006" $ cExibido, "SubCode local preservado")
+   Conferir("HRESULT=-2147352571" $ cExibido, "HRESULT negativo preservado integralmente")
+   Conferir("OsCode=5" $ cExibido, "OsCode numerico preservado")
+   Conferir(!("SENTINELA" $ cExibido), "Diagnostico ignora campos arbitrarios do erro")
+
+   Reiniciar("")
+   AACBSExibirFalha("SENTINELA-ERRO-SEM-OBJETO", 99, .F.)
+   Conferir("Nao informada" $ cExibido, "Etapa desconhecida usa mensagem fixa")
+   Conferir(!("SENTINELA" $ cExibido), "Break textual tambem e sanitizado")
+
+   aContexto := ContextoTeste()
+   Reiniciar("falha-retorno")
+   AACBSAutenticar(aContexto)
+   Conferir(Empty(aContexto[AACBS_XML]), "Falha na leitura de autenticacao nunca preserva XML com token")
+   Conferir(!("SENTINELA" $ cExibido), "Falha na autenticacao nao expoe token")
+Return
+
+Static Function ErroSintetico()
+   Local oErro := ErrorNew()
+   oErro:GenCode := 11
+   oErro:SubCode := 1006
+   oErro:OsCode := 5
+   oErro:Description := "SENTINELA-DESCRICAO-REMOTA"
+   oErro:Operation := "SENTINELA-OPERACAO-REMOTA"
+   oErro:Args := { "SENTINELA-SEGREDO", "SENTINELA-TOKEN" }
+Return oErro
 
 Static Procedure TestarEntradaURLLonga()
    Local cUrl := "https://storage.example.test/a%2Fb?signature=" + ;
@@ -213,11 +270,19 @@ Function AACBSTesteObjeto(cProgId)
    If Left(cProgId, Len("Unimake.Business.DFe.")) != "Unimake.Business.DFe."
       Break("Objeto externo nao permitido no teste offline")
    Endif
+   If (cCenario == "falha-config" .and. cProgId == "Unimake.Business.DFe.Servicos.Configuracao") .or. ;
+      (cCenario == "falha-modelo" .and. ".Xml.AACBS." $ cProgId) .or. ;
+      (cCenario == "falha-servico" .and. ".Servicos.AACBS." $ cProgId)
+      Break(ErroSintetico())
+   Endif
 Return AACBSObjetoFake():New(cProgId)
 
 Function AACBSTesteMemoEdit(cTexto)
    cExibido += cTexto
 Return cTexto
+
+Function AACBSTesteOleError()
+Return IIf(cCenario == "falha-com", -2147352571, 0)
 
 Class AACBSObjetoFake
    Data ProgId
@@ -243,19 +308,27 @@ Class AACBSObjetoFake
    Data TokenType Init "Bearer"
    Method New(cProgId) Constructor
    Method Executar(oEnvio, oConfiguracao)
+   Method Invoke(cMetodo, oEnvio, oConfiguracao)
 EndClass
 
 Method New(cProgId) Class AACBSObjetoFake
    ::ProgId := cProgId
 Return Self
 
+Method Invoke(cMetodo, oEnvio, oConfiguracao) Class AACBSObjetoFake
+   Conferir(cMetodo == "Executar", "Despacho COM usa somente o metodo Executar")
+   If cCenario == "falha-com"
+      AAdd(aExecucoes, {::ProgId, oEnvio, oConfiguracao})
+      Return NIL // Como Invoke real: falha informada por OleError, sem excecao.
+   Endif
+Return ::Executar(oEnvio, oConfiguracao)
+
 Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
    Local oErro
    AAdd(aExecucoes, {::ProgId, oEnvio, oConfiguracao})
    Conferir(oEnvio:ProgId == StrTran(::ProgId, ".Servicos.", ".Xml."), "Modelo XML corresponde ao servico COM")
    If cCenario == "falha"
-      oErro := ErrorNew()
-      oErro:Description := "SENTINELA-EXCECAO-REMOTA"
+      oErro := ErroSintetico()
       Break(oErro)
    Endif
    ::Result := AACBSObjetoFake():New("retorno")
@@ -271,5 +344,11 @@ Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
          ::HttpStatusCode := 400
          ::Result:Error := IIf(cCenario == "oauth", "invalid_client", "SENTINELA-CODIGO")
       Endif
+   Endif
+   If cCenario == "falha-retorno"
+      * Result sem os membros tipados simula uma falha local de leitura COM.
+      ::Result := ErrorNew()
+   ElseIf cCenario == "falha-apresentacao"
+      ::HttpStatusCode := "SENTINELA-STATUS-INCOMPATIVEL"
    Endif
 Return NIL

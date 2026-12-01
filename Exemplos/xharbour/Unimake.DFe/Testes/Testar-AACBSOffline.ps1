@@ -27,7 +27,7 @@ $sources = @(
 $output = Join-Path $repositoryRoot ('.local\aacbs-exemplos\testes-xharbour\' + [Guid]::NewGuid().ToString('N'))
 $objects = Join-Path $output 'obj'
 New-Item -ItemType Directory -Path $objects -Force | Out-Null
-$flags = '-n -w3 -p -DCreateObject=AACBSTesteObjeto -DMemoEdit=AACBSTesteMemoEdit'
+$flags = '-n -w3 -p -DCreateObject=AACBSTesteObjeto -DMemoEdit=AACBSTesteMemoEdit -DOleError=AACBSTesteOleError'
 foreach ($source in $sources) {
     & $compiler $source /n /s /w3 "/i$(Join-Path $XHarbourRoot 'Include')" "/i$examplesRoot" /q0
     if ($LASTEXITCODE -ne 0) { throw "Falha de sintaxe em $source" }
@@ -72,7 +72,7 @@ foreach ($source in $sources) {
     $item = @($preprocessed | Where-Object Name -eq $name)
     if ($item.Count -ne 1) { throw "Pre-processamento nao localizado/unico para $name; execucao bloqueada." }
     $text = [IO.File]::ReadAllText($item[0].FullName)
-    if ($text -match '(?i)(?<![A-Za-z0-9_])(CreateObject|MemoEdit)\s*\(') {
+    if ($text -match '(?i)(?<![A-Za-z0-9_])(CreateObject|MemoEdit|OleError)\s*\(') {
         throw "Substituicao de COM/tela incompleta em $name; execucao bloqueada."
     }
     if ($text -notmatch 'AACBSTesteObjeto') { throw "Fabrica simulada ausente em $name; execucao bloqueada." }
