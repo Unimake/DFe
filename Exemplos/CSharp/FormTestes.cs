@@ -224,15 +224,13 @@ namespace TreinamentoDLL
                 ColetarTelemetriaDisponibilidade = true
             };
 
-            var statusServico = new ServicoNFCe.StatusServico(xml, configuracao);
+            ServicoNFCe.StatusServico statusServico;
             try
             {
-                statusServico.Executar();
-                AtualizarIndicadorComDiagnostico(configuracao);
+                statusServico = ExecutarComObservacao(configuracao, () => new ServicoNFCe.StatusServico(xml, configuracao));
             }
             catch (Exception exception)
             {
-                AtualizarIndicadorComDiagnostico(configuracao);
                 MessageBox.Show(exception.Message, "Falha ao consultar NFCe", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -257,15 +255,13 @@ namespace TreinamentoDLL
                 ColetarTelemetriaDisponibilidade = true
             };
 
-            var statusServico = new ServicoNFe.StatusServico(xml, configuracao);
+            ServicoNFe.StatusServico statusServico;
             try
             {
-                statusServico.Executar();
-                AtualizarIndicadorComDiagnostico(configuracao);
+                statusServico = ExecutarComObservacao(configuracao, () => new ServicoNFe.StatusServico(xml, configuracao));
             }
             catch (Exception exception)
             {
-                AtualizarIndicadorComDiagnostico(configuracao);
                 MessageBox.Show(exception.Message, "Falha ao consultar NFe", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -1370,15 +1366,13 @@ namespace TreinamentoDLL
                 ColetarTelemetriaDisponibilidade = true
             };
 
-            var autorizacao = new ServicoNFCe.Autorizacao(xml, configuracao);
+            ServicoNFCe.Autorizacao autorizacao;
             try
             {
-                autorizacao.Executar();
-                AtualizarIndicadorComDiagnostico(configuracao);
+                autorizacao = ExecutarComObservacao(configuracao, () => new ServicoNFCe.Autorizacao(xml, configuracao));
             }
             catch (Exception exception)
             {
-                AtualizarIndicadorComDiagnostico(configuracao);
                 MessageBox.Show(exception.Message, "Falha ao enviar NFCe", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -2283,18 +2277,19 @@ namespace TreinamentoDLL
                 ColetarTelemetriaDisponibilidade = true
             };
 
-            var autorizacao = new ServicoNFe.Autorizacao(xml, configuracao);
-            var xmlNFeAssinadoNoFormatoString = autorizacao.ConteudoXMLAssinado.OuterXml;
-
-            //Gravo no meu banco de dados o xmlString
+            ServicoNFe.Autorizacao autorizacao;
             try
             {
-                autorizacao.Executar();
-                AtualizarIndicadorComDiagnostico(configuracao);
+                autorizacao = ExecutarComObservacao(configuracao, () =>
+                {
+                    var servico = new ServicoNFe.Autorizacao(xml, configuracao);
+                    var xmlNFeAssinadoNoFormatoString = servico.ConteudoXMLAssinado.OuterXml;
+                    //Gravo no meu banco de dados o xmlString
+                    return servico;
+                });
             }
             catch (Exception exception)
             {
-                AtualizarIndicadorComDiagnostico(configuracao);
                 MessageBox.Show(exception.Message, "Falha ao enviar NFe", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -3021,44 +3016,58 @@ namespace TreinamentoDLL
             return detalhe.Length > 75 ? detalhe.Substring(0, 75) + "..." : detalhe;
         }
 
-        private void AtualizarIndicadorComDiagnostico(Configuracao configuracao)
+        // Contexto opaco desta execução do exemplo; uma aplicação persistente define seu contexto durável.
+        private readonly Guid contextoObservacaoExemplo = Guid.NewGuid();
+
+        private TServico ExecutarComObservacao<TServico>(Configuracao configuracao, Func<TServico> criarServico)
+            where TServico : Unimake.Business.DFe.Servicos.ServicoBase
+        {
+            var canal = new CanalObservacoesDisponibilidade(1);
+            // A sessão envolve também a construção, sem repetir o serviço nem executar sondas de rede.
+            using (var sessao = canal.IniciarOperacao(configuracao, Guid.NewGuid(), contextoObservacaoExemplo))
+            {
+                TServico servico = null;
+                try
+                {
+                    servico = criarServico();
+                    servico.Executar();
+                    sessao.Concluir(servico.RetornoWSXML, servico.HttpStatusCode);
+                    return servico;
+                }
+                catch (Exception exception)
+                {
+                    sessao.Falhar(exception, servico == null ? 0 : servico.HttpStatusCode);
+                    throw;
+                }
+                finally
+                {
+                    AtualizarIndicadorComObservacao(configuracao.TipoDFe, canal);
+                }
+            }
+        }
+
+        private void AtualizarIndicadorComObservacao(TipoDFe tipoDFe, CanalObservacoesDisponibilidade canal)
         {
             try
             {
-                // Antes de executar o serviço fiscal, a configuração usada na consulta ou autorização
-                // recebeu ColetarTelemetriaDisponibilidade = true. Por isso, a própria DLL já registrou
-                // em memória o resultado da operação real: cStat, HTTP, duração ou exceção de transporte.
-                var diagnostico = new DiagnosticoDisponibilidadeDFe(configuracao);
-
-                // Primeiro usamos somente a telemetria passiva. Este método não acessa a internet,
-                // não consulta novamente o StatusServico e não executa testes adicionais de rede.
-                // Se a operação real respondeu normalmente, essa evidência já é suficiente para
-                // atualizar o indicador sem acrescentar qualquer custo ao processo de emissão.
-                var resultado = diagnostico.ObterDiagnosticoPassivo();
-
-                if (resultado.Status != StatusDisponibilidade.Operacional)
+                ObservacaoDisponibilidade observacao;
+                if (canal.TentarLer(out observacao))
                 {
-                    // Quando a operação real falha, fica lenta ou não fornece evidência suficiente,
-                    // enriquecemos o diagnóstico com verificações locais de DNS, TCP, TLS e proxy.
-                    //
-                    // Executar() NÃO envia outra NFe/NFCe, NÃO cria XML fiscal sintético e NÃO realiza
-                    // uma nova autorização. Ele reaproveita a telemetria existente e executa somente
-                    // as verificações locais de infraestrutura necessárias para ajudar a descobrir se
-                    // o problema está na SEFAZ, na internet, no proxy, no certificado ou na configuração.
-                    //
-                    // Essas verificações possuem cache interno. Assim, chamadas próximas não repetem
-                    // desnecessariamente os mesmos testes de infraestrutura.
-                    resultado = diagnostico.Executar();
+                    // A DLL fornece apenas escalares e limitação sanitizados; XML e exceção não são retidos.
+                    AtualizarIndicador(tipoDFe, observacao.Status,
+                        "Etapa: " + observacao.Etapa + "; falha: " + observacao.TipoFalha +
+                        "; HTTP: " + observacao.HttpStatusCode + "; cStat: " + observacao.CStat +
+                        ". " + observacao.Limitacao);
                 }
-
-                // A aplicação cliente não precisa conhecer cStat, WebExceptionStatus ou regras de
-                // agregação. Ela usa o Status para escolher a cor e a Descricao para orientar o usuário.
-                AtualizarIndicador(configuracao.TipoDFe, resultado.Status, resultado.Descricao);
+                else
+                {
+                    AtualizarIndicador(tipoDFe, StatusDisponibilidade.Inconclusivo,
+                        "Nenhuma observação disponível para a tentativa.");
+                }
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                AtualizarIndicador(configuracao.TipoDFe, StatusDisponibilidade.Inconclusivo,
-                    "Não foi possível concluir o diagnóstico: " + exception.Message);
+                // A apresentação diagnóstica não pode substituir o retorno ou a exceção fiscal original.
             }
         }
 
