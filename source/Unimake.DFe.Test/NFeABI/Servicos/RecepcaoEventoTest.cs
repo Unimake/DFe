@@ -160,6 +160,44 @@ namespace Unimake.DFe.Test.NFeABI.Servicos
         }
 
         [Fact]
+        public void LeRejeicaoComSiglaDoOrgaoSemAlterarORetornoBruto()
+        {
+            const string motivo = "O tpEvento informado invalido";
+            var retorno = new XmlDocument();
+            retorno.LoadXml(@"<retEventoNFeABI xmlns=""http://www.portalfiscal.inf.br/nfeabi"" versao=""1.00"">
+                <infEvento><tpAmb>2</tpAmb><verAplic>PR-v0.0.43</verAplic><cOrgao>PR</cOrgao>
+                <cStat>491</cStat><xMotivo>O tpEvento informado invalido</xMotivo></infEvento></retEventoNFeABI>");
+            var retornoBruto = retorno.OuterXml;
+            using var servico = new NFeABIRecepcaoEvento
+            {
+                RetornoWSXML = retorno,
+                RetornoWSString = retornoBruto
+            };
+
+            var resultado = servico.Result.InfEvento;
+
+            Assert.Equal(UFBrasil.PR, resultado.COrgao);
+            Assert.Equal(491, resultado.CStat);
+            Assert.Equal(motivo, resultado.XMotivo);
+            Assert.Equal(retornoBruto, servico.RetornoWSXML.OuterXml);
+            Assert.Equal(retornoBruto, servico.RetornoWSString);
+        }
+
+        [Fact]
+        public void RejeitaSiglasCombinadasNoOrgaoDoEvento()
+        {
+            var retorno = new XmlDocument();
+            retorno.LoadXml(@"<retEventoNFeABI xmlns=""http://www.portalfiscal.inf.br/nfeabi"" versao=""1.00"">
+                <infEvento><tpAmb>2</tpAmb><verAplic>PR-v0.0.43</verAplic><cOrgao>SP, PR</cOrgao>
+                <cStat>491</cStat><xMotivo>O tpEvento informado invalido</xMotivo></infEvento></retEventoNFeABI>");
+            using var servico = new NFeABIRecepcaoEvento { RetornoWSXML = retorno };
+
+            var erro = Assert.Throws<XmlException>(() => servico.Result);
+
+            Assert.Contains("cOrgao", erro.Message);
+        }
+
+        [Fact]
         public void RecepcaoEventoEmHomologacao()
         {
             var caminho = Environment.GetEnvironmentVariable("NFEABI_EVENTO_HOMOLOGACAO_XML");
