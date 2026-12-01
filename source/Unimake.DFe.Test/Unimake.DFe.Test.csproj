@@ -147,6 +147,7 @@
     <EmbeddedResource Include="DCe\Resources\AF05\**\*.xsd;DCe\Resources\AF05\proveniencia.json" />
   </ItemGroup>
 	<ItemGroup Label="AACBS - recursos de contratos">
+		<Compile Include="..\..\Exemplos\CSharp\AACBS\ExemploAACBS.cs" Link="AACBS\Utilitarios\ExemploAACBS.cs" />
 		<None Update="AACBS\Resources\*.xml" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\..\docsplan\aacbs\uso\exemplos\*.xml" Link="AACBS\Exemplos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
