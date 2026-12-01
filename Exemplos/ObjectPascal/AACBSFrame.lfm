@@ -1,0 +1,282 @@
+object AACBSFrame: TAACBSFrame
+  Left = 0
+  Height = 730
+  Top = 0
+  Width = 1200
+  ClientHeight = 730
+  ClientWidth = 1200
+  DesignTimePPI = 144
+  Font.Height = -14
+  Font.Name = 'Segoe UI'
+  ParentFont = False
+  LCLVersion = '4.6.0.0'
+  object LblAmbiente: TLabel
+    Left = 12
+    Height = 40
+    Top = 12
+    Width = 1176
+    AutoSize = False
+    Caption = 'AACBS — Apuração Assistida da CBS | Produção Beta (ambiente 1). Consultas incrementais: retorno vazio pode ser válido. Cada botão executa uma etapa, sem polling.'
+    Anchors = [akTop, akLeft, akRight]
+    WordWrap = True
+  end
+  object GrpCredenciais: TGroupBox
+    Left = 12
+    Height = 158
+    Top = 60
+    Width = 1176
+    Anchors = [akTop, akLeft, akRight]
+    Caption = 'Autenticação OAuth — sem certificado digital'
+    TabOrder = 0
+    object LblClientID: TLabel
+      Left = 16
+      Height = 24
+      Top = 23
+      Width = 145
+      AutoSize = False
+      Caption = 'Client ID:'
+    end
+    object EdtClientID: TEdit
+      Left = 175
+      Height = 28
+      Top = 20
+      Width = 980
+      MaxLength = 0
+      TabOrder = 0
+      Anchors = [akTop, akLeft, akRight]
+    end
+    object LblClientSecret: TLabel
+      Left = 16
+      Height = 24
+      Top = 59
+      Width = 145
+      AutoSize = False
+      Caption = 'Client Secret:'
+    end
+    object EdtClientSecret: TEdit
+      Left = 175
+      Height = 28
+      Top = 56
+      Width = 980
+      MaxLength = 0
+      TabOrder = 1
+      Anchors = [akTop, akLeft, akRight]
+      PasswordChar = '*'
+    end
+    object BtnAutenticar: TButton
+      Left = 16
+      Height = 32
+      Top = 96
+      Width = 240
+      Caption = 'Testar autenticação'
+      TabOrder = 2
+      OnClick = BtnAutenticarClick
+    end
+    object LblCredenciais: TLabel
+      Left = 272
+      Height = 36
+      Top = 98
+      Width = 880
+      AutoSize = False
+      Caption = 'Somente em memória. As consultas autenticam automaticamente; não é preciso testar antes.'
+      Anchors = [akTop, akLeft, akRight]
+      WordWrap = True
+    end
+  end
+  object GrpConsulta: TGroupBox
+    Left = 12
+    Height = 280
+    Top = 230
+    Width = 1176
+    Anchors = [akTop, akLeft, akRight]
+    Caption = 'Contexto da solicitação — preserve a base, a família e o tíquete de origem'
+    TabOrder = 1
+    object LblCnpj: TLabel
+      Left = 16
+      Height = 24
+      Top = 23
+      Width = 152
+      AutoSize = False
+      Caption = 'CNPJ base (8):'
+    end
+    object EdtCnpj: TEdit
+      Left = 175
+      Height = 28
+      Top = 20
+      Width = 160
+      MaxLength = 0
+      TabOrder = 0
+      OnChange = ContextoAlterado
+    end
+    object LblTipoConsulta: TLabel
+      Left = 366
+      Height = 24
+      Top = 23
+      Width = 175
+      AutoSize = False
+      Caption = 'Família do arquivo:'
+    end
+    object CmbTipoConsulta: TComboBox
+      Left = 550
+      Height = 28
+      Top = 20
+      Width = 250
+      Style = csDropDownList
+      ItemIndex = 0
+      Items.Strings = ('Débitos' 'Créditos')
+      TabOrder = 1
+      Text = 'Débitos'
+      OnChange = ContextoAlterado
+    end
+    object LblTiquete: TLabel
+      Left = 16
+      Height = 24
+      Top = 59
+      Width = 152
+      AutoSize = False
+      Caption = 'Tíquete:'
+    end
+    object EdtTiquete: TEdit
+      Left = 175
+      Height = 28
+      Top = 56
+      Width = 980
+      MaxLength = 0
+      TabOrder = 2
+      Anchors = [akTop, akLeft, akRight]
+      OnChange = ContextoAlterado
+    end
+    object LblUrl: TLabel
+      Left = 16
+      Height = 24
+      Top = 95
+      Width = 152
+      AutoSize = False
+      Caption = 'URL assinada:'
+    end
+    object EdtUrl: TEdit
+      Left = 175
+      Height = 28
+      Top = 92
+      Width = 980
+      MaxLength = 0
+      TabOrder = 3
+      Anchors = [akTop, akLeft, akRight]
+    end
+    object LblExpiracao: TLabel
+      Left = 16
+      Height = 24
+      Top = 131
+      Width = 157
+      AutoSize = False
+      Caption = 'Expiração (opcional):'
+    end
+    object EdtExpiracao: TEdit
+      Left = 175
+      Height = 28
+      Top = 128
+      Width = 980
+      MaxLength = 0
+      TabOrder = 4
+      Anchors = [akTop, akLeft, akRight]
+    end
+    object BtnDebitos: TButton
+      Left = 16
+      Height = 32
+      Top = 168
+      Width = 220
+      Caption = '1. Solicitar débitos'
+      TabOrder = 5
+      OnClick = BtnDebitosClick
+    end
+    object BtnCreditos: TButton
+      Left = 248
+      Height = 32
+      Top = 168
+      Width = 220
+      Caption = '1. Solicitar créditos'
+      TabOrder = 6
+      OnClick = BtnCreditosClick
+    end
+    object BtnSituacao: TButton
+      Left = 480
+      Height = 32
+      Top = 168
+      Width = 220
+      Caption = '2. Consultar situação'
+      TabOrder = 7
+      OnClick = BtnSituacaoClick
+    end
+    object BtnLink: TButton
+      Left = 16
+      Height = 32
+      Top = 210
+      Width = 220
+      Caption = '3. Consultar link'
+      TabOrder = 8
+      OnClick = BtnLinkClick
+    end
+    object BtnBaixar: TButton
+      Left = 248
+      Height = 32
+      Top = 210
+      Width = 220
+      Caption = '4. Baixar arquivo'
+      TabOrder = 9
+      OnClick = BtnBaixarClick
+    end
+    object LblDownload: TLabel
+      Left = 480
+      Height = 46
+      Top = 209
+      Width = 675
+      AutoSize = False
+      Caption = 'Copie a expiração quando vier no retorno do link. O download usa a URL assinada, sem credenciais OAuth.'
+      Anchors = [akTop, akLeft, akRight]
+      WordWrap = True
+    end
+  end
+  object LblRetorno: TLabel
+    Left = 12
+    Height = 24
+    Top = 522
+    Width = 850
+    AutoSize = False
+    Caption = 'XML de retorno / resumo seguro da autenticação:'
+    Anchors = [akTop, akLeft, akRight]
+  end
+  object BtnSalvar: TButton
+    Left = 928
+    Height = 32
+    Top = 516
+    Width = 260
+    Caption = 'Salvar XML de retorno...'
+    TabOrder = 3
+    OnClick = BtnSalvarClick
+    Anchors = [akTop, akRight]
+    Enabled = False
+  end
+  object MemoRetorno: TMemo
+    Left = 12
+    Height = 162
+    Top = 556
+    Width = 1176
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    Font.Height = -14
+    Font.Name = 'Consolas'
+    ParentFont = False
+    ReadOnly = True
+    ScrollBars = ssBoth
+    TabOrder = 2
+    WordWrap = False
+  end
+  object SalvarXML: TSaveDialog
+    DefaultExt = 'xml'
+    FileName = 'retorno-aacbs.xml'
+    Filter = 'XML (*.xml)|*.xml'
+    Options = [ofOverwritePrompt, ofPathMustExist, ofEnableSizing]
+    Title = 'Salvar XML fiscal em local privado'
+    Left = 1120
+    Top = 508
+  end
+end

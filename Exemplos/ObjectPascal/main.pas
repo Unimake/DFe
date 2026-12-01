@@ -5,7 +5,7 @@ unit Main;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ComObj,
+  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ComObj, ComCtrls, AACBSFrame,
   ConsultarStatusNFe, EnviarNFeSincrono, EnviarNFeSincronoDuplicidade,
   EnviarNFeSincronoDesserializacao, ConsultarSituacaoNFe, EventoCancelamentoNFe,
   ImprimirDANFEcomUniDANFE, ConsultarDistribuicaoDFe, EnviarEventoManifestacaoNFe,
@@ -39,6 +39,10 @@ type
   { TfrmPrincipal }
 
   TfrmPrincipal = class(TForm)
+    PgDocumentos: TPageControl;
+    TabDocumentos: TTabSheet;
+    TabAACBS: TTabSheet;
+    ScbDocumentos: TScrollBox;
     btnConsultaStatusNFe: TButton;
     btnEnviarNFCeSincrono: TButton;
     btnEnviarNFCeSincronoDesserializacao: TButton;
@@ -223,6 +227,7 @@ type
     procedure GroupBox8Click(Sender: TObject);
 
   private
+    FAACBSFrame: TAACBSFrame;
 
   public
 
@@ -1160,7 +1165,9 @@ end;
 
 procedure TfrmPrincipal.FormCreate(Sender: TObject);
 begin
-
+  FAACBSFrame := TAACBSFrame.Create(Self);
+  FAACBSFrame.Parent := TabAACBS;
+  FAACBSFrame.Align := alClient;
 end;
 
 procedure TfrmPrincipal.GroupBox1Click(Sender: TObject);
