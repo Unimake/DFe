@@ -1,0 +1,198 @@
+# AACBS no Visual FoxPro
+
+Abra `prjUnimakeDFe_InteropTest.pjx` no Visual FoxPro 9 e execute o projeto a
+partir desta pasta, `TreinamentoUnimake`. Este é o projeto que contém os exemplos
+mais recentes de CIOT e dos demais documentos. As pastas `APP` e `APP2` mantêm
+outros exemplos e não são os pontos de entrada desta implementação.
+
+O formulário principal contém as abas **Demais documentos**, com os 61 botões
+anteriores, e **AACBS**, com os campos e os botões deste fluxo. Criar a tela não
+autentica nem executa uma consulta. Os exemplos usam chamadas COM da DLL, como
+os demais programas do projeto.
+
+## Instalação necessária
+
+Visual FoxPro 9 é um aplicativo de **32 bits**. Instale e registre a versão
+INTEROP/COM da Unimake.DFe para **x86**, com suas dependências, em versão que
+contenha AACBS. Ter somente o pacote NuGet ou o registro COM de 64 bits não
+disponibiliza os ProgIDs ao FoxPro. O exemplo não registra DLLs nem modifica a
+instalação de outros aplicativos.
+
+O fluxo usa **Produção Beta**, `TipoAmbiente = 1`, e acesso direto,
+`HasProxy = .F.`. Produção Restrita não tem rota qualificada neste exemplo;
+alterar o ambiente para homologação não cria esse acesso. Caso precise de
+proxy, adapte as propriedades de `Configuracao` à infraestrutura da aplicação.
+OAuth usa Client ID e Client Secret habilitados para os serviços escolhidos;
+o exemplo não carrega certificado digital.
+
+## Serviços demonstrados
+
+| Programa em `Progs` | Função e finalidade |
+| --- | --- |
+| `aacbsautenticar.prg` | `AACBSAutenticar`: diagnóstico opcional da autenticação, com HTTP, código OAuth sanitizado e indicação de token utilizável. |
+| `aacbsconsultardebitos.prg` | `AACBSConsultarDebitos`: abre uma solicitação de débitos e recebe seu tíquete. |
+| `aacbsconsultarcreditos.prg` | `AACBSConsultarCreditos`: abre uma solicitação de créditos e recebe seu tíquete. |
+| `aacbsconsultarsituacao.prg` | `AACBSConsultarSituacao`: consulta o processamento do tíquete original. |
+| `aacbsconsultarlink.prg` | `AACBSConsultarLink`: obtém a URL assinada e sua expiração. |
+| `aacbsbaixararquivo.prg` | `AACBSBaixarArquivo`: baixa o arquivo e recebe o XML convertido e validado pela DLL. |
+
+`aacbscomum.prg` contém contexto, resultado, configuração e funções auxiliares.
+`aacbsinterface.prg` contém o painel e seus controles. Cada programa cria os
+objetos de XML e serviço e chama `Executar(modelo, configuracao)` uma única vez.
+A DLL cuida da validação, autenticação, transformação XML/JSON e transporte.
+Não há implementação própria de HTTP, Basic ou Bearer no exemplo.
+
+## Usar a aba AACBS
+
+1. Preencha Client ID e Client Secret. O segredo fica mascarado e as credenciais
+   permanecem na memória, sem arquivo de configuração.
+   Os campos usam controles `EditBox` nativos, inclusive para o segredo
+   mascarado. Assim, a entrada interativa não recebe espaços de preenchimento
+   nem sofre o limite de comprimento dos `TextBox` do VFP. Os valores são
+   transportados integralmente, sem aplicar `TRIM` às credenciais.
+2. Informe o **CNPJ base da matriz com oito dígitos**, preservando zeros iniciais.
+   Um CNPJ completo de 14 dígitos é rejeitado, sem truncamento.
+3. Clique em **Solicitar débitos** ou **Solicitar créditos**. O retorno contém o
+   tíquete da solicitação; o arquivo de lançamentos será obtido em outra etapa.
+   A tela preenche o tíquete e a família e limpa o link anterior.
+4. Consulte a situação do mesmo tíquete. Se ainda estiver pendente ou em
+   processamento, aguarde antes de consultar novamente. Quando estiver
+   `CONCLUIDA`, consulte o link.
+5. Baixe o arquivo com a **mesma base, família e tíquete**. Confira os erros no
+   XML de retorno, além do HTTP. O XML pode conter `retArquivoDebitos` ou
+   `retArquivoCreditos` dentro de `retBaixarArquivoRetorno`.
+6. Use **Salvar XML de retorno** para gravá-lo explicitamente em uma pasta
+   privada. O arquivo é gravado em UTF-8 sem BOM.
+
+Cada clique executa apenas a etapa escolhida. As chamadas são síncronas e os
+controles ficam bloqueados durante a execução. Não há polling, retentativas ou
+abertura automática de outra solicitação. Abrir novamente pode consumir limites
+e avançar o fluxo incremental: guarde o tíquete antes de fazer isso.
+
+**Testar autenticação é opcional.** As consultas obtêm e reutilizam o token na
+DLL. O botão exibe somente HTTP, código OAuth permitido e indicação de token
+utilizável. Quando há cache, HTTP zero significa que não houve nova chamada.
+Token, XML de autenticação, descrição OAuth e URI de erro não são exibidos nem
+salvos. Uma falha técnica usa mensagem fixa; não se deve imprimir `Message`,
+`Details` ou `ThrowHelper` em logs, pois podem conter dados sensíveis. A exceção
+.NET `AACBSAutenticacaoException` não é uma interface COM; este exemplo não
+promete acessar suas propriedades pelo objeto de erro do VFP.
+
+Quando uma exceção interrompe a chamada, a tela mostra somente a etapa local
+permitida, o número do erro VFP e o HTTP conhecido daquela mesma operação.
+Exemplos de etapa são `CRIAR_SERVICO`, `EXECUTAR_SERVICO`,
+`LER_XML_RETORNO`, `LER_RESULTADO_TIPADO` e `APRESENTAR_RESULTADO`.
+`EXECUTAR_SERVICO` abrange preparo, validação, autenticação e transporte: essa
+etapa, isoladamente, não confirma que o POST foi enviado ou processado.
+
+HTTP zero não é apresentado como resposta recebida. Nas chamadas fiscais, o
+HTTP da autenticação auxiliar não é atribuído à operação fiscal. O diagnóstico
+é reiniciado em cada chamada e não mantém objetos de serviço, XML, credenciais
+ou URLs; falhas ao obter os metadados não substituem a exceção original.
+Esse diagnóstico é opcional nas funções sem tela: atribua ao contexto um
+`NEWOBJECT("AACBSDiagnostico", "aacbscomum.prg")` em `Diagnostico` para receber
+`Etapa`, `HttpStatusCode` e `CodigoVFP`. Contextos anteriores sem essa propriedade
+continuam aceitos.
+
+Se uma abertura de débitos ou créditos falhar, preserve os registros e reconcilie
+a tentativa antes de repetir o POST. A falha pode ocorrer após processamento
+remoto. Um tíquete de outra solicitação que permaneça nos campos da tela não
+identifica essa tentativa; não use um tíquete de débitos para consultar créditos.
+O exemplo não consulta `ThrowHelper` para diagnosticar a falha e não exibe
+`Message`, `Details`, corpo remoto ou cabeçalhos.
+
+## Retomar e preservar a URL assinada
+
+Guarde de forma privada o XML fiscal e o contexto original da solicitação. O
+exemplo mantém somente o último XML em memória. Depois de fechar o programa,
+preencha novamente base, família e tíquete para continuar sem nova abertura.
+
+O download pode ser feito sem preencher credenciais OAuth, pois usa a URL
+assinada. Preencha primeiro o contexto e depois cole o endereço completo,
+incluindo a query. A URL usa um **EditBox sem limite e sem campo Character
+vinculado**, preservando endereços acima de 255 caracteres. Não apare, quebre,
+recodifique ou monte novamente esse endereço. Alterar base, família ou tíquete
+limpa o link e a expiração anteriores.
+
+`urlAssinadaExpiraEm` é opcional no pedido de download. Se veio no retorno do
+link, copie o texto completo, com frações de segundo e fuso. Não invente uma
+data. Para renovar um link vencido, consulte outro link para o mesmo tíquete,
+sem abrir uma nova solicitação fiscal apenas para isso.
+
+O XML do link contém um endereço sensível e os arquivos contêm dados fiscais.
+Não os inclua em logs públicos ou no Git. Uma lista `apuracao` vazia pode ser
+um retorno válido de consulta incremental; não comprova a ausência de todo o
+histórico fiscal do contribuinte.
+
+## Usar as funções sem a tela
+
+Execute a partir de `TreinamentoUnimake`, com a pasta `Progs` no caminho do VFP:
+
+```foxpro
+SET PATH TO Progs ADDITIVE
+loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+* Preencher com os dados da sua aplicacao; nao gravar credenciais no fonte.
+loContexto.ClientID = lcClientID
+loContexto.ClientSecret = lcClientSecret
+loContexto.Cnpj = lcCnpjBase
+loRetorno = AACBSConsultarCreditos(loContexto)
+* Conferir loRetorno.HttpStatusCode e os erros de negocio em loRetorno.Xml.
+* Guardar loRetorno.Tiquete antes de passar a consulta de situacao.
+```
+
+As funções aceitam uma fábrica opcional no segundo parâmetro, somente para
+testes. Na utilização normal, omita esse argumento: os objetos são criados por
+`CREATEOBJECT` com os ProgIDs da DLL. O resultado tem `HttpStatusCode`, `Xml`,
+`Tiquete`, `Situacao`, `UrlAssinada`, `UrlAssinadaExpiraEm`, `CodigoOAuth` e
+`TokenDisponivel`, conforme a operação executada. Para a autenticação, `Xml`
+fica vazio; `CodigoOAuth` aceita somente os seis códigos OAuth padronizados.
+
+Ao percorrer os objetos tipados da DLL, confira primeiro os erros e a família
+retornada. Verifique a referência com `VARTYPE(objeto) == "O"` antes de chamar
+`GetApuracaoCount()` e `GetApuracao(indice)`, cujos índices começam em zero.
+Não desreferencie grupos ausentes. Strings do VFP usam a página de código local;
+o salvamento converte o texto para UTF-8 com `STRCONV(texto, 9)`.
+
+## Validação offline
+
+O runner em `Testes` usa o Visual FoxPro instalado e objetos simulados. Copia os
+fontes para `.local/aacbs-exemplos-vfp-tests`, compila e executa os testes lá.
+Os artefatos ficam ignorados pelo Git; nenhum FXP ou EXE gerado é acrescentado
+ao projeto versionado. Não exige credenciais, certificado ou COM fiscal
+registrado, não registra DLLs e não faz chamadas à Receita.
+
+Execute no PowerShell a partir desta pasta:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSOffline.ps1
+```
+
+O runner passou com **373 verificações, sem falhas**, no Visual FoxPro 9.
+A cobertura inclui os seis serviços, uma execução por etapa, autenticação e
+cache, whitelist OAuth com comparação exata, URL acima de 255 caracteres,
+expiração integral/opcional, CNPJ base, retorno vazio, gravação UTF-8 e mensagens
+sanitizadas. Também abre o formulário SCX real, ativa a aba AACBS e confere os
+limites do painel e a preservação dos 61 botões anteriores, sem acioná-los.
+As regressões de entrada interativa inserem texto com `SelText` e trocam o foco
+antes de verificar os valores recebidos pela configuração e pelos modelos.
+Cobrem credenciais curtas e acima de 1.024 caracteres, símbolos e espaços
+intencionais, além de CNPJ, tíquete, URL e expiração. Atribuir apenas `.Value`
+por código não reproduz o preenchimento/truncamento dos antigos `TextBox`.
+O diagnóstico também é exercitado com falhas antes da execução, HTTP conhecido
+seguido de exceção, erro na leitura de XML/resultado e autenticação auxiliar sem
+HTTP fiscal. As verificações confirmam que o código original é preservado, que
+um HTTP anterior não migra para outra chamada e que os metadados não causam
+requisições extras nem expõem texto remoto.
+
+Depois de atualizar estes fontes, encerre a instância do VFP que executa este
+exemplo. Abra novamente e reconstrua o projeto com a opção de recompilar todos
+os arquivos antes de abrir a aba novamente.
+Isso evita reutilizar classes ou programas compilados da versão anterior.
+
+A compilação completa do projeto para APP também passou no VFP 9, sem arquivos
+de erro. Foi realizada em uma cópia isolada, sem executar a aplicação gerada;
+os fontes originais foram conferidos por hash antes e depois da compilação.
+
+Pagamentos, recolhimentos e DARFs RAD/PCONT ficam fora deste exemplo, conforme
+as pendências reais do plano AACBS. O fluxo não inclui conversão TXT, FTP ou
+impressão pelo UniDANFE.
