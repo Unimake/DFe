@@ -245,9 +245,61 @@ Function AACBSExibirResumo(cResumo)
    MemoEdit(cResumo, 3, 0, MaxRow() - 2, MaxCol(), .F.)
 Return NIL
 
-Function AACBSExibirFalha()
+Function AACBSExecutar(oServico, oXml, oConfiguracao)
+   * Invoke explicito faz somente DISPATCH_METHOD. O envio pela mensagem dinamica
+   * tenta PROPERTYGET e interface padrao depois de uma falha e pode mascarar o HRESULT.
+   * Invoke nao lanca a falha COM: conferir OleError imediatamente, antes de outro COM.
+   oServico:Invoke("Executar", oXml, oConfiguracao)
+Return OleError()
+
+Function AACBSExibirFalha(oErro, nEtapa, lXMLPreservado, nHRESULT)
+   Local cEtapa := "Nao informada", cCodigos := "", cNL := Chr(13) + Chr(10)
+   Local nCodigo
+   Do Case
+   Case nEtapa == 1
+      cEtapa := "Criacao/configuracao do objeto COM de acesso"
+   Case nEtapa == 2
+      cEtapa := "Criacao/preenchimento do modelo XML COM"
+   Case nEtapa == 3
+      cEtapa := "Criacao do objeto COM do servico"
+   Case nEtapa == 4
+      cEtapa := "Executar da DLL (preparacao, autenticacao ou operacao)"
+   Case nEtapa == 5
+      cEtapa := "Leitura local do retorno apos Executar"
+   Case nEtapa == 6
+      cEtapa := "Apresentacao local do retorno apos Executar"
+   Endcase
+   * So ler os campos numericos do erro. Nem todos os erros sao objetos xHarbour.
+   If ValType(oErro) == "O"
+      Try
+         nCodigo := oErro:GenCode
+         If ValType(nCodigo) == "N"
+            cCodigos += " GenCode=" + LTrim(Str(nCodigo, 20, 0))
+         Endif
+         nCodigo := oErro:SubCode
+         If ValType(nCodigo) == "N"
+            cCodigos += " SubCode=" + LTrim(Str(nCodigo, 20, 0))
+         Endif
+         nCodigo := oErro:OsCode
+         If ValType(nCodigo) == "N"
+            cCodigos += " OsCode=" + LTrim(Str(nCodigo, 20, 0))
+         Endif
+      Catch
+         * A leitura do diagnostico nao pode esconder a falha original.
+      End
+   Endif
+   If Empty(cCodigos)
+      cCodigos := " Nao disponiveis."
+   Endif
+   If ValType(nHRESULT) == "N"
+      If nHRESULT != 0
+         cCodigos += " HRESULT=" + LTrim(Str(nHRESULT, 20, 0))
+      Endif
+   Endif
    * Nao exibir oErro:Description/Operation ou ThrowHelper:GetMessage(): podem conter dados remotos.
-   AACBSExibirResumo("Nao foi possivel concluir a operacao. Confira os campos, a instalacao COM, " + ;
+   AACBSExibirResumo("Etapa: " + cEtapa + cNL + "Codigos locais:" + cCodigos + cNL + ;
+      IIf(lXMLPreservado == .T., "XML fiscal preservado em memoria; use Visualizar/Salvar ultimo XML fiscal." + cNL, "") + ;
+      "Nao foi possivel concluir a operacao. Confira os campos, a instalacao COM, " + ;
       "o ambiente e o acesso a rede. Uma falha tecnica nao confirma credencial invalida. " + ;
       "Nao houve repeticao automatica. Confira o tiquete existente antes de abrir nova consulta.")
 Return NIL

@@ -7,6 +7,7 @@
 
 Function AACBSConsultarLink(aContexto)
    Local oConfiguracao, oXml, oServico, oRetorno, oErro
+   Local nEtapa := 1, nHRESULT := 0
 
    aContexto[AACBS_XML] := ""
    aContexto[AACBS_URL] := ""
@@ -18,11 +19,18 @@ Function AACBSConsultarLink(aContexto)
    Try
       oConfiguracao := AACBSCriarConfiguracao(aContexto, .T.)
       If ValType(oConfiguracao) == "O"
+      nEtapa := 2
       oXml := CreateObject("Unimake.Business.DFe.Xml.AACBS.ConsultarLinkDownload")
       oXml:Versao := "1.00"
       oXml:TiqueteSolicitacao := aContexto[AACBS_TIQUETE]
+      nEtapa := 3
       oServico := CreateObject("Unimake.Business.DFe.Servicos.AACBS.ConsultarLinkDownload")
-      oServico:Executar(oXml, oConfiguracao)
+      nEtapa := 4
+      nHRESULT := AACBSExecutar(oServico, oXml, oConfiguracao)
+      If nHRESULT != 0
+         Break(nHRESULT)
+      Endif
+      nEtapa := 5
       oRetorno := oServico:Result
 
       If ValType(oRetorno:UrlAssinada) == "C"
@@ -31,9 +39,10 @@ Function AACBSConsultarLink(aContexto)
       If ValType(oRetorno:UrlAssinadaExpiraEmField) == "C"
          aContexto[AACBS_EXPIRACAO] := oRetorno:UrlAssinadaExpiraEmField
       Endif
+      nEtapa := 6
       AACBSExibirRetorno(oServico, aContexto, "Link e expiracao copiados para o download. A URL e sensivel.")
       Endif
    Catch oErro
-      AACBSExibirFalha()
+      AACBSExibirFalha(oErro, nEtapa, !Empty(aContexto[AACBS_XML]), nHRESULT)
    End
 Return NIL

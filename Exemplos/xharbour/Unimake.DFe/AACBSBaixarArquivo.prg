@@ -7,6 +7,7 @@
 
 Function AACBSBaixarArquivo(aContexto)
    Local oConfiguracao, oXml, oServico, oErro
+   Local nEtapa := 1, nHRESULT := 0
 
    aContexto[AACBS_XML] := ""
    If !AACBSValidarContexto(aContexto, .T.)
@@ -15,6 +16,7 @@ Function AACBSBaixarArquivo(aContexto)
    Try
       oConfiguracao := AACBSCriarConfiguracao(aContexto, .F.)
       If ValType(oConfiguracao) == "O"
+      nEtapa := 2
       oXml := CreateObject("Unimake.Business.DFe.Xml.AACBS.BaixarArquivoRetorno")
       oXml:Versao := "1.00"
       oXml:TipoConsulta := aContexto[AACBS_TIPO]
@@ -25,11 +27,18 @@ Function AACBSBaixarArquivo(aContexto)
       If !Empty(aContexto[AACBS_EXPIRACAO])
          oXml:UrlAssinadaExpiraEmField := aContexto[AACBS_EXPIRACAO]
       Endif
+      nEtapa := 3
       oServico := CreateObject("Unimake.Business.DFe.Servicos.AACBS.BaixarArquivoRetorno")
-      oServico:Executar(oXml, oConfiguracao)
+      nEtapa := 4
+      nHRESULT := AACBSExecutar(oServico, oXml, oConfiguracao)
+      If nHRESULT != 0
+         Break(nHRESULT)
+      Endif
+      nEtapa := 5
+      nEtapa := 6
       AACBSExibirRetorno(oServico, aContexto, "Arquivo convertido para XML. Uma lista vazia pode ser valida.")
       Endif
    Catch oErro
-      AACBSExibirFalha()
+      AACBSExibirFalha(oErro, nEtapa, !Empty(aContexto[AACBS_XML]), nHRESULT)
    End
 Return NIL
