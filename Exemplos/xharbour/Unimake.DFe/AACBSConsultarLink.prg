@@ -31,6 +31,8 @@ Function AACBSConsultarLink(aContexto)
          Break(nHRESULT)
       Endif
       nEtapa := 5
+      * Preservar o XML antes de ler Result: uma falha local nao desfaz a chamada.
+      aContexto[AACBS_XML] := oServico:RetornoWSString
       oRetorno := oServico:Result
 
       If ValType(oRetorno:UrlAssinada) == "C"
