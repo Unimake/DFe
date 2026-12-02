@@ -220,7 +220,7 @@ function Get-DependencyVersions {
         'Unimake.Utils',
         'Unimake.Extensions',
         'Unimake.Cryptography',
-        'System.Net.Http.Json',
+        'System.Text.Json',
         'System.Net.Http.WinHttpHandler',
         'System.Security.Cryptography.Xml'
     )
@@ -260,7 +260,7 @@ function New-Nuspec {
         '{{DEPENDENCY_UNIMAKE_UTILS}}' = $Dependencies['Unimake.Utils']
         '{{DEPENDENCY_UNIMAKE_EXTENSIONS}}' = $Dependencies['Unimake.Extensions']
         '{{DEPENDENCY_UNIMAKE_CRYPTOGRAPHY}}' = $Dependencies['Unimake.Cryptography']
-        '{{DEPENDENCY_HTTP_JSON}}' = $Dependencies['System.Net.Http.Json']
+        '{{DEPENDENCY_TEXT_JSON}}' = $Dependencies['System.Text.Json']
         '{{DEPENDENCY_WINHTTPHANDLER}}' = $Dependencies['System.Net.Http.WinHttpHandler']
         '{{DEPENDENCY_CRYPTOGRAPHY_XML}}' = $Dependencies['System.Security.Cryptography.Xml']
         '{{DFe_DLL}}' = ConvertTo-XmlText $Files.DFeDll

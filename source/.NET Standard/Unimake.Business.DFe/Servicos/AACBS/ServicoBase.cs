@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 #endif
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -310,15 +311,38 @@ namespace Unimake.Business.DFe.Servicos.AACBS
                 try
                 {
                     var texto = LerCorpo(resposta, requisicao.Timeout - duracao.ElapsedMilliseconds);
-                    // No arquivo, o mapper percorre todos os objetos e indica o caminho qualificado de chaves repetidas.
-                    var opcoes = new JsonDocumentOptions { AllowDuplicateProperties = Operacao == Servico.AACBSBaixarArquivoRetorno };
-                    using (var json = JsonDocument.Parse(texto, opcoes))
+                    using (var json = JsonDocument.Parse(texto))
+                    {
+                        // No arquivo, o mapper indica o caminho qualificado de chaves repetidas.
+                        if (Operacao != Servico.AACBSBaixarArquivoRetorno)
+                            RejeitarChavesDuplicadas(json.RootElement);
                         return ler(json.RootElement, http);
+                    }
                 }
                 catch (CampoInvalidoException ex) { throw ErroContrato(ex.Caminho, oauth); }
                 catch (OperationCanceledException) { throw new TimeoutException("AACBS: tempo limite durante a leitura da resposta."); }
                 catch (IOException) { throw new HttpRequestException("AACBS: leitura da resposta interrompida."); }
                 catch (Exception) { throw ErroContrato("$", oauth); }
+            }
+        }
+
+        private static void RejeitarChavesDuplicadas(JsonElement elemento)
+        {
+            switch (elemento.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    var nomes = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var propriedade in elemento.EnumerateObject())
+                    {
+                        if (!nomes.Add(propriedade.Name))
+                            throw new CampoInvalidoException("$");
+                        RejeitarChavesDuplicadas(propriedade.Value);
+                    }
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var item in elemento.EnumerateArray())
+                        RejeitarChavesDuplicadas(item);
+                    break;
             }
         }
 

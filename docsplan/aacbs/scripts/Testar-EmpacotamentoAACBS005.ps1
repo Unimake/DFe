@@ -17,10 +17,10 @@ foreach ($name in @('Get-DependencyVersions', 'ConvertTo-XmlText', 'New-Nuspec',
 }
 $dependencies = Get-DependencyVersions
 [xml]$project = Get-Content -LiteralPath $script:ProjectPath -Raw
-$reference = $project.SelectSingleNode('/Project/ItemGroup/PackageReference[@Include="System.Net.Http.Json"]')
-if ($null -eq $reference -or -not $dependencies.ContainsKey('System.Net.Http.Json') -or
-    $dependencies['System.Net.Http.Json'] -cne [string]$reference.Version) {
-    throw 'O manifesto precisa exportar System.Net.Http.Json na mesma versao compilada.'
+$reference = $project.SelectSingleNode('/Project/ItemGroup/PackageReference[@Include="System.Text.Json"]')
+if ($null -eq $reference -or -not $dependencies.ContainsKey('System.Text.Json') -or
+    $dependencies['System.Text.Json'] -cne [string]$reference.Version) {
+    throw 'O manifesto precisa exportar System.Text.Json na mesma versao compilada.'
 }
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ('aacbs005-manifesto-' + [Guid]::NewGuid().ToString('N') + '.nuspec')
 try {
@@ -30,11 +30,12 @@ try {
     $ns = [Xml.XmlNamespaceManager]::new($manifest.NameTable)
     $ns.AddNamespace('n', 'http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd')
     $exported = @($manifest.SelectNodes('/n:package/n:metadata/n:dependencies/n:group/n:dependency', $ns))
-    $httpJson = @($exported | Where-Object { $_.id -ceq 'System.Net.Http.Json' })
-    if ($httpJson.Count -ne 1 -or $httpJson[0].version -cne [string]$reference.Version -or
+    $textJson = @($exported | Where-Object { $_.id -ceq 'System.Text.Json' })
+    if ($textJson.Count -ne 1 -or $textJson[0].version -cne [string]$reference.Version -or
+        @($exported | Where-Object { $_.id -ceq 'System.Net.Http.Json' }).Count -ne 0 -or
         $exported.Count -ne $dependencies.Count) { throw 'Dependencias divergentes no template oficial.' }
     if ($manifest.OuterXml.Contains('{{')) { throw 'Marcador de template nao resolvido.' }
-    Write-Output 'Regressao de empacotamento aprovada: dependencia HTTP JSON exportada na versao compilada; nenhum pacote criado ou publicado.'
+    Write-Output 'Regressao de empacotamento aprovada: dependencia System.Text.Json exportada na versao compilada; nenhum pacote criado ou publicado.'
 }
 finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
 
