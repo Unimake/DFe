@@ -2548,6 +2548,65 @@ public class NFeTxtConverterTest
         }
     }
 
+    [Theory]
+    [InlineData("UB01|000|000001|", null, null)]
+    [InlineData("UB01|000|000001|||||||", null, null)]
+    [InlineData("UB01|000|000001||||||§|", null, null)]
+    [InlineData("UB01|000|000001|0.00|0.0000||KG|1.5|0.00|", "1.5000", null)]
+    [InlineData("UB01|000|000001|0.00|0.0000|0.0000|KG|1.5|0.00|", "1.5000", "0.0000")]
+    public void ConverterDeveDistinguirCamposDoISVaziosEZerados(string segmento, string quantidade, string aliquotaEspecifica)
+    {
+        var resultado = ConverterComSegmentoUB01(segmento);
+        Assert.True(resultado.Sucesso, resultado.MensagemErro);
+        var xml = new XmlDocument();
+        xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+        var grupo = xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='IS']");
+        Assert.NotNull(grupo);
+        Assert.Equal("000001", grupo.SelectSingleNode("*[local-name()='cClassTribIS']")?.InnerText);
+        Assert.Equal(quantidade, grupo.SelectSingleNode("*[local-name()='qTrib']")?.InnerText);
+        Assert.Equal(aliquotaEspecifica, grupo.SelectSingleNode("*[local-name()='adRemIS']")?.InnerText);
+        Assert.Equal(quantidade == null ? null : "0.00", grupo.SelectSingleNode("*[local-name()='vBCIS']")?.InnerText);
+        Assert.Equal(quantidade == null ? null : "0.0000", grupo.SelectSingleNode("*[local-name()='pIS']")?.InnerText);
+        Assert.Equal(quantidade == null ? null : "0.00", grupo.SelectSingleNode("*[local-name()='vIS']")?.InnerText);
+        Assert.Equal(quantidade == null ? 2 : aliquotaEspecifica == null ? 7 : 8, grupo.ChildNodes.Count);
+    }
+
+    [Theory]
+    [InlineData("UB01|000|000001|2.00|1.0000|||||")]
+    [InlineData("UB01|000|000001|2.00|1.0000||||§|")]
+    [InlineData("UB01|000|000001||1.0000||||0.00|")]
+    [InlineData("UB01|000|000001|2.00|||||0.00|")]
+    [InlineData("UB01|000|000001|||0.0000||||")]
+    [InlineData("UB01|000|000001||||KG|||")]
+    [InlineData("UB01|000|000001|||||1||")]
+    public void ConverterDeveRejeitarCalculoIncompletoDoIS(string segmento)
+    {
+        var resultado = ConverterComSegmentoUB01(segmento);
+
+        Assert.False(resultado.Sucesso);
+        Assert.Empty(resultado.Documentos);
+        Assert.Contains("UB01: vBCIS, pIS e vIS devem ser informados juntos", resultado.MensagemErro);
+    }
+
+    private static NFeTxtConversaoResultado ConverterComSegmentoUB01(string segmento)
+    {
+        var arquivo = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + "-nfe.txt");
+        try
+        {
+            var linhas = File.ReadAllLines(CaminhoArquivo("NFe_Reforma_Tributaria-nfe.txt"));
+            var indice = Array.FindIndex(linhas, linha => linha.StartsWith("UB01|", StringComparison.Ordinal));
+            Assert.True(indice >= 0);
+            linhas[indice] = segmento;
+            File.WriteAllLines(arquivo, linhas);
+
+            return new NFeTxtConverter().Converter(arquivo);
+        }
+        finally
+        {
+            File.Delete(arquivo);
+        }
+    }
+
     /// <summary>
     /// Deve converter a nova versao do TXT com destinatario sem indIEDest e grupos de IBS/CBS.
     /// </summary>
