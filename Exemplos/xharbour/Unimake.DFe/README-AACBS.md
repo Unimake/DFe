@@ -31,12 +31,11 @@ O C# resolve as dependências pelo NuGet; o xHarbour carrega a instalação COM
 de 32 bits. Conseguir criar os objetos com `CreateObject` não comprova que todas
 as dependências usadas durante a execução estejam instaladas.
 
-Na instalação examinada em 01/12/2026, a DLL principal correspondia ao build
-INTEROP, mas faltava `System.IO.Pipelines.dll`, versão de assembly `11.0.0.0`,
-exigida pelo `System.Text.Json` instalado. O processamento de um JSON sintético
-reproduziu a falha sem a dependência e passou com a instalação completa. Isso é
-uma falha local de instalação; não comprova erro nas credenciais. A mensagem
-genérica, isoladamente, também pode ter outras causas.
+O instalador INTEROP com `System.Text.Json` 8.0.6 fornece `System.Memory.dll`
+para o parser JSON. O diagnóstico usa o resolvedor de assemblies da própria
+DLL para carregar a versão de `System.Memory` distribuída com a instalação.
+Se o teste apontar uma dependência ausente, a falha está no carregamento local
+da instalação.
 
 Antes de repetir uma operação fiscal, execute este diagnóstico **offline** a
 partir desta pasta:
@@ -45,11 +44,12 @@ partir desta pasta:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSDependenciasCOM.ps1
 ```
 
-O script lê somente a localização da DLL no registro COM de 32 bits e testa o
-parser JSON com dados sintéticos, em um processo novo do Windows PowerShell de
-32 bits. Não chama serviços, não lê credenciais, não altera a instalação e não
-acessa a rede. Em caso de dependência ausente, repare a instalação INTEROP com
-as dependências da mesma compilação; reinicie o exemplo após o reparo.
+Por padrão, o script localiza a DLL pelo registro COM de 32 bits. Use
+`-DiretorioInstalacao` para testar os arquivos de uma instalação ou compilação
+sem consultar o registro. O teste processa JSON sintético em um processo novo
+do Windows PowerShell de 32 bits, sem chamar serviços, ler credenciais ou
+alterar a instalação. Em caso de dependência ausente, repare o INTEROP com os
+arquivos da mesma compilação e reinicie o exemplo.
 
 Para reproduzir preventivamente a ausência observada e validar o conjunto
 completo do build, use:
@@ -58,12 +58,11 @@ completo do build, use:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSDependenciasCOM.ps1 -DiretorioInstalacao "C:\projetos\github\Unimake.DFe\source\Unimake.DFe\Compilacao\INTEROP_Release\netstandard2.0" -TestarRegressao
 ```
 
-A regressão trabalha em uma cópia ignorada pelo Git, remove da massa somente
-`System.IO.Pipelines.dll`, confirma a falha e depois confirma o sucesso com a
-dependência restaurada. Cada cenário roda em um processo separado, evitando que
-uma DLL já carregada esconda a ausência. O diretório original não é modificado.
-O instalador INTEROP também precisa distribuir essa dependência; atualizar
-apenas `Unimake.Business.DFe.dll` não garante uma instalação completa.
+A regressão valida primeiro o diretório completo. Em seguida, testa uma cópia
+sem `System.Memory.dll` e confirma que o script identifica o assembly ausente.
+Por fim, restaura `System.Memory.dll` na cópia e confirma que o parser volta a
+funcionar. Cada cenário roda em um processo separado. A cópia e o log ficam em
+`.local/aacbs-exemplos/dependencias-com`, sem alterar o diretório original.
 
 ## Organização dos fontes
 

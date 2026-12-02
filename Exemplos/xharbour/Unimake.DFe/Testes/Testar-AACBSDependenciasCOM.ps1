@@ -19,12 +19,18 @@ if ($Worker) {
 using System;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 public static class AACBSJsonOffline
 {
     public static int Verificar(string diretorio)
     {
         try
         {
+            // A base do servico registra o resolvedor de assemblies usado pelo INTEROP.
+            var dfe = Assembly.LoadFrom(Path.Combine(diretorio, "Unimake.Business.DFe.dll"));
+            var servicoBase = dfe.GetType("Unimake.Business.DFe.Servicos.ServicoBase", true);
+            RuntimeHelpers.RunClassConstructor(servicoBase.TypeHandle);
+
             var assembly = Assembly.LoadFrom(Path.Combine(diretorio, "System.Text.Json.dll"));
             var tipo = assembly.GetType("System.Text.Json.JsonDocument", true);
             var opcoes = Activator.CreateInstance(assembly.GetType("System.Text.Json.JsonDocumentOptions", true));
@@ -87,6 +93,7 @@ function Invoke-ParserOffline([string]$Directory, [int]$ExpectedCode, [string]$E
     $process = New-Object Diagnostics.Process
     $process.StartInfo.FileName = $powershell32
     $process.StartInfo.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Worker -DiretorioInstalacao "{1}"' -f $PSCommandPath, $Directory
+    $process.StartInfo.WorkingDirectory = $Directory
     $process.StartInfo.UseShellExecute = $false
     $process.StartInfo.CreateNoWindow = $true
     $process.StartInfo.RedirectStandardOutput = $true
@@ -118,15 +125,14 @@ if ($TestarRegressao) {
     $root = Join-Path $repositoryRoot ('.local\aacbs-exemplos\dependencias-com\' + [Guid]::NewGuid().ToString('N'))
     $copy = Join-Path $root 'instalacao-simulada'
     New-Item -ItemType Directory -Path $copy -Force | Out-Null
-    # A falta observada ocorre com System.Text.Json 11. Exigir essa massa de regressao.
-    $pipelines = Join-Path $DiretorioInstalacao 'System.IO.Pipelines.dll'
-    if (-not (Test-Path -LiteralPath $pipelines)) { throw 'A massa completa deve conter System.IO.Pipelines.dll.' }
+    $memory = Join-Path $DiretorioInstalacao 'System.Memory.dll'
+    if (-not (Test-Path -LiteralPath $memory)) { throw 'A massa completa deve conter System.Memory.dll.' }
     Get-ChildItem -LiteralPath $DiretorioInstalacao -Filter '*.dll' -File |
-        Where-Object Name -ne 'System.IO.Pipelines.dll' |
+        Where-Object Name -ne 'System.Memory.dll' |
         Copy-Item -Destination $copy
     $results = @(
-        Invoke-ParserOffline $copy 1 'Dependencia local ausente: System.IO.Pipelines'
-        Copy-Item -LiteralPath $pipelines -Destination $copy
+        Invoke-ParserOffline $copy 1 'Dependencia local ausente: System.Memory,'
+        Copy-Item -LiteralPath $memory -Destination $copy
         Invoke-ParserOffline $copy 0 'JSON sintetico no CLR de 32 bits: OK'
     )
     $results | Set-Content -LiteralPath (Join-Path $root 'resultado.log') -Encoding UTF8
