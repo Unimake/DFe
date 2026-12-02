@@ -14898,7 +14898,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         public double VIS { get; set; }
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vIS para atribuir ou resgatar o valor)
+        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VIS para atribuir ou resgatar o valor)
         /// </summary>
         [XmlElement("vIS", Order = 0)]
         public string VISField
