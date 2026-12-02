@@ -1,6 +1,6 @@
 # Material para encaminhar à Receita
 
-Estado atual: **AGUARDANDO ATENDIMENTO**, conforme os dados fornecidos pelo DEV em 25/11/2026. O Codex não abriu atendimento nem enviou mensagem e não repetirá o envio.
+Estado atual: **EM ANÁLISE, SEM RESPOSTA**, conforme atualização fornecida pelo DEV em 02/12/2026. O Codex não consultou o portal para confirmar esse estado, não abriu atendimento nem enviou mensagem e não repetirá o envio.
 
 ## Protocolo e consulta do chamado
 
@@ -10,10 +10,13 @@ Estado atual: **AGUARDANDO ATENDIMENTO**, conforme os dados fornecidos pelo DEV 
 | Origem | Receita Atende |
 | Data | 25/11/2026 |
 | Serviço | Apuração Assistida |
-| Status | Aguardando atendimento |
+| Status | Em análise, sem resposta |
+| Última atualização informada pelo DEV | 02/12/2026 |
 | Abertura e consulta | [Portal Tributação sobre Consumo — categoria 146](https://consumo.tributos.gov.br/lista-grupo?categoria=146) |
 
 O DEV confirmou que abriu o chamado nesse endereço e que deve consultá-lo ali. Estes dados foram registrados a partir de sua mensagem; não houve consulta ao portal ou confirmação independente de atualização do status. O horário da abertura não foi informado. O protocolo identifica o atendimento e não é tíquete fiscal ou prova de processamento da RAD-01. Em 30/11/2026, o DEV informou que ainda não recebeu resposta e adiou a validação real dos DARFs para encerrar o plano sem ela. O DEV aprovou o encerramento técnico com ressalvas em 30/11/2026, e a AACBS-005 está APPROVED; os bloqueios operacionais das tentativas ambíguas permanecem. Ver [fechamento revisto](../FECHAMENTO-2026-11-30.md).
+
+Em 02/12/2026, o DEV confirmou que o atendimento está em análise e sem resposta. Determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais de DARF. A RAD-01 permanece indeterminada; nenhuma emissão, reenvio ou pagamento foi autorizado. A retomada seguirá as [condições preservadas](../ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis), incluindo a reconciliação da tentativa original e a confirmação dos parâmetros pelo DEV.
 
 ## Mensagem
 

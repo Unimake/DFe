@@ -92,3 +92,9 @@ O [fechamento atualizado](FECHAMENTO-2026-11-30.md) registra a exceção explíc
 O DEV aprovou explicitamente o encerramento técnico da AACBS-005 e do plano AACBS, incluindo DARFs reais adiados, pagamentos/recolhimentos sem comprovação real devido aos HTTP 404 e débitos reais validados somente com retorno vazio. Determinou preservar as pendências e condições de retomada para tratamento futuro. Aprovação e transição para APPROVED estão no PDCA; a matriz vigente está em [FECHAMENTO-2026-11-30.md](FECHAMENTO-2026-11-30.md).
 
 A aprovação encerra o plano técnico com essas limitações aceitas; não comprova execução real ausente, não reconcilia RAD-01 e não autoriza novas emissões, pagamentos, publicação ou alterações em consumidores. Não foi realizado consumo fiscal, acesso privado, build, teste, pacote ou commit para registrar esta aprovação.
+
+## Espera pelo esclarecimento dos HTTP 404 — 02/12/2026
+
+O DEV informou que o atendimento **202601396763** está **em análise, sem resposta**. Após considerar a retomada do DARF, determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais. A decisão mantém o encerramento técnico aprovado e os bloqueios operacionais existentes. Não houve autorização para repetir a RAD-01, emitir outro DARF ou efetuar pagamento.
+
+O [registro do atendimento](encaminhamento-receita/README.md) foi atualizado a partir da informação do DEV, sem consulta ao portal. A [retomada](ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis) continua exigindo a reconciliação da tentativa original e a confirmação específica dos parâmetros antes de eventual emissão. Nenhuma chamada à API, leitura de credenciais ou alteração de estado privado integrou este registro.
