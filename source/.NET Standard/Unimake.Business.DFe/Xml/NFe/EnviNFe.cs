@@ -13232,6 +13232,12 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
     public class IS
     {
+        private double? vBCIS;
+        private double? pIS;
+        private double? adRemIS;
+        private double? qTrib;
+        private double? vIS;
+
         /// <summary>
         /// Código de Situação Tributária do Imposto Seletivo
         /// </summary>
@@ -13248,7 +13254,11 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// Valor da BC do Imposto Seletivo
         /// </summary>
         [XmlIgnore]
-        public double VBCIS { get; set; }
+        public double VBCIS
+        {
+            get => vBCIS.GetValueOrDefault();
+            set => vBCIS = value;
+        }
 
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vBCIS para atribuir ou resgatar o valor)
@@ -13264,10 +13274,14 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// Alíquota do Imposto Seletivo
         /// </summary>
         [XmlIgnore]
-        public double PIS { get; set; }
+        public double PIS
+        {
+            get => pIS.GetValueOrDefault();
+            set => pIS = value;
+        }
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PICMS para atribuir ou resgatar o valor)
+        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PIS para atribuir ou resgatar o valor)
         /// </summary>
         [XmlElement("pIS", Order = 3)]
         public string PISField
@@ -13280,7 +13294,11 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// Alíquota específica por unidade de medida apropriada
         /// </summary>
         [XmlIgnore]
-        public double AdRemIS { get; set; }
+        public double AdRemIS
+        {
+            get => adRemIS.GetValueOrDefault();
+            set => adRemIS = value;
+        }
 
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade adRemIS para atribuir ou resgatar o valor)
@@ -13301,14 +13319,22 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Quantidade Tributável
         /// </summary>
-        [XmlElement("qTrib", Order = 6)]
-        public double QTrib { get; set; }
+        [XmlIgnore]
+        public double QTrib
+        {
+            get => qTrib.GetValueOrDefault();
+            set => qTrib = value;
+        }
 
         /// <summary>
         /// Valor do Imposto Seletivo
         /// </summary>
         [XmlIgnore]
-        public double VIS { get; set; }
+        public double VIS
+        {
+            get => vIS.GetValueOrDefault();
+            set => vIS = value;
+        }
 
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vIS para atribuir ou resgatar o valor)
@@ -13322,14 +13348,54 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         #region ShouldSerialize
 
-        public bool ShouldSerializeVBCISField() => VBCIS > 0;
-        public bool ShouldSerializePISField() => VBCIS > 0;
-        public bool ShouldSerializeAdRemISField() => VBCIS > 0 && AdRemIS > 0;
+        public bool ShouldSerializeVBCISField() => ShouldSerializeVISField();
+        public bool ShouldSerializePISField() => ShouldSerializeVISField();
+        public bool ShouldSerializeAdRemISField() => adRemIS.HasValue;
 
-        public bool ShouldSerializeUTrib() => !string.IsNullOrWhiteSpace(UTrib);
-        public bool ShouldSerializeQTrib() => !string.IsNullOrWhiteSpace(UTrib);
+        public bool ShouldSerializeUTrib()
+        {
+            var unidadeInformada = !string.IsNullOrWhiteSpace(UTrib);
+            if (unidadeInformada != qTrib.HasValue)
+            {
+                throw new InvalidOperationException("Informe uTrib e qTrib em conjunto no grupo IS.");
+            }
+
+            return unidadeInformada;
+        }
+
+        public bool ShouldSerializeQTrib() => ShouldSerializeUTrib();
+
+        /// <summary>
+        /// Indica se o bloco de cálculo do imposto foi informado.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializeVISField() =>
+            vBCIS.HasValue || pIS.HasValue || adRemIS.HasValue || vIS.HasValue || ShouldSerializeUTrib();
+
+        /// <summary>
+        /// Indica se a quantidade tributável deve ser serializada.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializeQTribField() => ShouldSerializeQTrib();
 
         #endregion
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização da quantidade tributável. Utilize QTrib para atribuir ou obter o valor.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("qTrib", Order = 6)]
+        public string QTribField
+        {
+            get => QTrib.ToString(QTrib == Math.Truncate(QTrib) ? "F0" : "F4", CultureInfo.InvariantCulture);
+            set => QTrib = Converter.ToDouble(value);
+        }
     }
 
     /// <summary>

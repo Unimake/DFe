@@ -622,10 +622,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 string[] dados = this.Registro.Split(new char[] { '|' });
                 try
                 {
-                    if (trim)
-                        return dados[j].TrimStart().TrimEnd();
-                    else
-                        return dados[j];
+                    var conteudo = trim ? dados[j].TrimStart().TrimEnd() : dados[j];
+                    return conteudo.StartsWith(prefix) ? "" : conteudo;
                 }
                 catch
                 {
@@ -688,10 +686,6 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             try
             {
                 ConteudoTag = RetornarConteudoTag(tag, trim, optional);
-
-                if (ConteudoTag != "")
-                    if (ConteudoTag.StartsWith(prefix))
-                        ConteudoTag = "";
 
                 if (string.IsNullOrEmpty(ConteudoTag) && (tag == "cEAN" || tag == "cEANTrib"))
                     return ConteudoTag = "SEM GTIN";
@@ -3179,17 +3173,47 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ProcessarTotalIbsCbsDetalhe(int nProd, int lenPipesRegistro)
         {
-            detalhesOficiais[nProd].Imposto.IS = new DFeNFe.IS
+            double? LerValorOpcional(TpcnTipoCampo tipo, string tag, int tamanhoMaximo)
+            {
+                return string.IsNullOrWhiteSpace(RetornarConteudoTag(tag, true, ObOp.Opcional))
+                    ? (double?)null
+                    : LerDouble(tipo, tag, ObOp.Opcional, 1, tamanhoMaximo);
+            }
+
+            var impostoSeletivo = new DFeNFe.IS
             {
                 CSTIS = this.LerString(XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.CSTIS)), ObOp.Obrigatorio, 1, 3),
                 CClassTribIS = this.LerString(XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.CClassTribIS)), ObOp.Obrigatorio, 1, 6),
-                VBCIS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.VBCIS)), ObOp.Opcional, 1, 15),
-                PIS = this.LerDouble(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.Imposto>(nameof(DFeNFe.Imposto.PIS)), ObOp.Opcional, 1, 7),
-                AdRemIS = this.LerDouble(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.AdRemIS)), ObOp.Opcional, 1, 7),
-                UTrib = this.LerString(XmlTag<DFeNFe.Prod>(nameof(DFeNFe.Prod.UTrib)), ObOp.Opcional, 1, 6),
-                QTrib = this.LerDouble(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.Prod>(nameof(DFeNFe.Prod.QTrib)), ObOp.Opcional, 1, 15),
-                VIS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.VIS)), ObOp.Obrigatorio, 1, 15)
+                UTrib = VazioParaNulo(this.LerString(XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.UTrib)), ObOp.Opcional, 1, 6))
             };
+
+            var vBCIS = LerValorOpcional(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.VBCIS)), 15);
+            var pIS = LerValorOpcional(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.PIS)), 7);
+            var adRemIS = LerValorOpcional(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.AdRemIS)), 7);
+            var qTrib = LerValorOpcional(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.QTrib)), 15);
+            var vIS = LerValorOpcional(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.VIS)), 15);
+
+            if (vBCIS.HasValue || pIS.HasValue || vIS.HasValue || adRemIS.HasValue || qTrib.HasValue || impostoSeletivo.UTrib != null)
+            {
+                if (!vBCIS.HasValue || !pIS.HasValue || !vIS.HasValue)
+                {
+                    throw new InvalidOperationException("UB01: vBCIS, pIS e vIS devem ser informados juntos quando houver dados de cálculo do Imposto Seletivo.");
+                }
+
+                impostoSeletivo.VBCIS = vBCIS.Value;
+                impostoSeletivo.PIS = pIS.Value;
+                impostoSeletivo.VIS = vIS.Value;
+                if (adRemIS.HasValue)
+                {
+                    impostoSeletivo.AdRemIS = adRemIS.Value;
+                }
+                if (qTrib.HasValue)
+                {
+                    impostoSeletivo.QTrib = qTrib.Value;
+                }
+            }
+
+            detalhesOficiais[nProd].Imposto.IS = impostoSeletivo;
         }
 
         private DFeNFe.IBSCBS ObterIBSCBS(int nProd)
