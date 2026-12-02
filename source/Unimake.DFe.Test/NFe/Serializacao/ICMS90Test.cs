@@ -141,7 +141,7 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             icms.VICMSDif = 0;
             icms.PFCPDif = 0;
             icms.VFCPDif = 0;
-            icms.VFCPEfet = fcpEfetivo;
+            icms.VFCPEfet = ValorOpcional(fcpEfetivo);
 
             var xml = CriarLote(icms).GerarXML();
             var grupo = GrupoICMS90(xml);
@@ -156,7 +156,7 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             ValidarLote(xml);
 
             var lido = XMLUtility.Deserializar<EnviNFe>(xml);
-            Assert.Equal(fcpEfetivo, lido.NFe[0].InfNFeField.Det[0].Imposto.ICMS.ICMS90.VFCPEfet);
+            Assert.Equal(ValorOpcional(fcpEfetivo), lido.NFe[0].InfNFeField.Det[0].Imposto.ICMS.ICMS90.VFCPEfet);
             Assert.Equal(Campos(grupo), Campos(GrupoICMS90(lido.GerarXML())));
         }
 
@@ -168,9 +168,9 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         public void RejeitaDiferimentoParcialDoICMS(double? operacao, double? percentual, double? diferido)
         {
             var icms = CriarICMSProprio();
-            icms.VICMSOp = operacao;
-            icms.PDif = percentual;
-            icms.VICMSDif = diferido;
+            icms.VICMSOp = ValorOpcional(operacao);
+            icms.PDif = ValorOpcional(percentual);
+            icms.VICMSDif = ValorOpcional(diferido);
             VerificarErro(icms, "informe vICMSOp, pDif e vICMSDif em conjunto");
         }
 
@@ -181,9 +181,9 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         public void RejeitaDiferimentoParcialDoFCP(double? percentual, double? diferido, double? efetivo)
         {
             var icms = CriarICMSProprio();
-            icms.PFCPDif = percentual;
-            icms.VFCPDif = diferido;
-            icms.VFCPEfet = efetivo;
+            icms.PFCPDif = ValorOpcional(percentual);
+            icms.VFCPDif = ValorOpcional(diferido);
+            icms.VFCPEfet = ValorOpcional(efetivo);
             VerificarErro(icms, "informe pFCPDif e vFCPDif em conjunto");
         }
 
@@ -194,7 +194,7 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             icms.VICMSOp = 0;
             icms.PDifField = " ";
             icms.VICMSDif = 0;
-            Assert.Null(icms.PDif);
+            Assert.Equal(ValorOpcional(null), icms.PDif);
             VerificarErro(icms, "informe vICMSOp, pDif e vICMSDif em conjunto");
         }
 
@@ -205,6 +205,12 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             VerificarErro(new ICMS90 { VICMSOp = 0, PDif = 0, VICMSDif = 0 }, "informe modBC");
             VerificarErro(new ICMS90 { PFCPDif = 0, VFCPDif = 0 }, "informe modBC");
         }
+
+#if INTEROP
+        private static double ValorOpcional(double? valor) => valor ?? -1;
+#else
+        private static double? ValorOpcional(double? valor) => valor;
+#endif
 
         private static ICMS90 CriarICMSProprio() => new()
         {
