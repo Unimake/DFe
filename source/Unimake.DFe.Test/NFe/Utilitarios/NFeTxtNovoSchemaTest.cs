@@ -43,6 +43,159 @@ public class NFeTxtNovoSchemaTest
         }
     }
 
+    [Theory]
+    [InlineData(22)]
+    [InlineData(24)]
+    [InlineData(25)]
+    public void N10PreservaAsPosicoesDosLayoutsAnteriores(int pipes)
+    {
+        var xml = GrupoIcms90(ConverterN10(SegmentoN10(pipes)));
+
+        Assert.Equal("37.50", xml["vBC"]?.InnerText);
+        Assert.Equal("10.0000", xml["pRedBC"]?.InnerText);
+        Assert.Equal("6.75", xml["vICMS"]?.InnerText);
+        Assert.Equal("2.25", xml["vICMSST"]?.InnerText);
+        Assert.Equal("1.25", xml["vICMSDeson"]?.InnerText);
+        Assert.Equal(pipes >= 24 ? "0.50" : null, xml["vICMSSTDeson"]?.InnerText);
+        Assert.Equal(pipes == 25 ? "1" : null, xml["indDeduzDeson"]?.InnerText);
+        Assert.DoesNotContain(xml.ChildNodes.Cast<XmlElement>(), tag => CamposNovosN10.Contains(tag.LocalName));
+    }
+
+    [Fact]
+    public void N10EstendidoVazioGeraOMesmoXmlDoN10De25Pipes()
+    {
+        var anterior = ConverterN10(SegmentoN10(25));
+        var estendido = ConverterN10(SegmentoN10(25, "", "", "", "", "", "", ""));
+
+        Assert.True(anterior.Sucesso, anterior.MensagemErro);
+        Assert.True(estendido.Sucesso, estendido.MensagemErro);
+        Assert.Equal(Assert.Single(anterior.Documentos).Xml, Assert.Single(estendido.Documentos).Xml);
+    }
+
+    [Theory]
+    [InlineData("0.00", true)]
+    [InlineData("0.0000", true)]
+    [InlineData("", true)]
+    [InlineData(null, false)]
+    public void N10EstendidoSerializaCamposInformadosEPreservaZero(string fcpEfetivo, bool incluirUltimaColuna)
+    {
+        var novos = new List<string> { "PR000001", "6.75", "12.1250", "0.00", "25.0000", "0.00" };
+        if (incluirUltimaColuna)
+        {
+            novos.Add(fcpEfetivo);
+        }
+
+        var icms = GrupoIcms90(ConverterN10(SegmentoN10(25, novos.ToArray())));
+        var filhos = icms.ChildNodes.Cast<XmlElement>().ToArray();
+        var esperados = new List<string> { "PR000001", "6.75", "12.1250", "0.00", "25.0000", "0.00" };
+        if (!string.IsNullOrEmpty(fcpEfetivo))
+        {
+            esperados.Add("0.00");
+        }
+
+        var tagsNovas = filhos.Where(tag => CamposNovosN10.Contains(tag.LocalName)).ToArray();
+        Assert.Equal(CamposNovosN10.Take(esperados.Count), tagsNovas.Select(tag => tag.LocalName));
+        Assert.Equal(esperados, tagsNovas.Select(tag => tag.InnerText));
+        Assert.Equal("1", icms["indDeduzDeson"]?.InnerText);
+    }
+
+    [Theory]
+    [InlineData("PR000001")]
+    [InlineData("PR00000001")]
+    public void N10EstendidoAceitaApenasOBeneficioFiscal(string codigo)
+    {
+        var icms = GrupoIcms90(ConverterN10(SegmentoN10(25, codigo)));
+
+        Assert.Equal(codigo, icms["cBenefRBC"]?.InnerText);
+        Assert.DoesNotContain(icms.ChildNodes.Cast<XmlElement>(), tag => CamposNovosN10.Skip(1).Contains(tag.LocalName));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("extra")]
+    public void N10EstendidoRejeitaPipeExcedente(string colunaExcedente)
+    {
+        var resultado = ConverterN10(
+            SegmentoN10(25, "PR000001", "6.75", "12.1250", "0.00", "25.0000", "0.00", "0.00", colunaExcedente));
+
+        Assert.False(resultado.Sucesso);
+        Assert.Empty(resultado.Documentos);
+        Assert.Contains("N10: são permitidos até 32 pipes. Foram informados 33.", resultado.MensagemErro);
+    }
+
+    [Theory]
+    [InlineData(1, "0.004", "vICMSOp", 2)]
+    [InlineData(2, "0.00004", "pDif", 4)]
+    [InlineData(3, "0.004", "vICMSDif", 2)]
+    [InlineData(4, "0.00004", "pFCPDif", 4)]
+    [InlineData(5, "0.004", "vFCPDif", 2)]
+    [InlineData(6, "0.004", "vFCPEfet", 2)]
+    public void N10EstendidoRejeitaPrecisaoExcedente(int coluna, string valor, string tag, int casas)
+    {
+        var novos = new[] { "PR000001", "6.75", "12.1250", "0.00", "25.0000", "0.00", "0.00" };
+        novos[coluna] = valor;
+        var resultado = ConverterN10(SegmentoN10(25, novos));
+
+        Assert.False(resultado.Sucesso);
+        Assert.Empty(resultado.Documentos);
+        Assert.Contains($"N10: {tag} admite até {casas} casas decimais. Valor informado: '{valor}'.", resultado.MensagemErro);
+    }
+
+    [Fact]
+    public void N10EstendidoRejeitaBeneficioFiscalDeNoveCaracteres()
+    {
+        var resultado = ConverterN10(SegmentoN10(25, "PR0000001"));
+
+        Assert.False(resultado.Sucesso);
+        Assert.Empty(resultado.Documentos);
+        Assert.Contains("N10: cBenefRBC deve ter 8 ou 10 caracteres quando informado.", resultado.MensagemErro);
+    }
+
+    [Theory]
+    [InlineData("0.00", "", "", "", "informe vICMSOp, pDif e vICMSDif em conjunto")]
+    [InlineData("", "", "0.0000", "", "informe pFCPDif e vFCPDif em conjunto")]
+    [InlineData("0.00", "12abc", "", "", "inválido para PDif")]
+    public void N10EstendidoRejeitaDiferimentoIncompletoOuInvalido(
+        string operacao, string percentual, string percentualFcp, string diferidoFcp, string mensagem)
+    {
+        var resultado = ConverterN10(SegmentoN10(25, "", operacao, percentual, "", percentualFcp, diferidoFcp, ""));
+
+        Assert.False(resultado.Sucesso);
+        Assert.Empty(resultado.Documentos);
+        Assert.Contains(mensagem, resultado.MensagemErro);
+    }
+
+    private static readonly string[] CamposNovosN10 =
+        { "cBenefRBC", "vICMSOp", "pDif", "vICMSDif", "pFCPDif", "vFCPDif", "vFCPEfet" };
+
+    private static string SegmentoN10(int pipes, params string[] colunasNovas)
+    {
+        var colunasAnteriores = new[]
+        {
+            "N10", "0", "90", "3", "37.50", "10.0000", "18.0000", "6.75", "37.50", "2.0000", "0.75",
+            "4", "0.0000", "0.0000", "50.00", "18.0000", "2.25", "50.00", "2.0000", "1.00",
+            "1.25", "9", "0.50", "9", "1"
+        };
+        return string.Join("|", colunasAnteriores.Take(pipes).Concat(colunasNovas)) + "|";
+    }
+
+    private static NFeTxtConversaoResultado ConverterN10(string segmento)
+    {
+        var linhas = MassaBase();
+        var indice = Array.FindIndex(linhas, linha => linha.StartsWith("N02|", StringComparison.Ordinal));
+        Assert.True(indice >= 0);
+        linhas[indice] = segmento;
+        return Converter(linhas);
+    }
+
+    private static XmlElement GrupoIcms90(NFeTxtConversaoResultado resultado)
+    {
+        Assert.True(resultado.Sucesso, resultado.MensagemErro);
+        var xml = new XmlDocument();
+        xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+        return Assert.IsType<XmlElement>(xml.SelectSingleNode("//*[local-name()='ICMS']/*[local-name()='ICMS90']"));
+    }
+
     [Fact]
     public void DeveGerarValoresLiquidosIcmsPrevistoEPagamentosVinculados()
     {

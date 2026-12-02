@@ -20,6 +20,13 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 return layout;
             }
 
+            // O N10 estendido permite omitir as colunas opcionais ao final.
+            if (segmentoNormalizado == "N10" && quantidadePipes > 25 && quantidadePipes < 32 &&
+                layouts.TryGetValue("N10_32", out layout))
+            {
+                return layout;
+            }
+
             foreach (var item in layouts)
             {
                 if (!item.Value.Substring(1, item.Value.IndexOf('|')).Equals(segmento + "|", StringComparison.InvariantCultureIgnoreCase))

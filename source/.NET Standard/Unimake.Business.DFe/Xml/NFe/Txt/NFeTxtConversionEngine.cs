@@ -2354,6 +2354,11 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ProcessarIcms90(int nProd, int lenPipesRegistro)
         {
+            if (lenPipesRegistro > 32)
+            {
+                throw new FormatException($"N10: são permitidos até 32 pipes. Foram informados {lenPipesRegistro}.");
+            }
+
             var icms = new DFeNFe.ICMS90
             {
                 Orig = (OrigemMercadoria)this.LerInt32(XmlTag<DFeNFe.ICMS00>(nameof(DFeNFe.ICMS00.Orig)), ObOp.Obrigatorio, 1, 1),
@@ -2384,6 +2389,24 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 icms.MotDesICMSST = (MotivoDesoneracaoICMS)this.LerInt32(XmlTag<DFeNFe.ICMS10>(nameof(DFeNFe.ICMS10.MotDesICMSST)), ObOp.Opcional, 1, 2);
                 if (lenPipesRegistro >= 25) icms.IndDeduzDeson = LerSimNaoOpcional(XmlTag<DFeNFe.ICMS20>(nameof(DFeNFe.ICMS20.IndDeduzDeson)));
             }
+            if (lenPipesRegistro > 25)
+            {
+                var tagBeneficio = XmlTag<DFeNFe.ICMS90>(nameof(DFeNFe.ICMS90.CBenefRBC));
+                var beneficio = VazioParaNulo(RetornarConteudoTag(tagBeneficio, true, ObOp.Opcional));
+                if (beneficio != null && beneficio.Length != 8 && beneficio.Length != 10)
+                {
+                    throw new FormatException("N10: cBenefRBC deve ter 8 ou 10 caracteres quando informado.");
+                }
+
+                icms.CBenefRBC = beneficio;
+                // Os auxiliares XML distinguem campos vazios de zero e aplicam a leitura estrita.
+                icms.VICMSOpField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.VICMSOpField), 2);
+                icms.PDifField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.PDifField), 4);
+                icms.VICMSDifField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.VICMSDifField), 2);
+                icms.PFCPDifField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.PFCPDifField), 4);
+                icms.VFCPDifField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.VFCPDifField), 2);
+                icms.VFCPEfetField = LerCampoDiferimento(nameof(DFeNFe.ICMS90.VFCPEfetField), 2);
+            }
             if ((icms.PMVAST ?? 0) + (icms.PRedBCST ?? 0) + icms.VBCST + icms.PICMSST + icms.VICMSST + icms.VBCFCPST + icms.PFCPST + icms.VFCPST <= 0)
             {
                 icms.ModBCST = (ModalidadeBaseCalculoICMSST)(-1);
@@ -2395,6 +2418,19 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 icms.MotDesICMS = (MotivoDesoneracaoICMS)(-1);
             }
             detalhesOficiais[nProd].Imposto.ICMS = new DFeNFe.ICMS { ICMS90 = icms };
+
+            string LerCampoDiferimento(string propriedade, int casasDecimais)
+            {
+                var tag = XmlTag<DFeNFe.ICMS90>(propriedade);
+                var valor = RetornarConteudoTag(tag, true, ObOp.Opcional);
+                var separador = valor.IndexOf('.');
+                if (separador >= 0 && valor.TrimEnd('0').Length - separador - 1 > casasDecimais)
+                {
+                    throw new FormatException($"N10: {tag} admite até {casasDecimais} casas decimais. Valor informado: '{valor}'.");
+                }
+
+                return valor;
+            }
         }
 
         private void ProcessarIcmsPart10_90(int nProd, int lenPipesRegistro)
