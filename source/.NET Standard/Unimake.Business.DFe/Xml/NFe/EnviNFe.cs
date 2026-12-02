@@ -6685,7 +6685,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PICMS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pICMS", Order = 5)]
+        [XmlElement("pICMS", Order = 6)]
         public string PICMSField
         {
             get => PICMS.ToString("F4", CultureInfo.InvariantCulture);
@@ -6701,7 +6701,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VICMS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vICMS", Order = 6)]
+        [XmlElement("vICMS", Order = 10)]
         public string VICMSField
         {
             get => VICMS.ToString("F2", CultureInfo.InvariantCulture);
@@ -6717,7 +6717,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VBCFCP para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vBCFCP", Order = 7)]
+        [XmlElement("vBCFCP", Order = 11)]
         public string VBCFCPField
         {
             get => VBCFCP.ToString("F2", CultureInfo.InvariantCulture);
@@ -6733,7 +6733,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PFCP para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pFCP", Order = 8)]
+        [XmlElement("pFCP", Order = 12)]
         public string PFCPField
         {
             get => PFCP.ToString("F4", CultureInfo.InvariantCulture);
@@ -6749,7 +6749,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VFCP para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vFCP", Order = 9)]
+        [XmlElement("vFCP", Order = 13)]
         public string VFCPField
         {
             get => VFCP.ToString("F2", CultureInfo.InvariantCulture);
@@ -6766,7 +6766,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Modalidade de determinação da BC do ICMS ST
         /// </summary>
-        [XmlElement("modBCST", Order = 10)]
+        [XmlElement("modBCST", Order = 17)]
         public ModalidadeBaseCalculoICMSST ModBCST
         {
             get => ModBCSTField;
@@ -6775,7 +6775,7 @@ namespace Unimake.Business.DFe.Xml.NFe
 #else
         private ModalidadeBaseCalculoICMSST? ModBCSTField { get; set; }
 
-        [XmlElement("modBCST", Order = 11)]
+        [XmlElement("modBCST", Order = 17)]
         public ModalidadeBaseCalculoICMSST? ModBCST
         {
             get => ModBCSTField;
@@ -6792,7 +6792,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PMVAST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pMVAST", Order = 12)]
+        [XmlElement("pMVAST", Order = 18)]
         public string PMVASTField
         {
             get => PMVAST?.ToString("F4", CultureInfo.InvariantCulture);
@@ -6808,7 +6808,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PRedBCST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pRedBCST", Order = 13)]
+        [XmlElement("pRedBCST", Order = 19)]
         public string PRedBCSTField
         {
             get => PRedBCST?.ToString("F4", CultureInfo.InvariantCulture);
@@ -6824,7 +6824,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VBCST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vBCST", Order = 14)]
+        [XmlElement("vBCST", Order = 20)]
         public string VBCSTField
         {
             get => VBCST.ToString("F2", CultureInfo.InvariantCulture);
@@ -6840,7 +6840,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PICMSST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pICMSST", Order = 15)]
+        [XmlElement("pICMSST", Order = 21)]
         public string PICMSSTField
         {
             get => PICMSST.ToString("F4", CultureInfo.InvariantCulture);
@@ -6856,7 +6856,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VICMSST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vICMSST", Order = 16)]
+        [XmlElement("vICMSST", Order = 22)]
         public string VICMSSTField
         {
             get => VICMSST.ToString("F2", CultureInfo.InvariantCulture);
@@ -6872,7 +6872,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VBCFCPST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vBCFCPST", Order = 17)]
+        [XmlElement("vBCFCPST", Order = 23)]
         public string VBCFCPSTField
         {
             get => VBCFCPST.ToString("F2", CultureInfo.InvariantCulture);
@@ -6888,7 +6888,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PFCPST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pFCPST", Order = 18)]
+        [XmlElement("pFCPST", Order = 24)]
         public string PFCPSTField
         {
             get => PFCPST.ToString("F4", CultureInfo.InvariantCulture);
@@ -6904,7 +6904,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VFCPST para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vFCPST", Order = 19)]
+        [XmlElement("vFCPST", Order = 25)]
         public string VFCPSTField
         {
             get => VFCPST.ToString("F2", CultureInfo.InvariantCulture);
@@ -6920,7 +6920,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VICMSDeson para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vICMSDeson", Order = 20)]
+        [XmlElement("vICMSDeson", Order = 26)]
         public string VICMSDesonField
         {
             get => VICMSDeson.ToString("F2", CultureInfo.InvariantCulture);
@@ -6930,7 +6930,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Motivo da desoneração do ICMS
         /// </summary>
-        [XmlElement("motDesICMS", Order = 21)]
+        [XmlElement("motDesICMS", Order = 27)]
 #if INTEROP
         public MotivoDesoneracaoICMS MotDesICMS { get; set; } = (MotivoDesoneracaoICMS)(-1);
 #else
@@ -6940,7 +6940,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Indica se o valor do ICMS desonerado (vICMSDeson) deduz do valor do item (vProd). 0=Não deduz   1=Sim, deduz.
         /// </summary>
-        [XmlElement("indDeduzDeson", Order = 22)]
+        [XmlElement("indDeduzDeson", Order = 28)]
 #if INTEROP
         public SimNao IndDeduzDeson { get; set; } = (SimNao)(-1);
 #else
@@ -6956,7 +6956,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VICMSSTDeson para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vICMSSTDeson", Order = 23)]
+        [XmlElement("vICMSSTDeson", Order = 29)]
         public string VICMSSTDesonField
         {
             get => VICMSSTDeson.ToString("F2", CultureInfo.InvariantCulture);
@@ -6966,7 +6966,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Motivo da desoneração do ICMS-ST
         /// </summary>
-        [XmlElement("motDesICMSST", Order = 24)]
+        [XmlElement("motDesICMSST", Order = 30)]
         public MotivoDesoneracaoICMS MotDesICMSST { get; set; }
 
         #region ShouldSerialize
@@ -7020,6 +7020,264 @@ namespace Unimake.Business.DFe.Xml.NFe
         public virtual bool ShouldSerializeMotDesICMSST() => VICMSSTDeson > 0;
 
         #endregion ShouldSerialize
+
+        /// <summary>
+        /// Código do benefício fiscal aplicado à redução de base de cálculo do ICMS.
+        /// </summary>
+        [XmlElement("cBenefRBC", Order = 5)]
+        public string CBenefRBC { get; set; }
+
+        /// <summary>
+        /// Valor do ICMS da operação antes do diferimento.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double VICMSOp { get; set; } = -1;
+#else
+        public double? VICMSOp { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de VICMSOp.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("vICMSOp", Order = 7)]
+        public string VICMSOpField
+        {
+            get => ValorDiferimentoInformado(VICMSOp)?.ToString("F2", CultureInfo.InvariantCulture);
+            set => VICMSOp = LerValorDiferimento(value, nameof(VICMSOp));
+        }
+
+        /// <summary>
+        /// Percentual de diferimento do ICMS.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double PDif { get; set; } = -1;
+#else
+        public double? PDif { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de PDif.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("pDif", Order = 8)]
+        public string PDifField
+        {
+            get => ValorDiferimentoInformado(PDif)?.ToString("F4", CultureInfo.InvariantCulture);
+            set => PDif = LerValorDiferimento(value, nameof(PDif));
+        }
+
+        /// <summary>
+        /// Valor do ICMS diferido.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double VICMSDif { get; set; } = -1;
+#else
+        public double? VICMSDif { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de VICMSDif.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("vICMSDif", Order = 9)]
+        public string VICMSDifField
+        {
+            get => ValorDiferimentoInformado(VICMSDif)?.ToString("F2", CultureInfo.InvariantCulture);
+            set => VICMSDif = LerValorDiferimento(value, nameof(VICMSDif));
+        }
+
+        /// <summary>
+        /// Percentual de diferimento do FCP.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double PFCPDif { get; set; } = -1;
+#else
+        public double? PFCPDif { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de PFCPDif.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("pFCPDif", Order = 14)]
+        public string PFCPDifField
+        {
+            get => ValorDiferimentoInformado(PFCPDif)?.ToString("F4", CultureInfo.InvariantCulture);
+            set => PFCPDif = LerValorDiferimento(value, nameof(PFCPDif));
+        }
+
+        /// <summary>
+        /// Valor do FCP diferido.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double VFCPDif { get; set; } = -1;
+#else
+        public double? VFCPDif { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de VFCPDif.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("vFCPDif", Order = 15)]
+        public string VFCPDifField
+        {
+            get => ValorDiferimentoInformado(VFCPDif)?.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFCPDif = LerValorDiferimento(value, nameof(VFCPDif));
+        }
+
+        /// <summary>
+        /// Valor efetivo do FCP após o diferimento.
+        /// </summary>
+        /// <remarks>No INTEROP, use -1 para omitir o campo.</remarks>
+        [XmlIgnore]
+#if INTEROP
+        public double VFCPEfet { get; set; } = -1;
+#else
+        public double? VFCPEfet { get; set; }
+#endif
+
+        /// <summary>
+        /// Representação XML de VFCPEfet.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("vFCPEfet", Order = 16)]
+        public string VFCPEfetField
+        {
+            get => ValorDiferimentoInformado(VFCPEfet)?.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFCPEfet = LerValorDiferimento(value, nameof(VFCPEfet));
+        }
+
+        /// <summary>
+        /// Indica se o código de benefício fiscal deve ser serializado.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializeCBenefRBC()
+        {
+            if (string.IsNullOrWhiteSpace(CBenefRBC))
+            {
+                return false;
+            }
+
+            ExigirModalidadeICMSProprio("cBenefRBC");
+            return true;
+        }
+
+        /// <summary>
+        /// Indica se a sequência de diferimento do ICMS deve ser serializada.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializeVICMSOpField()
+        {
+            var temValorOperacao = ValorDiferimentoInformado(VICMSOp).HasValue;
+            var temPercentual = ValorDiferimentoInformado(PDif).HasValue;
+            var temValorDiferido = ValorDiferimentoInformado(VICMSDif).HasValue;
+            if (!temValorOperacao && !temPercentual && !temValorDiferido)
+            {
+                return false;
+            }
+
+            ExigirModalidadeICMSProprio("o diferimento do ICMS");
+            if (!temValorOperacao || !temPercentual || !temValorDiferido)
+            {
+                throw new InvalidOperationException("ICMS90: informe vICMSOp, pDif e vICMSDif em conjunto.");
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Indica se a sequência de diferimento do FCP deve ser serializada.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializePFCPDifField()
+        {
+            var temPercentual = ValorDiferimentoInformado(PFCPDif).HasValue;
+            var temValorDiferido = ValorDiferimentoInformado(VFCPDif).HasValue;
+            if (!temPercentual && !temValorDiferido && !ValorDiferimentoInformado(VFCPEfet).HasValue)
+            {
+                return false;
+            }
+
+            ExigirModalidadeICMSProprio("o diferimento do FCP");
+            if (!temPercentual || !temValorDiferido)
+            {
+                throw new InvalidOperationException("ICMS90: informe pFCPDif e vFCPDif em conjunto.");
+            }
+
+            return true;
+        }
+
+        private static double? ValorDiferimentoInformado(double? valor)
+        {
+#if INTEROP
+            if (valor == -1)
+            {
+                return null;
+            }
+#endif
+            return valor;
+        }
+
+#if INTEROP
+        private static double LerValorDiferimento(string valor, string propriedade)
+#else
+        private static double? LerValorDiferimento(string valor, string propriedade)
+#endif
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+#if INTEROP
+                return -1;
+#else
+                return null;
+#endif
+            }
+
+            if (!decimal.TryParse(valor, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var numero))
+            {
+                throw new FormatException($"ICMS90: valor '{valor}' inválido para {propriedade}. Use ponto como separador decimal.");
+            }
+
+            return (double)numero;
+        }
+
+        private void ExigirModalidadeICMSProprio(string campoOuGrupo)
+        {
+            if (!ShouldSerializeModBC())
+            {
+                throw new InvalidOperationException($"ICMS90: informe modBC para serializar {campoOuGrupo}.");
+            }
+        }
     }
 
     /// <summary>
