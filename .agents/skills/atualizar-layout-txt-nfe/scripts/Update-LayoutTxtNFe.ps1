@@ -41,10 +41,24 @@ foreach ($entry in $entries) {
     $groups[$group].Add($layout)
 }
 
+$marker = '<!-- catalogo-de-layouts -->'
+$actual = $null
+$intro = @'
+# Layout TXT da NF-e/NFC-e
+
+O catálogo abaixo mostra a ordem dos campos aceita pela DLL `Unimake.DFe`. Nas variantes, o identificador após `#` é a chave interna usada para selecionar o layout.
+'@
+$intro = $intro.Replace("`r`n", "`n") + "`n`n"
+if ([System.IO.File]::Exists($outputPath)) {
+    $actual = [System.IO.File]::ReadAllText($outputPath).Replace("`r`n", "`n")
+    $markerIndex = $actual.IndexOf("`n$marker`n", [System.StringComparison]::Ordinal)
+    if ($markerIndex -ge 0) {
+        $intro = $actual.Substring(0, $markerIndex + 1)
+    }
+}
+
 $lines = New-Object 'System.Collections.Generic.List[string]'
-$lines.Add('# Layout TXT da NF-e/NFC-e')
-$lines.Add('')
-$lines.Add('Fonte: catálogo atual `NFeTxtLayoutCatalog` da DLL `Unimake.DFe`. Cada linha mostra o segmento seguido dos campos na ordem aceita pelo conversor; o marcador interno `§` foi omitido. Nas variantes, o identificador após `#` corresponde à chave usada pelo resolvedor do layout.')
+$lines.Add($marker)
 $lines.Add('')
 
 foreach ($group in $groups.Keys) {
@@ -58,14 +72,13 @@ foreach ($group in $groups.Keys) {
     $lines.Add('')
 }
 
-$expected = [string]::Join("`n", $lines) + "`n"
+$expected = $intro + [string]::Join("`n", $lines) + "`n"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 if ($Check) {
-    if (-not [System.IO.File]::Exists($outputPath)) {
+    if ($null -eq $actual) {
         throw "Markdown não encontrado: $outputPath"
     }
-    $actual = [System.IO.File]::ReadAllText($outputPath).Replace("`r`n", "`n")
     if ($actual -cne $expected) {
         throw "O Markdown diverge do catálogo: $outputPath"
     }

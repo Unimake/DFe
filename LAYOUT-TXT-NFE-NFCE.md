@@ -1,6 +1,37 @@
 # Layout TXT da NF-e/NFC-e
 
-Fonte: catálogo atual `NFeTxtLayoutCatalog` da DLL `Unimake.DFe`. Cada linha mostra o segmento seguido dos campos na ordem aceita pelo conversor; o marcador interno `§` foi omitido. Nas variantes, o identificador após `#` corresponde à chave usada pelo resolvedor do layout.
+O catálogo abaixo mostra a ordem dos campos do TXT aceita pelo conversor da DLL `Unimake.DFe`. Cada linha do catálogo descreve as posições disponíveis no segmento. A obrigatoriedade de um campo pode depender dos demais campos preenchidos.
+
+## Formato do arquivo
+
+- Escreva um segmento por linha, começando pelo código seguido de `|`. Use a ordem dos campos indicada no catálogo e encerre cada linha de segmento com `|`.
+- Cada nota começa com o segmento `A`. Um novo `A` inicia outra nota no mesmo arquivo. O leitor aceita um cabeçalho inicial começando com `NOTAFISCAL` ou `NOTA FISCAL` e ignora linhas em branco.
+- Quando uma coluna opcional estiver vazia e houver campos depois dela, preserve a posição com `||`. Para campos decimais, use ponto como separador decimal e deixe os milhares sem separador.
+- As linhas que começam com `#` no catálogo identificam variantes. Use no TXT o código antes do primeiro `|` na linha seguinte. Por exemplo, a variante `N10_32` continua começando com `N10|`. A versão da nota e a quantidade de separadores podem determinar qual variante o conversor seleciona.
+
+## ICMS90 no segmento N10
+
+Os layouts com 22, 24 e 25 separadores continuam aceitos. A variante `N10_32` acrescenta sete colunas depois de `indDeduzDeson`. É possível terminar a linha após a última coluna utilizada, mantendo o separador de fechamento. Linhas com mais de 32 separadores são rejeitadas, inclusive quando as colunas excedentes estão vazias.
+
+| Campos | Regra de preenchimento |
+| --- | --- |
+| `cBenefRBC` | Opcional. Quando preenchido, deve ter 8 ou 10 caracteres. |
+| `vICMSOp`, `pDif`, `vICMSDif` | Se preencher qualquer um dos três, informe os três. |
+| `pFCPDif`, `vFCPDif`, `vFCPEfet` | Se preencher qualquer um dos três, informe `pFCPDif` e `vFCPDif`. O campo `vFCPEfet` é opcional. |
+
+Os grupos de diferimento pertencem ao bloco de ICMS próprio. Nos seis novos campos numéricos, uma coluna vazia representa ausência, enquanto `0` informado é preservado no XML. Informe os valores monetários com até duas casas decimais e os percentuais com até quatro. Zeros adicionais à direita da fração são aceitos quando não alteram o valor.
+
+## Regras de outros segmentos
+
+| Segmento | Regra de preenchimento |
+| --- | --- |
+| `I11A` | Ao incluir o segmento no item, preencha `vUnComLiq` e `vProdLiq` juntos. |
+| `NB01` | Informe `vICMSPrevisto`. Use no máximo um `NB01` por item e omita os segmentos de ICMS tradicional desse item. |
+| `UB01` | Informe `CSTIS` e `cClassTribIS`. Se qualquer campo de cálculo for preenchido, informe `vBCIS`, `pIS` e `vIS` juntos. O zero explícito conta como preenchimento. Se usar `uTrib` ou `qTrib`, preencha ambos. |
+| `W01A` | Ao incluir o segmento de totalização, informe `vProdLiqTot`. |
+| `YV01` | Informe até 99 registros por nota. `nPag` vai de 1 a 990, sem zeros à esquerda. `nPag` e `idTransacao` devem ser únicos na nota. `tpMeioPgto` tem dois dígitos. |
+
+<!-- catalogo-de-layouts -->
 
 ## A
 
@@ -224,6 +255,8 @@ N10|orig|CST|modBC|vBC|pRedBC|pICMS|vICMS|vBCFCP|pFCP|vFCP|modBCST|pMVAST|pRedBC
 N10|orig|CST|modBC|vBC|pRedBC|pICMS|vICMS|vBCFCP|pFCP|vFCP|modBCST|pMVAST|pRedBCST|vBCST|pICMSST|vICMSST|vBCFCPST|pFCPST|vFCPST|vICMSDeson|motDesICMS|vICMSSTDeson|motDesICMSST|
 # N10_25
 N10|orig|CST|modBC|vBC|pRedBC|pICMS|vICMS|vBCFCP|pFCP|vFCP|modBCST|pMVAST|pRedBCST|vBCST|pICMSST|vICMSST|vBCFCPST|pFCPST|vFCPST|vICMSDeson|motDesICMS|vICMSSTDeson|motDesICMSST|indDeduzDeson|
+# N10_32
+N10|orig|CST|modBC|vBC|pRedBC|pICMS|vICMS|vBCFCP|pFCP|vFCP|modBCST|pMVAST|pRedBCST|vBCST|pICMSST|vICMSST|vBCFCPST|pFCPST|vFCPST|vICMSDeson|motDesICMS|vICMSSTDeson|motDesICMSST|indDeduzDeson|cBenefRBC|vICMSOp|pDif|vICMSDif|pFCPDif|vFCPDif|vFCPEfet|
 # N10A_400_16
 N10a|orig|CST|modBC|vBC|pRedBC|pICMS|vICMS|modBCST|pMVAST|pRedBCST|vBCST|pICMSST|vICMSST|pBCOp|UFST|
 # N10A_400_19
