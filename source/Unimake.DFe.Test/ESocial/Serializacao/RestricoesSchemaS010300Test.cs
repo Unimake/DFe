@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Xml;
 using System.Xml.Schema;
 using System.Xml.Serialization;
@@ -203,6 +204,158 @@ namespace Unimake.DFe.Test.ESocial.Serializacao
             var validador = new ValidarSchema();
             validador.Validar(xml, "ESocial.S_01_02_00.evtInfoEmpregador.xsd", xml.DocumentElement.NamespaceURI);
             Assert.True(validador.Success, validador.ErrorMessage);
+        }
+
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void IndicadorSiafiOpcionalNaInclusaoEAlteracao(bool alteracao, bool utilizaSiafi)
+        {
+            var modelo = Ler<ESocial1000>("1000_evtInfoEmpregador-esocial-evt.xml");
+            var empregador = modelo.EvtInfoEmpregador.InfoEmpregador;
+            var inclusao = empregador.Inclusao;
+            var cadastro = new InfoCadastro
+            {
+                ClassTrib = inclusao.InfoCadastro.ClassTrib,
+                IndDesFolha = inclusao.InfoCadastro.IndDesFolha
+            };
+            if (utilizaSiafi)
+            {
+                cadastro.IndSiafi = IndicativoSimLetra.Sim;
+            }
+            inclusao.InfoCadastro = cadastro;
+            if (alteracao)
+            {
+                empregador.Alteracao = new Alteracao1000
+                {
+                    IdePeriodo = inclusao.IdePeriodo,
+                    InfoCadastro = cadastro
+                };
+                empregador.Inclusao = null;
+            }
+
+            modelo.Signature = AssinaturaEstrutural();
+            var xml = modelo.GerarXML();
+            var tags = xml.GetElementsByTagName("indSiafi", xml.DocumentElement.NamespaceURI);
+            Assert.Equal(utilizaSiafi ? 1 : 0, tags.Count);
+            if (utilizaSiafi)
+            {
+                Assert.Equal("S", tags[0].InnerText);
+                Assert.Equal("indDesFolha", tags[0].PreviousSibling.LocalName);
+                Assert.Equal("infoCadastro", tags[0].ParentNode.LocalName);
+                Assert.Equal(alteracao ? "alteracao" : "inclusao", tags[0].ParentNode.ParentNode.LocalName);
+            }
+            Validar(xml, "evtInfoEmpregador");
+
+            var retorno = modelo.LerXML<ESocial1000>(xml).EvtInfoEmpregador.InfoEmpregador;
+            var cadastroRetorno = alteracao ? retorno.Alteracao.InfoCadastro : retorno.Inclusao.InfoCadastro;
+            Assert.Equal(cadastro.IndSiafi, cadastroRetorno.IndSiafi);
+        }
+
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(false, CodigoIncidenciaTributaria.PaternidadePagoEmpregador, "23")]
+        [InlineData(false, CodigoIncidenciaTributaria.PaternidadeDecimoTerceiroEmpregador, "24")]
+        [InlineData(false, CodigoIncidenciaTributaria.PaternidadePagoInss, "27")]
+        [InlineData(false, CodigoIncidenciaTributaria.PaternidadeDecimoTerceiroInss, "28")]
+        [InlineData(true, CodigoIncidenciaTributaria.PaternidadePagoEmpregador, "23")]
+        [InlineData(true, CodigoIncidenciaTributaria.PaternidadeDecimoTerceiroEmpregador, "24")]
+        [InlineData(true, CodigoIncidenciaTributaria.PaternidadePagoInss, "27")]
+        [InlineData(true, CodigoIncidenciaTributaria.PaternidadeDecimoTerceiroInss, "28")]
+        public void RubricaPreservaIncidenciaDeSalarioPaternidade(bool alteracao, CodigoIncidenciaTributaria incidencia, string codigo)
+        {
+            var modelo = Ler<ESocial1010>("1010_evtTabRubrica-esocial-evt.xml");
+            var rubrica = modelo.EvtTabRubrica.InfoRubrica;
+            var inclusao = rubrica.Inclusao;
+            inclusao.IdeRubrica.IniValidField = "2027-01";
+            inclusao.IdeRubrica.FimValidField = "2027-01";
+            inclusao.DadosRubrica.CodIncCP = incidencia;
+            if (alteracao)
+            {
+                rubrica.Alteracao = new Alteracao1010
+                {
+                    IdeRubrica = inclusao.IdeRubrica,
+                    DadosRubrica = inclusao.DadosRubrica
+                };
+                rubrica.Inclusao = null;
+            }
+
+            modelo.Signature = AssinaturaEstrutural();
+            var xml = modelo.GerarXML();
+            var tag = Assert.Single(xml.GetElementsByTagName("codIncCP", xml.DocumentElement.NamespaceURI).OfType<XmlElement>());
+            Assert.Equal(codigo, tag.InnerText);
+            Assert.Equal("dadosRubrica", tag.ParentNode.LocalName);
+            Assert.Equal(alteracao ? "alteracao" : "inclusao", tag.ParentNode.ParentNode.LocalName);
+            Validar(xml, "evtTabRubrica");
+
+            var retorno = modelo.LerXML<ESocial1010>(xml).EvtTabRubrica.InfoRubrica;
+            var dadosRubrica = alteracao ? retorno.Alteracao.DadosRubrica : retorno.Inclusao.DadosRubrica;
+            Assert.Equal(incidencia, dadosRubrica.CodIncCP);
+        }
+
+        [Fact]
+        [Trait("DFe", "ESocial")]
+        public void BasesDoTrabalhadorPreservamSalarioPaternidadeNaApuracaoENaReferencia()
+        {
+            var modelo = Ler<ESocial5001>("5001_evtBasesTrab-esocial-evt.xml");
+            modelo.EvtBasesTrab.IdeEvento.PerApur = "2027-01";
+            var categoria = modelo.EvtBasesTrab.InfoCp.IdeEstabLot[0].InfoCategIncid[0];
+            categoria.InfoBaseCS[0].TpValor = TipoValorInfoBaseCS.ValorSalarioPaternidade;
+            categoria.InfoPerRef[0].DetInfoPerRef[0].TpVrPerRef = TipoValorPerRef.ValorSalarioPaternidade;
+            modelo.Signature = AssinaturaEstrutural();
+
+            var xml = modelo.GerarXML();
+            var ns = xml.DocumentElement.NamespaceURI;
+            var tpValor = xml.GetElementsByTagName("tpValor", ns)[0];
+            Assert.Equal("infoBaseCS", tpValor.ParentNode.LocalName);
+            Assert.Equal("33", tpValor.InnerText);
+            var tpVrPerRef = xml.GetElementsByTagName("tpVrPerRef", ns)[0];
+            Assert.Equal("detInfoPerRef", tpVrPerRef.ParentNode.LocalName);
+            Assert.Equal("33", tpVrPerRef.InnerText);
+            Validar(xml, "evtBasesTrab");
+
+            var retorno = modelo.LerXML<ESocial5001>(xml);
+            var categoriaRetorno = retorno.EvtBasesTrab.InfoCp.IdeEstabLot[0].InfoCategIncid[0];
+            Assert.Equal(TipoValorInfoBaseCS.ValorSalarioPaternidade, categoriaRetorno.InfoBaseCS[0].TpValor);
+            Assert.Equal(TipoValorPerRef.ValorSalarioPaternidade, categoriaRetorno.InfoPerRef[0].DetInfoPerRef[0].TpVrPerRef);
+        }
+
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(-1, null)]
+        [InlineData(0, "0.00")]
+        [InlineData(125.5, "125.50")]
+        public void ContribuicoesSociaisPreservamValorOpcionalDeSalarioPaternidade(double valor, string valorXml)
+        {
+            var modelo = Ler<ESocial5011>("5011_evtCS-esocial-evt.xml");
+            modelo.EvtCS.IdeEvento.PerApur = "2027-01";
+            var basesCp = modelo.EvtCS.InfoCS.IdeEstab[0].IdeLotacao[0].BasesRemun[0].BasesCp;
+            if (valorXml != null)
+            {
+                basesCp.VrSalPat = valor;
+            }
+            modelo.Signature = AssinaturaEstrutural();
+
+            var xml = modelo.GerarXML();
+            var tags = xml.GetElementsByTagName("vrSalPat", xml.DocumentElement.NamespaceURI).OfType<XmlElement>();
+            if (valorXml == null)
+            {
+                Assert.Empty(tags);
+            }
+            else
+            {
+                var tag = Assert.Single(tags);
+                Assert.Equal(valorXml, tag.InnerText);
+                Assert.Equal("basesCp", tag.ParentNode.LocalName);
+                Assert.Equal("vrSalMat", tag.PreviousSibling.LocalName);
+            }
+            Validar(xml, "evtCS");
+
+            var retorno = modelo.LerXML<ESocial5011>(xml);
+            Assert.Equal(valor, retorno.EvtCS.InfoCS.IdeEstab[0].IdeLotacao[0].BasesRemun[0].BasesCp.VrSalPat);
         }
 
         private static T Ler<T>(string arquivo) where T : XMLBaseESocial, new()

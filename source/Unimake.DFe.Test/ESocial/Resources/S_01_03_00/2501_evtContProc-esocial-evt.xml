@@ -152,7 +152,7 @@
 				</infoProcRet>
 			</infoCRIRRF>
 			<infoCRIRRF tpCR="188951" vrCR="99.99">
-				<infoIR vrRendTrib="99.99" vrRendTrib13="99.99" vrRendMoleGrave="99.99" vrRendIsen65="99.99" vrJurosMora="99.99" vrRendIsenNTrib="99.99" descIsenNTrib="descIsenNTrib2" vrPrevOficial="99.99"/>
+				<infoIR vrRendTrib="99.99" vrRendMoleGrave="99.99" vrRendIsen65="99.99" vrJurosMora="99.99" vrRendIsenNTrib="99.99" descIsenNTrib="descIsenNTrib2" vrPrevOficial="99.99"/>
 				<infoRRA descRRA="descRRA2" qtdMesesRRA="10">
 					<despProcJud vlrDespCustas="99.99" vlrDespAdvogados="99.99"/>
 					<ideAdv tpInsc="1" nrInsc="00000000000" vlrAdv="99.99"/>
@@ -287,7 +287,7 @@
 				<infoCRContrib tpCR="593656" vrCR="123.45"/>
 			</calcTrib>
 			<infoCRIRRF tpCR="188951" vrCR="99.99">
-				<infoIR vrRendTrib="99.99" vrRendTrib13="99.99" vrRendMoleGrave="99.99" vrRendIsen65="99.99" vrJurosMora="99.99" vrRendIsenNTrib="99.99" descIsenNTrib="descIsenNTrib4" vrPrevOficial="99.99"/>
+				<infoIR vrRendTrib="99.99" vrRendMoleGrave="99.99" vrRendIsen65="99.99" vrJurosMora="99.99" vrRendIsenNTrib="99.99" descIsenNTrib="descIsenNTrib4" vrPrevOficial="99.99"/>
 				<infoRRA descRRA="descRRA4" qtdMesesRRA="10">
 					<despProcJud vlrDespCustas="99.99" vlrDespAdvogados="99.99"/>
 					<ideAdv tpInsc="2" nrInsc="00000000000" vlrAdv="99.99"/>
