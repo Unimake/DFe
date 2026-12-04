@@ -11089,6 +11089,12 @@ namespace Unimake.Business.DFe.Servicos
         ValorSalarioMaternidade = 32,
 
         /// <summary>
+        /// 33 - Valor pago ao trabalhador a título de salário-paternidade
+        /// </summary>
+        [XmlEnum("33")]
+        ValorSalarioPaternidade = 33,
+
+        /// <summary>
         /// 41 - Base de cálculo da contribuição previdenciária normal - Categorias 107 e 108
         /// </summary>
         [XmlEnum("41")]
@@ -11378,7 +11384,13 @@ namespace Unimake.Business.DFe.Servicos
         /// 32 - Valor pago ao trabalhador a título de salário-maternidade
         /// </summary>
         [XmlEnum("32")]
-        ValorSalarioMaternidade = 32
+        ValorSalarioMaternidade = 32,
+
+        /// <summary>
+        /// 33 - Valor pago ao trabalhador a título de salário-paternidade
+        /// </summary>
+        [XmlEnum("33")]
+        ValorSalarioPaternidade = 33
     }
 
     #endregion
@@ -12012,6 +12024,18 @@ namespace Unimake.Business.DFe.Servicos
         MaternidadeDecimoTerceiroEmpregador = 22,
 
         /// <summary>
+        /// 23 - Salário-paternidade mensal, pago pelo empregador
+        /// </summary>
+        [XmlEnum("23")]
+        PaternidadePagoEmpregador = 23,
+
+        /// <summary>
+        /// 24 - Salário-paternidade 13º salário, pago pelo empregador
+        /// </summary>
+        [XmlEnum("24")]
+        PaternidadeDecimoTerceiroEmpregador = 24,
+
+        /// <summary>
         /// 25 - Salário-maternidade mensal, pago pelo INSS
         /// </summary>
         [XmlEnum("25")]
@@ -12022,6 +12046,18 @@ namespace Unimake.Business.DFe.Servicos
         /// </summary>
         [XmlEnum("26")]
         MaternidadeDecimoTerceiroInss = 26,
+
+        /// <summary>
+        /// 27 - Salário-paternidade mensal, pago pelo INSS
+        /// </summary>
+        [XmlEnum("27")]
+        PaternidadePagoInss = 27,
+
+        /// <summary>
+        /// 28 - Salário-paternidade 13º salário, pago pelo INSS
+        /// </summary>
+        [XmlEnum("28")]
+        PaternidadeDecimoTerceiroInss = 28,
 
         /// <summary>
         /// 31 - Contribuição descontada do segurado sobre salário de contribuição: Mensal

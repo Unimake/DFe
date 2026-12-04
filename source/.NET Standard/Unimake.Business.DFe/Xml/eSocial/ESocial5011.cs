@@ -1420,7 +1420,30 @@ namespace Unimake.Business.DFe.Xml.ESocial
             set => VrSalMat = Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Valor total do salário-paternidade para a categoria indicada.
+        /// Origem: campo valor de S-5001, quando tpValor em S-5001 = [33].
+        /// O valor -1 indica que o campo opcional não foi informado.
+        /// </summary>
+        [XmlIgnore]
+        public double VrSalPat { get; set; } = -1;
+
+        /// <summary>
+        /// Representação XML do valor do salário-paternidade.
+        /// </summary>
+        [XmlElement("vrSalPat")]
+        public string VrSalPatField
+        {
+            get => VrSalPat.ToString("F2", CultureInfo.InvariantCulture);
+            set => VrSalPat = Converter.ToDouble(value);
+        }
+
         #region ShouldSerialize
+
+        /// <summary>
+        /// Define se o valor do salário-paternidade foi informado.
+        /// </summary>
+        public bool ShouldSerializeVrSalPatField() => VrSalPat != -1;
 
         public bool ShouldSerializeVrBcCp00VAField() => VrBcCp00VA > 0;
 

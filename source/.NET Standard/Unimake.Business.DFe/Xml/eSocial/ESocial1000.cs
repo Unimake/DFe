@@ -294,6 +294,16 @@ namespace Unimake.Business.DFe.Xml.ESocial
 #endif
 
         /// <summary>
+        /// Indicador de utilização do SIAFI (Sistema Integrado de Administração Financeira) do Governo Federal.
+        /// </summary>
+        [XmlElement("indSiafi")]
+#if INTEROP
+        public IndicativoSimLetra IndSiafi { get; set; } = (IndicativoSimLetra)(-1);
+#else
+        public IndicativoSimLetra? IndSiafi { get; set; }
+#endif
+
+        /// <summary>
         /// Informações complementares - Empresas isentas - Dados da isenção.
         /// </summary>
         [XmlElement("dadosIsencao")]
@@ -350,6 +360,11 @@ namespace Unimake.Business.DFe.Xml.ESocial
 #else
         public bool ShouldSerializeIndPertIRRF() => IndPertIRRF != null && IndPertIRRF == SimNaoLetra.Sim;
 #endif
+
+        /// <summary>
+        /// Define se o indicador de utilização do SIAFI foi informado.
+        /// </summary>
+        public bool ShouldSerializeIndSiafi() => IndSiafi == IndicativoSimLetra.Sim;
 
 #endregion ShouldSerialize
     }
