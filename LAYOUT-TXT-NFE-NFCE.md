@@ -392,7 +392,7 @@ UB85CAV|vBCMono|pAliqMonoCBS|vCBSMono|
 UB91CAV|vBCMonoReten|pAliqMonoReten|vCBSMonoReten|
 UB95CAV|vCBSMonoRet|
 UB100CAV|qBCBioComb|vCBSDiferenca|
-UB106|vIBS|vCBS|
+UB106|vIBS|vCBS|competApur|
 UB14a|indDoacao|
 UB112|competApur|vIBS|vCBS|
 UB116|vIBSEstCred|vCBSEstCred|
