@@ -26,8 +26,21 @@ Os grupos de diferimento pertencem ao bloco de ICMS próprio. Nos seis novos cam
 | Segmento | Regra de preenchimento |
 | --- | --- |
 | `I11A` | Ao incluir o segmento no item, preencha `vUnComLiq` e `vProdLiq` juntos. |
+| `C22`, `E07` | Informe exatamente um documento: `CPFAdicional` (11 dígitos) ou `CNPJAdicional` (14 dígitos). |
+| `C23` | `cIndOpCN` aceita 1 a 5, conforme a contranota do produtor rural. |
+| `E06` | `cCIBObra` tem exatamente 12 caracteres. |
+| `I11B` | `nDPI` tem 15 dígitos e começa com `20`. |
+| `I17B` | `tpIdentProd` aceita 01–05, 90, 91 e 99; `cIdentProd` e `indAutomotor` (0/1) são opcionais. Informe ao menos um campo. |
 | `NB01` | Informe `vICMSPrevisto`. Use no máximo um `NB01` por item e omita os segmentos de ICMS tradicional desse item. |
 | `UB01` | Informe `CSTIS` e `cClassTribIS`. Se qualquer campo de cálculo for preenchido, informe `vBCIS`, `pIS` e `vIS` juntos. O zero explícito conta como preenchimento. Se usar `uTrib` ou `qTrib`, preencha ambos. |
+| `UB15A` | Redução da base: informe `vRedBCIBS` e/ou `vRedBCCBS`. Campo vazio omite a tag; zero explícito a gera. |
+| `UB55A` | Informe após `UB55`; o único valor aceito para `indTransicao408` é `1`. |
+| `UB106` | `competApur` é obrigatório no formato `AAAA-MM`, além de `vIBS` e `vCBS`. |
+| `UB116A` | Informe após `UB116`; `dPerda` deve ser uma data válida no formato `AAAA-MM-DD`. |
+| `UB120` | `cCredPres` deve ter dois dígitos, preservando zero à esquerda. |
+| `UB120A` | Informe após `UB120`. Use `0` para a declaração oficial com acentuação ou `1` para a versão sem acentuação; o XML contém o texto integral previsto no XSD. |
+| `VC02` | Informe depois do `VC01` a que se refere, no mesmo item. `indRefPerda` aceita 1, 2 ou 3. |
+| `VC03` | Cada linha acrescenta uma `refNFe` ao `gPagAntecipado` do item atual; aceita até 99 referências por item. Não confundir com `BC01`, que pertence a `ide`. |
 | `W01A` | Ao incluir o segmento de totalização, informe `vProdLiqTot`. |
 | `YV01` | Informe até 99 registros por nota. `nPag` vai de 1 a 990, sem zeros à esquerda. `nPag` e `idTransacao` devem ser únicos na nota. `tpMeioPgto` tem dois dígitos. |
 
@@ -79,6 +92,8 @@ C02|CNPJ|
 C02a|CPF|
 C05|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|CEP|cPais|xPais|fone|
 C21|tpRegimeIBSCBS|
+C22|CPFAdicional|CNPJAdicional|
+C23|cIndOpCN|
 ```
 
 ## D
@@ -96,6 +111,8 @@ E02|CNPJ|
 E03|CPF|
 E03a|idEstrangeiro|
 E05|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|CEP|cPais|xPais|fone|
+E06|cCIBObra|
+E07|CPFAdicional|CNPJAdicional|
 ```
 
 ## F
@@ -136,6 +153,7 @@ I|cProd|cEAN|XProd|NCM|NVE|CEST|indEscala|CNPJFab|cBenef|EXTIPI|CFOP|UCom|QCom|V
 # I_30
 I|cProd|cEAN|cBarra|XProd|NCM|NVE|CEST|indEscala|CNPJFab|cBenef|EXTIPI|CFOP|UCom|QCom|VUnCom|VProd|CEANTrib|cBarraTrib|UTrib|QTrib|VUnTrib|VFrete|VSeg|VDesc|vOutro|indTot|xPed|nItemPed|nFCI|
 I11A|vUnComLiq|vProdLiq|
+I11B|nDPI|
 I05g|cCredPresumido|pCredPresumido|vCredPresumido|
 I05a|NVE|
 I05k|tpCredPresIBSZFM|
@@ -147,6 +165,7 @@ I05c|CEST|
 I05c|CEST|indEscala|CNPJFab|
 I17|indBemMovelUsado|
 I17A|cAtivSN|
+I17B|tpIdentProd|cIdentProd|indAutomotor|
 # I18_400_12
 I18|nDI|dDI|xLocDesemb|UFDesemb|dDesemb|tpViaTransp|vAFRMM|tpIntermedio|CNPJ|UFTerceiro|cExportador|
 # I18_400_13
@@ -359,6 +378,7 @@ UA|pDevol|vIPIDevol|
 UB01|CSTIS|cClassTribIS|vBCIS|pIS|adRemIS|uTrib|qTrib|vIS|
 UB12|CST|cClassTrib|
 UB15|vBC|vIBS|
+UB15A|vRedBCIBS|vRedBCCBS|
 UB17|pIBSUF|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vIBSUF|
 # UB17_8
 UB17|pIBSUF|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vIBSUF|
@@ -366,6 +386,7 @@ UB36|pIBSMun|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vIBSMun|
 # UB36_8
 UB36|pIBSMun|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vIBSMun|
 UB55|pCBS|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vCBS|
+UB55A|indTransicao408|
 # UB55_8
 UB55|pCBS|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vCBS|
 UB66a|tpALCZFMCBS|nProcSuframa|pAliqEfetRegCBS|vTribRegCBS|
@@ -396,7 +417,9 @@ UB106|vIBS|vCBS|competApur|
 UB14a|indDoacao|
 UB112|competApur|vIBS|vCBS|
 UB116|vIBSEstCred|vCBSEstCred|
+UB116A|dPerda|
 UB120|vBCCredPres|cCredPres|
+UB120A|xDecPag|
 UB123|pCredPres|vCredPres|vCredPresCondSus|
 UB127|pCredPres|vCredPres|vCredPresCondSus|
 UB131|competApur|tpCredPresIBSZFM|vCredPresIBSZFM|
@@ -410,6 +433,8 @@ VA02|XCampo|XTexto|
 VA05|XCampo|XTexto|
 VB01|vItem|
 VC01|chaveAcesso|nItem|
+VC02|indRefPerda|
+VC03|refNFe|
 ```
 
 ## W
