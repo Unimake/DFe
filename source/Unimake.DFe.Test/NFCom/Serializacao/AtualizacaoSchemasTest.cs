@@ -16,6 +16,7 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
     {
         private const string NamespaceNFCom = "http://www.portalfiscal.inf.br/nfcom";
         private const string ArquivoModelo = @"..\..\..\NFCom\Resources\NFCom_AtualizacaoSchemas.xml";
+        private const string EmailValido = "contato+nfcom@sub.example.com";
 
         private static ModeloNFCom LerModelo() => XMLUtility.Deserializar<ModeloNFCom>(File.ReadAllText(ArquivoModelo));
 
@@ -31,6 +32,94 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
             var validador = new ValidarSchema();
             validador.Validar(xml, schema, NamespaceNFCom);
             Assert.True(validador.Success, validador.ErrorMessage);
+        }
+
+        private static ModeloNFCom CriarModeloComEmails(string emailOpcional)
+        {
+            var modelo = LerModelo();
+            var inf = modelo.InfNFCom;
+            inf.Emit.EnderEmit.Email = emailOpcional;
+            inf.Dest.EnderDest.Email = emailOpcional;
+            inf.GFat = new GFat
+            {
+                CompetFat = "202610",
+                DVencFatField = "2026-10-20",
+                CodBarras = "1234567890",
+                EnderCorresp = new EnderCorresp
+                {
+                    XLgr = "RUA EXEMPLO",
+                    Nro = "1",
+                    XBairro = "CENTRO",
+                    CMun = "4106902",
+                    XMun = "CURITIBA",
+                    CEP = "80000000",
+                    UF = UFBrasil.PR,
+                    Email = emailOpcional
+                }
+            };
+            inf.GRespTec = new GRespTec
+            {
+                CNPJ = "00000000000000",
+                XContato = "CONTATO TESTE",
+                Email = EmailValido,
+                Fone = "41999999999"
+            };
+            return modelo;
+        }
+
+        [Theory]
+        [Trait("DFe", "NFCom")]
+        [InlineData(EmailValido)]
+        [InlineData(null)]
+        public void EmailsValidosPreservamOsGruposEOmissaoDosOpcionais(string emailOpcional)
+        {
+            var modelo = CriarModeloComEmails(emailOpcional);
+            var xml = modelo.GerarXML();
+            Validar(xml);
+
+            const string caminho = "/n:NFCom/n:infNFCom";
+            Assert.Equal(emailOpcional, Selecionar(xml, caminho + "/n:emit/n:enderEmit/n:email")?.InnerText);
+            Assert.Equal(emailOpcional, Selecionar(xml, caminho + "/n:dest/n:enderDest/n:email")?.InnerText);
+            Assert.Equal(emailOpcional, Selecionar(xml, caminho + "/n:gFat/n:enderCorresp/n:email")?.InnerText);
+            Assert.Equal(EmailValido, Selecionar(xml, caminho + "/n:gRespTec/n:email")?.InnerText);
+
+            var processada = CriarNFComProcessada(modelo).GerarXML();
+            Validar(processada, "NFCom.procNFCom_v1.00.xsd");
+            var inf = XMLUtility.Deserializar<NFComProc>(processada).NFCom.InfNFCom;
+            Assert.Equal(emailOpcional, inf.Emit.EnderEmit.Email);
+            Assert.Equal(emailOpcional, inf.Dest.EnderDest.Email);
+            Assert.Equal(emailOpcional, inf.GFat.EnderCorresp.Email);
+            Assert.Equal(EmailValido, inf.GRespTec.Email);
+        }
+
+        [Theory]
+        [Trait("DFe", "NFCom")]
+        [InlineData("n:emit/n:enderEmit", "nome sobrenome@example.com")]
+        [InlineData("n:dest/n:enderDest", "contato@sub .example.com")]
+        [InlineData("n:gFat/n:enderCorresp", "contato@example.c")]
+        [InlineData("n:gRespTec", "contato@example.com@teste")]
+        public void SchemaRejeitaEmailInvalidoNoGrupoInformado(string grupo, string email)
+        {
+            var original = CriarModeloComEmails(EmailValido).GerarXML();
+            var caminho = $"/n:NFCom/n:infNFCom/{grupo}/n:email";
+            Selecionar(original, caminho).InnerText = email;
+
+            var modelo = XMLUtility.Deserializar<ModeloNFCom>(original);
+            var xml = modelo.GerarXML();
+            Assert.Equal(email, Selecionar(xml, caminho)?.InnerText);
+            ValidarRejeicaoDeEmail(xml, "NFCom.nfcom_v1.00.xsd");
+
+            var processada = CriarNFComProcessada(modelo).GerarXML();
+            Assert.Equal(email, Selecionar(processada, "/n:nfcomProc" + caminho)?.InnerText);
+            ValidarRejeicaoDeEmail(processada, "NFCom.procNFCom_v1.00.xsd");
+        }
+
+        private static void ValidarRejeicaoDeEmail(XmlDocument xml, string schema)
+        {
+            var validador = new ValidarSchema();
+            validador.Validar(xml, schema, NamespaceNFCom);
+            Assert.False(validador.Success);
+            Assert.Contains("email", validador.ErrorMessage);
         }
 
         [Fact]
@@ -275,8 +364,18 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
         [Trait("DFe", "NFCom")]
         public void NFComProcessadaTambemPreservaNovosGrupos()
         {
-            var nfcom = LerModelo();
-            var processada = new NFComProc
+            var xml = CriarNFComProcessada(LerModelo()).GerarXML();
+            var lido = XMLUtility.Deserializar<NFComProc>(xml);
+            Assert.Equal(80.12345678m, lido.NFCom.InfNFCom.Det[0].Prod.VItemLiq);
+            Assert.NotNull(lido.NFCom.InfNFCom.Det[0].Imposto.GICMSPrevistoPagtoAntecip);
+            Assert.Equal(100.12d, lido.NFCom.InfNFCom.Det[0].GProcRef.GIBSCBS.VBC);
+            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
+            Validar(xml, "NFCom.procNFCom_v1.00.xsd");
+        }
+
+        private static NFComProc CriarNFComProcessada(ModeloNFCom nfcom)
+        {
+            return new NFComProc
             {
                 Versao = "1.00",
                 NFCom = nfcom,
@@ -300,13 +399,6 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
                     }
                 }
             };
-            var xml = processada.GerarXML();
-            var lido = XMLUtility.Deserializar<NFComProc>(xml);
-            Assert.Equal(80.12345678m, lido.NFCom.InfNFCom.Det[0].Prod.VItemLiq);
-            Assert.NotNull(lido.NFCom.InfNFCom.Det[0].Imposto.GICMSPrevistoPagtoAntecip);
-            Assert.Equal(100.12d, lido.NFCom.InfNFCom.Det[0].GProcRef.GIBSCBS.VBC);
-            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
-            Validar(xml, "NFCom.procNFCom_v1.00.xsd");
         }
     }
 }
