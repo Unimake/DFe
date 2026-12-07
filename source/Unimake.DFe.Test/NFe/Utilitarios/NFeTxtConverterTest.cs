@@ -729,28 +729,15 @@ public class NFeTxtConverterTest
     [Fact]
     public void ConverterLeCompetenciaDaTransferenciaSemDeslocarValoresDoUb106()
     {
-        var temporario = Path.GetTempFileName();
-        try
-        {
-            var linhas = File.ReadAllLines(CaminhoArquivo("NFe_Reforma_Tributaria-nfe.txt"));
-            File.WriteAllLines(temporario, linhas.Select(linha => linha.StartsWith("UB106|", StringComparison.Ordinal)
-                ? linha + "2026-12|"
-                : linha));
-
-            var resultado = new NFeTxtConverter().Converter(temporario);
-            Assert.True(resultado.Sucesso, resultado.MensagemErro);
-            var xml = new XmlDocument();
-            xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
-            var grupo = xml.SelectSingleNode("//*[local-name()='gTransfCred']");
-            Assert.NotNull(grupo);
-            Assert.Equal("2026-12", grupo.SelectSingleNode("*[local-name()='competApur']").InnerText);
-            Assert.Equal("1.00", grupo.SelectSingleNode("*[local-name()='vIBS']").InnerText);
-            Assert.Equal("2.00", grupo.SelectSingleNode("*[local-name()='vCBS']").InnerText);
-        }
-        finally
-        {
-            File.Delete(temporario);
-        }
+        var resultado = new NFeTxtConverter().Converter(CaminhoArquivo("NFe_Reforma_Tributaria-nfe.txt"));
+        Assert.True(resultado.Sucesso, resultado.MensagemErro);
+        var xml = new XmlDocument();
+        xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+        var grupo = xml.SelectSingleNode("//*[local-name()='gTransfCred']");
+        Assert.NotNull(grupo);
+        Assert.Equal("2026-12", grupo.SelectSingleNode("*[local-name()='competApur']").InnerText);
+        Assert.Equal("1.00", grupo.SelectSingleNode("*[local-name()='vIBS']").InnerText);
+        Assert.Equal("2.00", grupo.SelectSingleNode("*[local-name()='vCBS']").InnerText);
     }
 
     /// <summary>
@@ -2130,7 +2117,7 @@ public class NFeTxtConverterTest
     [InlineData("NFE_Devolucao_00003.txt", "a927e05abdf374845b43837cfe6f3360c7a07fb312c4be22d994a864fe23b21c")]
     [InlineData("NFe_ReformaTributaria_1_prod-nfe.txt", "d0cd1dc2a69bbf8f4f72f0130a7f993e4e44bcccd8f6e737994b34f2c36ac678")]
     [InlineData("NFe_ReformaTributaria_3_prods-nfe.txt", "e8214766f92cd58e33d430499bd22024c7edacc2c4b72c288307605f31d7f61f")]
-    [InlineData("NFe_Reforma_Tributaria-nfe.txt", "44db7065458c6eb5130e5bdfb12c06ea1197de342fc6385eed8b2f027ff8e250")]
+    [InlineData("NFe_Reforma_Tributaria-nfe.txt", "5f06afd45c63d1650079735fc809e12ee53669979c9a5d1f3617a693e41221bd")]
     [InlineData("NFe_Reforma_Tributaria_Monofasica-nfe.txt", "4051efb7c4f9f9aeef26a9be9fbdbd07fa304927494061d12cc23a1f8aad2c3d")]
     [InlineData("NFE_Venda_00002.txt", "bbf5b92b9d1afbeb7706af0d2a928905ac46ed4531aa0bcc9383e4fc47f5f300")]
     [InlineData("NFe_Venda_para_o_Governo.txt", "6b801016c89bd86a361b801b7c9fc49e55e6162ca96fd10b6a0928d6c2dbeaed")]

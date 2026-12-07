@@ -106,12 +106,16 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "C02A", _ => this.ProcessarCpfEmitente() },
                 { "C05", _ => this.ProcessarEnderecoEmitente() },
                 { "C21", _ => this.ProcessarRegimeIbsCbsEmitente() },
+                { "C22", _ => this.ProcessarIdentificacaoAdicionalEmitente() },
+                { "C23", _ => this.ProcessarContranotaEmitente() },
                 { "D", _ => this.ProcessarNotaAvulsa() },
                 { "E", _ => this.ProcessarDestinatario() },
                 { "E02", _ => this.ProcessarDocumentoDestinatario() },
                 { "E03", _ => this.ProcessarCpfDestinatario() },
                 { "E03A", _ => this.ProcessarIdEstrangeiroDestinatario() },
                 { "E05", _ => this.ProcessarEnderecoDestinatario() },
+                { "E06", _ => this.ProcessarCibObraDestinatario() },
+                { "E07", _ => this.ProcessarIdentificacaoAdicionalDestinatario() },
                 { "F", this.ProcessarLocalRetirada },
                 { "F02", _ => this.ProcessarDocumentoRetirada() },
                 { "F02A", _ => this.ProcessarCpfRetirada() },
@@ -127,6 +131,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             {
                 { "I", this.ProcessarProduto },
                 { "I11A", (nProd, _) => this.ProcessarValoresLiquidosProduto(nProd) },
+                { "I11B", (nProd, _) => this.ProcessarDpiProduto(nProd) },
                 { "I05G", (nProd, _) => this.AdicionarCreditoPresumido(nProd) },
                 { "I05A", (nProd, _) => this.ProcessarNveProduto(nProd) },
                 { "I05K", (nProd, _) => this.ProcessarCreditoPresumidoIbsZfm(nProd) },
@@ -134,6 +139,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "I05W", this.ProcessarCestProduto },
                 { "I17", (nProd, _) => this.ProcessarBemMovelUsado(nProd) },
                 { "I17A", (nProd, _) => this.ProcessarAtividadeSimplesNacional(nProd) },
+                { "I17B", (nProd, _) => this.ProcessarIdentificacaoProduto(nProd) },
                 { "I18", this.AdicionarDeclaracaoImportacao },
                 { "I25", (nProd, _) => this.AdicionarAdicaoImportacao(nProd) },
                 { "I50", (nProd, _) => this.AdicionarDetalheExportacao(nProd) },
@@ -211,6 +217,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "UB17", this.ProcessarTotalIbsCbsDevolucao },
                 { "UB36", this.ProcessarTotalIbsCbsCreditoPresumido },
                 { "UB55", this.ProcessarTotalIbsCbsReducao },
+                { "UB55A", this.ProcessarTransicaoCbs },
+                { "UB15A", this.ProcessarReducaoBaseIbsCbs },
                 { "UB66A", this.ProcessarGrupoAreasIncentivadasCbs },
                 { "UB68", this.ProcessarTotalIbsCbsRegularCompraGov },
                 { "UB82", this.ProcessarTotalIbsCbsDiferimentoCompraGov },
@@ -239,7 +247,9 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "UB112", this.ProcessarAjusteCompetencia },
                 { "UB14A", this.ProcessarIndicadorDoacao },
                 { "UB116", this.ProcessarEstornoCredito },
+                { "UB116A", this.ProcessarDataPerdaEstorno },
                 { "UB120", this.ProcessarCreditoPresumidoOperacao },
+                { "UB120A", this.ProcessarDeclaracaoPagamentoCreditoPresumido },
                 { "UB123", this.ProcessarCreditoPresumidoIbs },
                 { "UB127", this.ProcessarCreditoPresumidoCbs },
                 { "UB131", this.ProcessarCreditoPresumidoZfm },
@@ -262,7 +272,9 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "VA02", this.ProcessarObservacaoContribuinte },
                 { "VA05", this.ProcessarObservacaoFisco },
                 { "VB01", this.ProcessarValorItem },
-                { "VC01", this.ProcessarDfeReferenciado }
+                { "VC01", this.ProcessarDfeReferenciado },
+                { "VC02", this.ProcessarIndicadorReferenciaPerda },
+                { "VC03", this.ProcessarReferenciaPagamentoAntecipadoItem }
             });
             this.transportSegmentDispatcher = new NFeTxtTransportSegmentDispatcher(new Dictionary<string, Action<int, int>>
             {
@@ -1325,6 +1337,39 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             this.nfeOficial.InfNFeField.Emit.TpRegimeIBSCBS = (TipoRegimeIBSCBS)int.Parse(codigo, CultureInfo.InvariantCulture);
         }
 
+        private DFeNFe.GIdentificacaoAdicional LerIdentificacaoAdicional()
+        {
+            var cpf = VazioParaNulo(this.LerString("CPFAdicional", ObOp.Opcional, 0, 11));
+            var cnpj = VazioParaNulo(this.LerString("CNPJAdicional", ObOp.Opcional, 0, 14));
+            if ((cpf == null) == (cnpj == null) ||
+                (cpf != null && !System.Text.RegularExpressions.Regex.IsMatch(cpf, "^[0-9]{11}$")) ||
+                (cnpj != null && !System.Text.RegularExpressions.Regex.IsMatch(cnpj, "^[0-9]{14}$")))
+            {
+                throw new InvalidOperationException(FSegmento + ": informe exatamente um documento, CPFAdicional (11 dígitos) ou CNPJAdicional (14 dígitos).");
+            }
+
+            return new DFeNFe.GIdentificacaoAdicional { CPFAdicional = cpf, CNPJAdicional = cnpj };
+        }
+
+        private void ProcessarIdentificacaoAdicionalEmitente()
+        {
+            this.nfeOficial.InfNFeField.Emit.GIdentificacaoAdicional = LerIdentificacaoAdicional();
+        }
+
+        private void ProcessarContranotaEmitente()
+        {
+            var codigo = this.LerInt32("cIndOpCN", ObOp.Obrigatorio, 1, 1);
+            if (codigo < 1 || codigo > 5)
+            {
+                throw new InvalidOperationException("C23: cIndOpCN deve ser de 1 a 5.");
+            }
+
+            this.nfeOficial.InfNFeField.Emit.GContranotaPR = new DFeNFe.GContranotaPR
+            {
+                CIndOpCN = (TipoOperacaoContranotaPR)codigo
+            };
+        }
+
         private void ProcessarDocumentoEmitente()
         {
             this.nfeOficial.InfNFeField.Emit.CNPJ = this.LerString(XmlTag<DFeNFe.RefNF>(nameof(DFeNFe.RefNF.CNPJ)), ObOp.Obrigatorio, 14, 14);
@@ -1415,6 +1460,16 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             destinatarioOficial.EnderDest.CPais = this.LerInt32(XmlTag<DFeNFe.EnderEmit>(nameof(DFeNFe.EnderEmit.CPais)), ObOp.Obrigatorio, 2, 4);
             destinatarioOficial.EnderDest.XPais = VazioParaNulo(this.LerString(XmlTag<DFeNFe.EnderEmit>(nameof(DFeNFe.EnderEmit.XPais)), ObOp.Opcional, 2, 60));
             destinatarioOficial.EnderDest.Fone = VazioParaNulo(this.LerString(XmlTag<DFeNFe.EnderEmit>(nameof(DFeNFe.EnderEmit.Fone)), ObOp.Opcional, 6, 14));
+        }
+
+        private void ProcessarCibObraDestinatario()
+        {
+            destinatarioOficial.CCIBObra = this.LerString("cCIBObra", ObOp.Obrigatorio, 12, 12);
+        }
+
+        private void ProcessarIdentificacaoAdicionalDestinatario()
+        {
+            destinatarioOficial.GIdentificacaoAdicional = LerIdentificacaoAdicional();
         }
         private void ProcessarLocalRetirada(int lenPipesRegistro)
         {
@@ -1540,6 +1595,17 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             var produto = detalhesOficiais[nProd].Prod;
             produto.VUnComLiq = LerDecimal(TpcnTipoCampo.tcDec10, "vUnComLiq", ObOp.Obrigatorio, 21);
             produto.VProdLiq = LerDouble(TpcnTipoCampo.tcDouble2, "vProdLiq", ObOp.Obrigatorio, 15);
+        }
+
+        private void ProcessarDpiProduto(int nProd)
+        {
+            var dpi = this.LerString("nDPI", ObOp.Obrigatorio, 15, 15);
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dpi, "^20[0-9]{13}$"))
+            {
+                throw new InvalidOperationException("I11B: nDPI deve começar com 20 e conter 15 dígitos.");
+            }
+
+            detalhesOficiais[nProd].Prod.NDPI = dpi;
         }
 
         private void ProcessarIcmsPrevistoPagtoAntecip(int nProd)
@@ -1743,6 +1809,47 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
         private void ProcessarBemMovelUsado(int nProd)
         {
             detalhesOficiais[nProd].Prod.IndBemMovelUsado = this.LerInt32(XmlTag<DFeNFe.Prod>(nameof(DFeNFe.Prod.IndBemMovelUsado)), ObOp.Opcional, 1, 1);
+        }
+
+        private void ProcessarIdentificacaoProduto(int nProd)
+        {
+            var tipoTexto = VazioParaNulo(this.LerString("tpIdentProd", ObOp.Opcional, 0, 2));
+            var codigo = VazioParaNulo(this.LerString("cIdentProd", ObOp.Opcional, 0, 50));
+            var automotorTexto = VazioParaNulo(this.LerString("indAutomotor", ObOp.Opcional, 0, 1));
+            if (tipoTexto == null && codigo == null && automotorTexto == null)
+            {
+                throw new InvalidOperationException("I17B: informe ao menos um campo de identificação do produto.");
+            }
+
+            if (codigo != null && codigo.Length < 2)
+            {
+                throw new InvalidOperationException("I17B: cIdentProd deve ter de 2 a 50 caracteres.");
+            }
+
+            var identificacao = new DFeNFe.IdentProd { CIdentProd = codigo };
+            if (tipoTexto != null)
+            {
+                int tipo;
+                if (!int.TryParse(tipoTexto, NumberStyles.None, CultureInfo.InvariantCulture, out tipo) ||
+                    !Enum.IsDefined(typeof(TipoIdentificacaoProduto), tipo))
+                {
+                    throw new InvalidOperationException("I17B: tpIdentProd deve ser 01, 02, 03, 04, 05, 90, 91 ou 99.");
+                }
+
+                identificacao.TpIdentProd = (TipoIdentificacaoProduto)tipo;
+            }
+
+            if (automotorTexto != null)
+            {
+                if (automotorTexto != "0" && automotorTexto != "1")
+                {
+                    throw new InvalidOperationException("I17B: indAutomotor deve ser 0 ou 1.");
+                }
+
+                identificacao.IndAutomotor = (SimNao)int.Parse(automotorTexto, CultureInfo.InvariantCulture);
+            }
+
+            detalhesOficiais[nProd].Prod.IdentProd = identificacao;
         }
         private void AdicionarDeclaracaoImportacao(int nProd, int lenPipesRegistro)
         {
@@ -3457,6 +3564,46 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             };
         }
 
+        private void ProcessarReducaoBaseIbsCbs(int nProd, int lenPipesRegistro)
+        {
+            var ibsTexto = VazioParaNulo(this.LerString("vRedBCIBS", ObOp.Opcional, 0, 15));
+            var cbsTexto = VazioParaNulo(this.LerString("vRedBCCBS", ObOp.Opcional, 0, 15));
+            if (ibsTexto == null && cbsTexto == null)
+            {
+                throw new InvalidOperationException("UB15A: informe vRedBCIBS ou vRedBCCBS, inclusive zero explícito, ou omita o segmento.");
+            }
+
+            var reducao = new DFeNFe.GRedBC();
+            if (ibsTexto != null)
+            {
+                reducao.VRedBCIBS = this.LerDouble(TpcnTipoCampo.tcDouble2, "vRedBCIBS", ObOp.Obrigatorio, 1, 15);
+            }
+
+            if (cbsTexto != null)
+            {
+                reducao.VRedBCCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, "vRedBCCBS", ObOp.Obrigatorio, 1, 15);
+            }
+
+            ObterGIBSCBS(nProd).GRedBC = reducao;
+        }
+
+        private void ProcessarTransicaoCbs(int nProd, int lenPipesRegistro)
+        {
+            var codigo = this.LerString("indTransicao408", ObOp.Obrigatorio, 1, 1);
+            if (codigo != "1")
+            {
+                throw new InvalidOperationException("UB55A: indTransicao408 deve ser 1.");
+            }
+
+            var cbs = ObterGIBSCBS(nProd).GCBS;
+            if (cbs == null)
+            {
+                throw new InvalidOperationException("UB55A: informe UB55 antes de indTransicao408.");
+            }
+
+            cbs.IndTransicao408 = IndicadorTransicao408.FornecimentoTributadoPISCofins;
+        }
+
         private DFeNFe.GDevTrib CriarGrupoDevolucaoTributos()
         {
             var percentualDevolucao = this.LerDouble(TpcnTipoCampo.tcDouble4, XmlTag<DFeNFe.GDevTrib>(nameof(DFeNFe.GDevTrib.PDevTrib)), ObOp.Opcional, 7, true);
@@ -3793,6 +3940,45 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             });
         }
 
+        private void ProcessarIndicadorReferenciaPerda(int nProd, int lenPipesRegistro)
+        {
+            var referencias = detalhesOficiais[nProd].DFeReferenciados;
+            if (referencias == null || referencias.Count == 0)
+            {
+                throw new InvalidOperationException("VC02: informe VC01 antes de indRefPerda no mesmo item.");
+            }
+
+            var codigo = this.LerInt32("indRefPerda", ObOp.Obrigatorio, 1, 1);
+            if (codigo < 1 || codigo > 3)
+            {
+                throw new InvalidOperationException("VC02: indRefPerda deve ser 1, 2 ou 3.");
+            }
+
+            referencias[referencias.Count - 1].IndRefPerda = (IndicadorReferenciaPerda)codigo;
+        }
+
+        private void ProcessarReferenciaPagamentoAntecipadoItem(int nProd, int lenPipesRegistro)
+        {
+            var referencia = this.LerString("refNFe", ObOp.Obrigatorio, 44, 44);
+            if (!System.Text.RegularExpressions.Regex.IsMatch(referencia, "^[0-9]{44}$"))
+            {
+                throw new InvalidOperationException("VC03: refNFe deve conter exatamente 44 dígitos.");
+            }
+
+            var detalhe = detalhesOficiais[nProd];
+            if (detalhe.GPagAntecipado == null)
+            {
+                detalhe.GPagAntecipado = new DFeNFe.GPagAntecipadoItem { GRefNFe = new List<DFeNFe.GRefNFe>() };
+            }
+
+            if (detalhe.GPagAntecipado.GRefNFe.Count >= 99)
+            {
+                throw new InvalidOperationException("VC03: são permitidas no máximo 99 referências de pagamento antecipado por item.");
+            }
+
+            detalhe.GPagAntecipado.GRefNFe.Add(new DFeNFe.GRefNFe { RefNFe = referencia });
+        }
+
         private DFeNFe.ObsItem ObterObservacaoItem(int nProd)
         {
             if (detalhesOficiais[nProd].ObsItem == null) detalhesOficiais[nProd].ObsItem = new DFeNFe.ObsItem();
@@ -3821,8 +4007,14 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 VCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCBS>(nameof(DFeNFe.GCBS.VCBS)), ObOp.Obrigatorio, 1, 15)
             };
 
-            var competencia = this.LerString(XmlTag<DFeNFe.GTransfCred>(nameof(DFeNFe.GTransfCred.CompetApur)), ObOp.Opcional, 7, 7);
-            transferencia.CompetApur = string.IsNullOrWhiteSpace(competencia) ? null : competencia;
+            var competencia = this.LerString(XmlTag<DFeNFe.GTransfCred>(nameof(DFeNFe.GTransfCred.CompetApur)), ObOp.Obrigatorio, 7, 7);
+            DateTime competenciaValida;
+            if (!DateTime.TryParseExact(competencia, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out competenciaValida))
+            {
+                throw new InvalidOperationException("UB106: competApur deve estar no formato AAAA-MM.");
+            }
+
+            transferencia.CompetApur = competencia;
             ObterIBSCBS(nProd).GTransfCred = transferencia;
         }
 
@@ -3847,11 +4039,29 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
         private void ProcessarEstornoCredito(int nProd, int lenPipesRegistro)
         {
             var valorCbs = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VCBSEstCred)), ObOp.None, 13, true);
-            ObterIBSCBS(nProd).GEstornoCred = new DFeNFe.GEstornoCred
+            ObterIBSCBS(nProd).GEstornoCred = new DFeNFe.GEstornoCredNFe
             {
                 VCBSEstCred = valorCbs,
                 VIBSEstCred = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GEstornoCred>(nameof(DFeNFe.GEstornoCred.VIBSEstCred)), ObOp.None, 13, true)
             };
+        }
+
+        private void ProcessarDataPerdaEstorno(int nProd, int lenPipesRegistro)
+        {
+            var estorno = ObterIBSCBS(nProd).GEstornoCred as DFeNFe.GEstornoCredNFe;
+            if (estorno == null)
+            {
+                throw new InvalidOperationException("UB116A: informe UB116 antes de dPerda.");
+            }
+
+            var data = this.LerString("dPerda", ObOp.Obrigatorio, 10, 10);
+            DateTime dataValida;
+            if (!DateTime.TryParseExact(data, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dataValida))
+            {
+                throw new InvalidOperationException("UB116A: dPerda deve ser uma data válida no formato AAAA-MM-DD.");
+            }
+
+            estorno.DPerdaField = data;
         }
 
         private void ProcessarTributacaoSimplesNacional(int nProd)
@@ -3891,7 +4101,27 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
         {
             var credito = ObterGCredPresOper(nProd);
             credito.VBCCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCredPresOper>(nameof(DFeNFe.GCredPresOper.VBCCredPres)), ObOp.Obrigatorio, 1, 13);
-            credito.CCredPres = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCredPresOper>(nameof(DFeNFe.GCredPresOper.CCredPres)), ObOp.Obrigatorio, 1, 2).ToString("F2", CultureInfo.InvariantCulture);
+            credito.CCredPres = this.LerString(XmlTag<DFeNFe.GCredPresOper>(nameof(DFeNFe.GCredPresOper.CCredPres)), ObOp.Obrigatorio, 2, 2);
+            if (!System.Text.RegularExpressions.Regex.IsMatch(credito.CCredPres, "^[0-9]{2}$"))
+            {
+                throw new InvalidOperationException("UB120: cCredPres deve conter exatamente dois dígitos.");
+            }
+        }
+
+        private void ProcessarDeclaracaoPagamentoCreditoPresumido(int nProd, int lenPipesRegistro)
+        {
+            var codigo = this.LerString("xDecPag", ObOp.Obrigatorio, 1, 1);
+            if (codigo != "0" && codigo != "1")
+            {
+                throw new InvalidOperationException("UB120A: xDecPag deve ser 0 (declaração com acentuação) ou 1 (sem acentuação).");
+            }
+
+            if (ObterIBSCBS(nProd).GCredPresOper == null)
+            {
+                throw new InvalidOperationException("UB120A: informe UB120 antes de xDecPag.");
+            }
+
+            ObterGCredPresOper(nProd).XDecPag = (DeclaracaoPagamentoCreditoPresumido)int.Parse(codigo, CultureInfo.InvariantCulture);
         }
 
         private void ProcessarCreditoPresumidoIbs(int nProd, int lenPipesRegistro)

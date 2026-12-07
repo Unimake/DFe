@@ -41,6 +41,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("C02A", prefix + "C02a|CPF|");
                     layouts.Add("C05", prefix + "C05|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|CEP|cPais|xPais|fone|");
                     layouts.Add("C21", prefix + "C21|tpRegimeIBSCBS|");
+                    layouts.Add("C22", prefix + "C22|CPFAdicional|CNPJAdicional|");
+                    layouts.Add("C23", prefix + "C23|cIndOpCN|");
                     // "D"
                     layouts.Add("D", prefix + "D|CNPJ|xOrgao|matr|xAgente|fone|UF|nDAR|dEmi|vDAR|repEmi|dPag|");
                     // "E"
@@ -49,6 +51,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("E03", prefix + "E03|CPF|");
                     layouts.Add("E03A", prefix + "E03a|idEstrangeiro|");
                     layouts.Add("E05", prefix + "E05|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|CEP|cPais|xPais|fone|");
+                    layouts.Add("E06", prefix + "E06|cCIBObra|");
+                    layouts.Add("E07", prefix + "E07|CPFAdicional|CNPJAdicional|");
                     // "F"
                     layouts.Add("F", prefix + "F|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|");
                     layouts.Add("F_16", prefix + "F|CNPJ_CPF|xNome|xLgr|nro|xCpl|xBairro|cMun|xMun|UF|CEP|cPais|xPais|fone|email|IE|");
@@ -69,6 +73,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("I_28", prefix + "I|cProd|cEAN|XProd|NCM|NVE|CEST|indEscala|CNPJFab|cBenef|EXTIPI|CFOP|UCom|QCom|VUnCom|VProd|CEANTrib|UTrib|QTrib|VUnTrib|VFrete|VSeg|VDesc|vOutro|indTot|xPed|nItemPed|nFCI|");
                     layouts.Add("I_30", prefix + "I|cProd|cEAN|cBarra|XProd|NCM|NVE|CEST|indEscala|CNPJFab|cBenef|EXTIPI|CFOP|UCom|QCom|VUnCom|VProd|CEANTrib|cBarraTrib|UTrib|QTrib|VUnTrib|VFrete|VSeg|VDesc|vOutro|indTot|xPed|nItemPed|nFCI|");
                     layouts.Add("I11A", prefix + "I11A|vUnComLiq|vProdLiq|");
+                    layouts.Add("I11B", prefix + "I11B|nDPI|");
 
                     layouts.Add("I05G", prefix + "I05g|cCredPresumido|pCredPresumido|vCredPresumido|");
 
@@ -80,6 +85,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("I05C_4", prefix + "I05c|CEST|indEscala|CNPJFab|");
                     layouts.Add("I17", prefix + "I17|indBemMovelUsado|"); // prod->indBemMovelUsado (IBSCBS)
                     layouts.Add("I17A", prefix + "I17A|cAtivSN|");
+                    layouts.Add("I17B", prefix + "I17B|tpIdentProd|cIdentProd|indAutomotor|");
                     layouts.Add("I18_400_12", prefix + "I18|nDI|dDI|xLocDesemb|UFDesemb|dDesemb|tpViaTransp|vAFRMM|tpIntermedio|CNPJ|UFTerceiro|cExportador|");
                     layouts.Add("I18_400_13", prefix + "I18|nDI|dDI|xLocDesemb|UFDesemb|dDesemb|tpViaTransp|vAFRMM|tpIntermedio|CNPJ|CPF|UFTerceiro|cExportador|");
                     layouts.Add("I25_400", prefix + "I25|NAdicao|NSeqAdic|CFabricante|VDescDI|nDraw|");
@@ -210,12 +216,14 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("UB01", prefix + "UB01|CSTIS|cClassTribIS|vBCIS|pIS|adRemIS|uTrib|qTrib|vIS|"); //IS
                     layouts.Add("UB12", prefix + "UB12|CST|cClassTrib|"); //IBSCBS
                     layouts.Add("UB15", prefix + "UB15|vBC|vIBS|"); //IBSCBS->gIBSCBS
+                    layouts.Add("UB15A", prefix + "UB15A|vRedBCIBS|vRedBCCBS|");
 
                     layouts.Add("UB17", prefix + "UB17|pIBSUF|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vIBSUF|"); //IBSCBS->gIBSCBS->gIBSUF
                     layouts.Add("UB17_8", prefix + "UB17|pIBSUF|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vIBSUF|"); //Compatibilidade com o layout anterior
                     layouts.Add("UB36", prefix + "UB36|pIBSMun|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vIBSMun|"); //IBSCBS->gIBSCBS->gIBSMun
                     layouts.Add("UB36_8", prefix + "UB36|pIBSMun|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vIBSMun|"); //Compatibilidade com o layout anterior
                     layouts.Add("UB55", prefix + "UB55|pCBS|pDif|vDif|pDevTrib|vDevTrib|pRedAliq|pAliqEfet|vCBS|"); //IBSCBS->gIBSCBS->gCBS
+                    layouts.Add("UB55A", prefix + "UB55A|indTransicao408|");
                     layouts.Add("UB55_8", prefix + "UB55|pCBS|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vCBS|"); //Compatibilidade com o layout anterior
                     layouts.Add("UB66A", prefix + "UB66a|tpALCZFMCBS|nProcSuframa|pAliqEfetRegCBS|vTribRegCBS|"); //IBSCBS->gIBSCBS->gCBS->gALCZFMCBS
 
@@ -254,8 +262,10 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("UB112", prefix + "UB112|competApur|vIBS|vCBS|");
 
                     layouts.Add("UB116", prefix + "UB116|vIBSEstCred|vCBSEstCred|");
+                    layouts.Add("UB116A", prefix + "UB116A|dPerda|");
 
                     layouts.Add("UB120", prefix + "UB120|vBCCredPres|cCredPres|");
+                    layouts.Add("UB120A", prefix + "UB120A|xDecPag|");
 
                     layouts.Add("UB123", prefix + "UB123|pCredPres|vCredPres|vCredPresCondSus|");
 
@@ -270,6 +280,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("VA05", prefix + "VA05|XCampo|XTexto|");
                     layouts.Add("VB01", prefix + "VB01|vItem|");
                     layouts.Add("VC01", prefix + "VC01|chaveAcesso|nItem|");
+                    layouts.Add("VC02", prefix + "VC02|indRefPerda|");
+                    layouts.Add("VC03", prefix + "VC03|refNFe|");
 
                     // "W"
                     layouts.Add("W01A", prefix + "W01A|vProdLiqTot|");
