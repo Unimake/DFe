@@ -311,6 +311,12 @@ namespace Unimake.Business.DFe.Servicos
                                 RequestURIHomologacao = XMLUtility.TagRead(elementPropriedades, "RequestURIHomologacao");
                             }
 
+                            if (PadraoNFSe == PadraoNFSe.NACIONAL && NomeTagServico == nameof(NFSe.GerarNfse))
+                            {
+                                RequestURIProducaoNT009 = elementPropriedades[nameof(RequestURIProducaoNT009)]?.InnerText.Trim();
+                                RequestURIHomologacaoNT009 = elementPropriedades[nameof(RequestURIHomologacaoNT009)]?.InnerText.Trim();
+                            }
+
                             if (XMLUtility.TagExist(elementPropriedades, "RequestURILoginProducao"))
                             {
                                 RequestURILoginProducao = XMLUtility.TagRead(elementPropriedades, "RequestURILoginProducao");
@@ -1188,6 +1194,10 @@ namespace Unimake.Business.DFe.Servicos
         /// Endereco para consumo de API - no ambiente de producao
         /// </summary>
         public string RequestURIProducao { get; set; }
+
+        internal string RequestURIHomologacaoNT009 { get; private set; }
+
+        internal string RequestURIProducaoNT009 { get; private set; }
 
         /// <summary>
         /// Endereço para login na API - produção

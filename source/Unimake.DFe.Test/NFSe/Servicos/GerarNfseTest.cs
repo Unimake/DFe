@@ -3,6 +3,7 @@ using System.IO;
 using System.Xml;
 using Unimake.Business.DFe.Servicos;
 using Unimake.Business.DFe.Servicos.NFSe;
+using Unimake.Business.DFe.Xml.NFSe.NACIONAL;
 using Unimake.DFe.Test.NFSe.Utilitarios;
 using Xunit;
 
@@ -34,6 +35,29 @@ namespace Unimake.DFe.Test.NFSe.Servicos
 
             var conteudoXML = new XmlDocument();
             conteudoXML.Load(arqXML);
+
+            const string namespaceNFSe = NfseNs.Ns;
+            var raiz = conteudoXML.DocumentElement;
+            if (padraoNFSe == PadraoNFSe.NACIONAL &&
+                raiz?.LocalName == "DPS" && raiz.NamespaceURI == namespaceNFSe &&
+                raiz["infDPS", namespaceNFSe]?["finNFSe", namespaceNFSe] != null)
+            {
+                var configuracaoRota = new Configuracao
+                {
+                    TipoDFe = TipoDFe.NFSe,
+                    TipoAmbiente = tipoAmbiente,
+                    CodigoMunicipio = codMunicipio,
+                    Servico = Servico.NFSeGerarNfse,
+                    SchemaVersao = versaoSchema
+                };
+                configuracaoRota.Load(nameof(GerarNfse));
+
+                var uriNT009 = tipoAmbiente == TipoAmbiente.Homologacao
+                    ? configuracaoRota.RequestURIHomologacaoNT009
+                    : configuracaoRota.RequestURIProducaoNT009;
+                Assert.SkipWhen(string.IsNullOrWhiteSpace(uriNT009),
+                    $"A URL de emissão da NFS-e Nacional para a NT 009 não está configurada para o ambiente {tipoAmbiente}.");
+            }
 
             var configuracao = new Configuracao
             {

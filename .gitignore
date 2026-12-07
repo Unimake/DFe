@@ -526,5 +526,11 @@ MigrationBackup/
 # Exemplos AACBS: compilacoes isoladas, testes simulados e verificacoes COM locais
 /.local/aacbs-exemplos*/
 
+# Exemplos CSharp de CIOT eFrete: credenciais locais e PDFs salvos nos testes
+/Exemplos/CSharp/.env
+/Exemplos/CSharp/.env.*
+!/Exemplos/CSharp/.env.example
+/Exemplos/CSharp/**/CIOT-*.pdf
+
 # DryRun oficial AACBS-005 após as correções: log final de empacotamento
 !/docsplan/aacbs/evidencias/AACBS-005/tentativa-0005/pacote-dryrun.log

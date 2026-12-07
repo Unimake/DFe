@@ -102,6 +102,49 @@ namespace Unimake.Business.DFe.Servicos.NFSe
             }
         }
 
+        /// <inheritdoc/>
+        protected override void XmlValidar()
+        {
+            if (Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL && Configuracoes.Servico == Servico.NFSeGerarNfse)
+            {
+                DefinirUriEmissaoNacional();
+            }
+
+            base.XmlValidar();
+        }
+
+        private void DefinirUriEmissaoNacional()
+        {
+            var raiz = ConteudoXML?.DocumentElement;
+            const string namespaceNFSe = Xml.NFSe.NACIONAL.NfseNs.Ns;
+            if (raiz?.LocalName != "DPS" || raiz.NamespaceURI != namespaceNFSe)
+            {
+                return;
+            }
+
+            var homologacao = Configuracoes.TipoAmbiente == TipoAmbiente.Homologacao;
+            if (raiz["infDPS", namespaceNFSe]?["finNFSe", namespaceNFSe] != null)
+            {
+                var uriNT009 = homologacao ? Configuracoes.RequestURIHomologacaoNT009 : Configuracoes.RequestURIProducaoNT009;
+                if (string.IsNullOrWhiteSpace(uriNT009))
+                {
+                    throw new System.InvalidOperationException(
+                        $"A URL de emissão da NFS-e Nacional para a NT 009 não está configurada para o ambiente {Configuracoes.TipoAmbiente}.");
+                }
+
+                Configuracoes.RequestURI = uriNT009;
+                return;
+            }
+
+            // Uma configuração já carregada pode ter sido usada para emitir outra DPS.
+            var uriAnterior = Configuracoes.RequestURI;
+            if (uriAnterior != null &&
+                (uriAnterior == Configuracoes.RequestURIProducaoNT009 || uriAnterior == Configuracoes.RequestURIHomologacaoNT009))
+            {
+                Configuracoes.RequestURI = homologacao ? Configuracoes.RequestURIHomologacao : Configuracoes.RequestURIProducao;
+            }
+        }
+
         /// <summary>
         /// Resultado quando GerarNfse foi bem-sucedido (apenas para padrão NACIONAL).
         /// Retorna null se houve erro (usar ResultErro).

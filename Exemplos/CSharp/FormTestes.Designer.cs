@@ -182,6 +182,17 @@ namespace TreinamentoDLL
             this.btnConsultarCIOTGerado = new System.Windows.Forms.Button();
             this.btnDeclaracaoOperacaoTransporte = new System.Windows.Forms.Button();
             this.btnGerarIdOperacaoTransporte = new System.Windows.Forms.Button();
+            this.groupCIOTEFrete = new System.Windows.Forms.GroupBox();
+            this.btnEFreteGravarProprietario = new System.Windows.Forms.Button();
+            this.btnEFreteGravarVeiculo = new System.Windows.Forms.Button();
+            this.btnEFreteGravarMotorista = new System.Windows.Forms.Button();
+            this.btnEFreteDeclararOperacao = new System.Windows.Forms.Button();
+            this.btnEFreteConsultarCIOT = new System.Windows.Forms.Button();
+            this.btnEFreteObterPdf = new System.Windows.Forms.Button();
+            this.btnEFreteConsultarSituacao = new System.Windows.Forms.Button();
+            this.btnEFreteConsultarFrota = new System.Windows.Forms.Button();
+            this.btnEFreteEncerrarOperacao = new System.Windows.Forms.Button();
+            this.btnEFreteCancelarOperacao = new System.Windows.Forms.Button();
             this.tabPageAACBS = new System.Windows.Forms.TabPage();
             this.lblAACBSAmbiente = new System.Windows.Forms.Label();
             this.groupAACBSAutenticacao = new System.Windows.Forms.GroupBox();
@@ -231,6 +242,7 @@ namespace TreinamentoDLL
             this.tabPage13.SuspendLayout();
             this.tabPage15.SuspendLayout();
             this.tabPage14.SuspendLayout();
+            this.groupCIOTEFrete.SuspendLayout();
             this.tabPageAACBS.SuspendLayout();
             this.groupAACBSAutenticacao.SuspendLayout();
             this.groupAACBSConsulta.SuspendLayout();
@@ -1999,6 +2011,8 @@ namespace TreinamentoDLL
             this.tabPage14.Controls.Add(this.btnConsultarCIOTGerado);
             this.tabPage14.Controls.Add(this.btnDeclaracaoOperacaoTransporte);
             this.tabPage14.Controls.Add(this.btnGerarIdOperacaoTransporte);
+            this.tabPage14.Controls.Add(this.groupCIOTEFrete);
+            this.tabPage14.AutoScroll = true;
             this.tabPage14.Location = new System.Drawing.Point(4, 29);
             this.tabPage14.Name = "tabPage14";
             this.tabPage14.Padding = new System.Windows.Forms.Padding(3);
@@ -2105,6 +2119,135 @@ namespace TreinamentoDLL
             this.btnGerarIdOperacaoTransporte.Text = "Gerar ID Operacao Transporte";
             this.btnGerarIdOperacaoTransporte.UseVisualStyleBackColor = true;
             this.btnGerarIdOperacaoTransporte.Click += new System.EventHandler(this.btnGerarIdOperacaoTransporte_Click);
+            //
+            // groupCIOTEFrete
+            //
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteGravarProprietario);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteGravarVeiculo);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteGravarMotorista);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteDeclararOperacao);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteConsultarCIOT);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteObterPdf);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteConsultarSituacao);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteConsultarFrota);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteEncerrarOperacao);
+            this.groupCIOTEFrete.Controls.Add(this.btnEFreteCancelarOperacao);
+            this.groupCIOTEFrete.Location = new System.Drawing.Point(320, 8);
+            this.groupCIOTEFrete.Name = "groupCIOTEFrete";
+            this.groupCIOTEFrete.Size = new System.Drawing.Size(333, 477);
+            this.groupCIOTEFrete.TabIndex = 10;
+            this.groupCIOTEFrete.TabStop = false;
+            this.groupCIOTEFrete.Text = "eFrete";
+            //
+            // btnEFreteGravarProprietario
+            //
+            this.btnEFreteGravarProprietario.Location = new System.Drawing.Point(12, 27);
+            this.btnEFreteGravarProprietario.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteGravarProprietario.Name = "btnEFreteGravarProprietario";
+            this.btnEFreteGravarProprietario.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteGravarProprietario.TabIndex = 0;
+            this.btnEFreteGravarProprietario.Text = "Gravar proprietário";
+            this.btnEFreteGravarProprietario.UseVisualStyleBackColor = true;
+            this.btnEFreteGravarProprietario.Click += new System.EventHandler(this.btnEFreteGravarProprietario_Click);
+            //
+            // btnEFreteGravarVeiculo
+            //
+            this.btnEFreteGravarVeiculo.Location = new System.Drawing.Point(12, 71);
+            this.btnEFreteGravarVeiculo.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteGravarVeiculo.Name = "btnEFreteGravarVeiculo";
+            this.btnEFreteGravarVeiculo.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteGravarVeiculo.TabIndex = 1;
+            this.btnEFreteGravarVeiculo.Text = "Gravar veículo";
+            this.btnEFreteGravarVeiculo.UseVisualStyleBackColor = true;
+            this.btnEFreteGravarVeiculo.Click += new System.EventHandler(this.btnEFreteGravarVeiculo_Click);
+            //
+            // btnEFreteGravarMotorista
+            //
+            this.btnEFreteGravarMotorista.Location = new System.Drawing.Point(12, 115);
+            this.btnEFreteGravarMotorista.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteGravarMotorista.Name = "btnEFreteGravarMotorista";
+            this.btnEFreteGravarMotorista.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteGravarMotorista.TabIndex = 2;
+            this.btnEFreteGravarMotorista.Text = "Gravar motorista";
+            this.btnEFreteGravarMotorista.UseVisualStyleBackColor = true;
+            this.btnEFreteGravarMotorista.Click += new System.EventHandler(this.btnEFreteGravarMotorista_Click);
+            //
+            // btnEFreteDeclararOperacao
+            //
+            this.btnEFreteDeclararOperacao.Location = new System.Drawing.Point(12, 159);
+            this.btnEFreteDeclararOperacao.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteDeclararOperacao.Name = "btnEFreteDeclararOperacao";
+            this.btnEFreteDeclararOperacao.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteDeclararOperacao.TabIndex = 3;
+            this.btnEFreteDeclararOperacao.Text = "Declarar operação de transporte";
+            this.btnEFreteDeclararOperacao.UseVisualStyleBackColor = true;
+            this.btnEFreteDeclararOperacao.Click += new System.EventHandler(this.btnEFreteDeclararOperacao_Click);
+            //
+            // btnEFreteConsultarCIOT
+            //
+            this.btnEFreteConsultarCIOT.Location = new System.Drawing.Point(12, 203);
+            this.btnEFreteConsultarCIOT.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteConsultarCIOT.Name = "btnEFreteConsultarCIOT";
+            this.btnEFreteConsultarCIOT.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteConsultarCIOT.TabIndex = 4;
+            this.btnEFreteConsultarCIOT.Text = "Consultar CIOT gerado";
+            this.btnEFreteConsultarCIOT.UseVisualStyleBackColor = true;
+            this.btnEFreteConsultarCIOT.Click += new System.EventHandler(this.btnEFreteConsultarCIOT_Click);
+            //
+            // btnEFreteObterPdf
+            //
+            this.btnEFreteObterPdf.Location = new System.Drawing.Point(12, 247);
+            this.btnEFreteObterPdf.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteObterPdf.Name = "btnEFreteObterPdf";
+            this.btnEFreteObterPdf.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteObterPdf.TabIndex = 5;
+            this.btnEFreteObterPdf.Text = "Salvar PDF da operação";
+            this.btnEFreteObterPdf.UseVisualStyleBackColor = true;
+            this.btnEFreteObterPdf.Click += new System.EventHandler(this.btnEFreteObterPdf_Click);
+            //
+            // btnEFreteConsultarSituacao
+            //
+            this.btnEFreteConsultarSituacao.Location = new System.Drawing.Point(12, 291);
+            this.btnEFreteConsultarSituacao.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteConsultarSituacao.Name = "btnEFreteConsultarSituacao";
+            this.btnEFreteConsultarSituacao.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteConsultarSituacao.TabIndex = 6;
+            this.btnEFreteConsultarSituacao.Text = "Consultar situação do transportador";
+            this.btnEFreteConsultarSituacao.UseVisualStyleBackColor = true;
+            this.btnEFreteConsultarSituacao.Click += new System.EventHandler(this.btnEFreteConsultarSituacao_Click);
+            //
+            // btnEFreteConsultarFrota
+            //
+            this.btnEFreteConsultarFrota.Location = new System.Drawing.Point(12, 335);
+            this.btnEFreteConsultarFrota.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteConsultarFrota.Name = "btnEFreteConsultarFrota";
+            this.btnEFreteConsultarFrota.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteConsultarFrota.TabIndex = 7;
+            this.btnEFreteConsultarFrota.Text = "Consultar frota do transportador";
+            this.btnEFreteConsultarFrota.UseVisualStyleBackColor = true;
+            this.btnEFreteConsultarFrota.Click += new System.EventHandler(this.btnEFreteConsultarFrota_Click);
+            //
+            // btnEFreteEncerrarOperacao
+            //
+            this.btnEFreteEncerrarOperacao.Location = new System.Drawing.Point(12, 379);
+            this.btnEFreteEncerrarOperacao.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteEncerrarOperacao.Name = "btnEFreteEncerrarOperacao";
+            this.btnEFreteEncerrarOperacao.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteEncerrarOperacao.TabIndex = 8;
+            this.btnEFreteEncerrarOperacao.Text = "Encerrar operação de transporte";
+            this.btnEFreteEncerrarOperacao.UseVisualStyleBackColor = true;
+            this.btnEFreteEncerrarOperacao.Click += new System.EventHandler(this.btnEFreteEncerrarOperacao_Click);
+            //
+            // btnEFreteCancelarOperacao
+            //
+            this.btnEFreteCancelarOperacao.Location = new System.Drawing.Point(12, 423);
+            this.btnEFreteCancelarOperacao.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.btnEFreteCancelarOperacao.Name = "btnEFreteCancelarOperacao";
+            this.btnEFreteCancelarOperacao.Size = new System.Drawing.Size(309, 35);
+            this.btnEFreteCancelarOperacao.TabIndex = 9;
+            this.btnEFreteCancelarOperacao.Text = "Cancelar operação de transporte";
+            this.btnEFreteCancelarOperacao.UseVisualStyleBackColor = true;
+            this.btnEFreteCancelarOperacao.Click += new System.EventHandler(this.btnEFreteCancelarOperacao_Click);
             //
             //
             // tabPageAACBS
@@ -2437,6 +2580,7 @@ namespace TreinamentoDLL
             this.tabPage13.ResumeLayout(false);
             this.tabPage15.ResumeLayout(false);
             this.tabPage14.ResumeLayout(false);
+            this.groupCIOTEFrete.ResumeLayout(false);
             this.tabPageAACBS.ResumeLayout(false);
             this.tabPageAACBS.PerformLayout();
             this.groupAACBSAutenticacao.ResumeLayout(false);
@@ -2597,6 +2741,17 @@ namespace TreinamentoDLL
         private System.Windows.Forms.Button btnConsultarFrotaTransportador;
         private System.Windows.Forms.Button btnConsultarExcecao;
         private System.Windows.Forms.Button btnConsultarCIOTGerado;
+        private System.Windows.Forms.GroupBox groupCIOTEFrete;
+        private System.Windows.Forms.Button btnEFreteGravarProprietario;
+        private System.Windows.Forms.Button btnEFreteGravarVeiculo;
+        private System.Windows.Forms.Button btnEFreteGravarMotorista;
+        private System.Windows.Forms.Button btnEFreteDeclararOperacao;
+        private System.Windows.Forms.Button btnEFreteConsultarCIOT;
+        private System.Windows.Forms.Button btnEFreteObterPdf;
+        private System.Windows.Forms.Button btnEFreteConsultarSituacao;
+        private System.Windows.Forms.Button btnEFreteConsultarFrota;
+        private System.Windows.Forms.Button btnEFreteEncerrarOperacao;
+        private System.Windows.Forms.Button btnEFreteCancelarOperacao;
         private System.Windows.Forms.Button btnDistribuicaoNFSe;
         private System.Windows.Forms.GroupBox groupBoxDisponibilidadeNFe;
         private System.Windows.Forms.Label IndicadorNFe;

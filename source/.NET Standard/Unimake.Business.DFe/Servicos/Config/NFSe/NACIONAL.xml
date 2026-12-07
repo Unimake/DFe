@@ -5,6 +5,9 @@
 			<Descricao>Envio do DPS - Síncrono</Descricao>
 			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse</RequestURIHomologacao>
+			<!-- Preencher por ambiente após a confirmação das URLs oficiais. -->
+			<RequestURIProducaoNT009 />
+			<RequestURIHomologacaoNT009 />
 			<MetodoAPI>post</MetodoAPI>
 			<WebActionProducao>dpsXmlGZipB64</WebActionProducao>
 			<WebSoapString></WebSoapString>
