@@ -182,6 +182,26 @@
 					<SchemaArquivoEspecifico>e412140_v1.00.xsd</SchemaArquivoEspecifico>
 				</Tipo>
 				<Tipo>
+					<ID>211122</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e211122_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>211134</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e211134_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>412150</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e412150_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>412154</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e412154_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
 					<ID>412130</ID>
 					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
 					<SchemaArquivoEspecifico>e412130_v1.00.xsd</SchemaArquivoEspecifico>
@@ -496,6 +516,26 @@
 					<ID>412140</ID>
 					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
 					<SchemaArquivoEspecifico>e412140_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>211122</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e211122_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>211134</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e211134_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>412150</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e412150_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>412154</ID>
+					<SchemaArquivo>envEvento_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>e412154_v1.00.xsd</SchemaArquivoEspecifico>
 				</Tipo>
 				<Tipo>
 					<ID>412130</ID>

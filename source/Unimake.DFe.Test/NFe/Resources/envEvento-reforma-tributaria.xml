@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<envEvento xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.00">
+  <idLote>1</idLote>
+  <evento versao="1.00">
+    <infEvento Id="ID2111224126110000000000019155001000000001100000001001">
+      <cOrgao>41</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>00000000000191</CNPJ>
+      <chNFe>41261100000000000191550010000000011000000010</chNFe>
+      <dhEvento>2026-11-13T10:00:00-03:00</dhEvento>
+      <tpEvento>211122</tpEvento>
+      <nSeqEvento>1</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027</descEvento>
+        <cOrgaoAutor>41</cOrgaoAutor>
+        <tpAutor>1</tpAutor>
+        <verAplic>TESTE</verAplic>
+        <gCreditoCBS nItem="1">
+          <vCredCBS>3.25</vCredCBS>
+        </gCreditoCBS>
+        <gCreditoCBS nItem="2">
+          <vCredCBS>0.00</vCredCBS>
+        </gCreditoCBS>
+      </detEvento>
+    </infEvento>
+  </evento>
+  <evento versao="1.00">
+    <infEvento Id="ID4121504126110000000000019155001000000001100000001002">
+      <cOrgao>41</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>00000000000191</CNPJ>
+      <chNFe>41261100000000000191550010000000011000000010</chNFe>
+      <dhEvento>2026-11-13T10:00:00-03:00</dhEvento>
+      <tpEvento>412150</tpEvento>
+      <nSeqEvento>2</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Apresentação para Desembaraço Fiscal em área incentivada</descEvento>
+        <cOrgaoAutor>41</cOrgaoAutor>
+        <tpAutor>5</tpAutor>
+        <verAplic>TESTE</verAplic>
+        <xObs>Conferência A &amp; B &lt; 3</xObs>
+      </detEvento>
+    </infEvento>
+  </evento>
+  <evento versao="1.00">
+    <infEvento Id="ID2111224126110000000000019155001000000001100000001003">
+      <cOrgao>41</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>00000000000191</CNPJ>
+      <chNFe>41261100000000000191550010000000011000000010</chNFe>
+      <dhEvento>2026-11-13T10:00:00-03:00</dhEvento>
+      <tpEvento>211122</tpEvento>
+      <nSeqEvento>3</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027</descEvento>
+        <cOrgaoAutor>41</cOrgaoAutor>
+        <tpAutor>2</tpAutor>
+        <verAplic>TESTE</verAplic>
+        <gCreditoCBS nItem="3">
+          <vCredCBS>50.00</vCredCBS>
+        </gCreditoCBS>
+      </detEvento>
+    </infEvento>
+  </evento>
+  <evento versao="1.00">
+    <infEvento Id="ID2111344126110000000000019155001000000001100000001004">
+      <cOrgao>41</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>00000000000191</CNPJ>
+      <chNFe>41261100000000000191550010000000011000000010</chNFe>
+      <dhEvento>2026-11-13T10:00:00-03:00</dhEvento>
+      <tpEvento>211134</tpEvento>
+      <nSeqEvento>4</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Aceite de crédito na apuração por emissão de nota de débito</descEvento>
+        <cOrgaoAutor>41</cOrgaoAutor>
+        <tpAutor>2</tpAutor>
+        <verAplic>TESTE</verAplic>
+        <indAceitacao>1</indAceitacao>
+      </detEvento>
+    </infEvento>
+  </evento>
+  <evento versao="1.00">
+    <infEvento Id="ID4121544126110000000000019155001000000001100000001005">
+      <cOrgao>41</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>00000000000191</CNPJ>
+      <chNFe>41261100000000000191550010000000011000000010</chNFe>
+      <dhEvento>2026-11-13T10:00:00-03:00</dhEvento>
+      <tpEvento>412154</tpEvento>
+      <nSeqEvento>5</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Conclusão do Desembaraço Fiscal em área incentivada</descEvento>
+        <cOrgaoAutor>41</cOrgaoAutor>
+        <tpAutor>5</tpAutor>
+        <verAplic>TESTE</verAplic>
+      </detEvento>
+    </infEvento>
+  </evento>
+</envEvento>

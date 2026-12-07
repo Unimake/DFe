@@ -162,18 +162,31 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         }
 
         [Theory]
-        [InlineData(110300)]
-        [InlineData(211120)]
-        [InlineData(412140)]
-        [InlineData(420110)]
-        [InlineData(420120)]
-        [InlineData(420130)]
-        [InlineData(420140)]
-        [InlineData(420150)]
-        [InlineData(420160)]
-        [InlineData(420170)]
-        [InlineData(112110)]
-        public void CancelamentoAceitaNovosCodigosEPreservaLegado(int codigo)
+        [InlineData(112120, true)]
+        [InlineData(112124, true)]
+        [InlineData(112130, true)]
+        [InlineData(112140, true)]
+        [InlineData(112160, true)]
+        [InlineData(211122, true)]
+        [InlineData(211124, true)]
+        [InlineData(211130, true)]
+        [InlineData(211158, true)]
+        [InlineData(211170, true)]
+        [InlineData(211190, true)]
+        [InlineData(412150, true)]
+        [InlineData(412154, true)]
+        [InlineData(110300, false)]
+        [InlineData(211120, false)]
+        [InlineData(412140, false)]
+        [InlineData(420110, false)]
+        [InlineData(420120, false)]
+        [InlineData(420130, false)]
+        [InlineData(420140, false)]
+        [InlineData(420150, false)]
+        [InlineData(420160, false)]
+        [InlineData(420170, false)]
+        [InlineData(112110, false)]
+        public void CancelamentoAplicaDominioAtualEPreservaLeituraLegada(int codigo, bool aceito)
         {
             var original = XMLUtility.Deserializar<EnvEvento>(File.ReadAllText(EventoRecurso));
             original.Evento[0].InfEvento.TpEvento = TipoEventoNFe.Desconhecido;
@@ -185,11 +198,12 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             original.Evento[0].InfEvento.TpEvento = TipoEventoNFe.CancelamentoDeEvento;
             var xml = original.GerarXML();
             var det = Documento(xml.GetElementsByTagName("detEvento")[0]);
-            Validar(det, "e110001_v1.00.xsd");
+            var validar = new ValidarSchema();
+            validar.Validar(det, "NFe.e110001_v1.00.xsd", Ns);
+            Assert.Equal(aceito, validar.Success);
             var roundTrip = XMLUtility.Deserializar<EnvEvento>(xml);
             Assert.Equal(codigo, (int)Assert.IsType<DetEventoCancelamentoDeEvento>(roundTrip.Evento[0].InfEvento.DetEvento).TpEventoAut);
             det.DocumentElement.RemoveAttribute("versao");
-            var validar = new ValidarSchema();
             validar.Validar(det, "NFe.e110001_v1.00.xsd", Ns);
             Assert.False(validar.Success);
             Assert.Contains("versao", validar.ErrorMessage);
@@ -230,6 +244,154 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             validar.Validar(det, "NFe.e110300_v1.00.xsd", Ns);
             Assert.False(validar.Success);
             Assert.Contains("tpAutor", validar.ErrorMessage);
+        }
+
+        [Fact]
+        public void LeiauteAtualPreservaIdentificacoesReferenciasEAntecipacoesPorItem()
+        {
+            const string chave1 = "41261100000000000191550010000000011000000010";
+            const string chave2 = "41261100000000000191550010000000021000000020";
+            var nfe = CriarNFe();
+            var inf = nfe.InfNFeField;
+            inf.Ide.TpNFDebito = TipoNFDebito.RetornoRecusaParcialEntrega;
+            inf.Emit.GIdentificacaoAdicional = new GIdentificacaoAdicional { CPFAdicional = "00000000191" };
+            inf.Emit.GContranotaPR = new GContranotaPR { CIndOpCN = TipoOperacaoContranotaPR.Fixacao };
+            inf.Dest = new Dest
+            {
+                CPF = "00000000191",
+                IndIEDest = IndicadorIEDestinatario.NaoContribuinte,
+                CCIBObra = "123456789012",
+                GIdentificacaoAdicional = new GIdentificacaoAdicional { CNPJAdicional = "00000000000191" }
+            };
+            var item = inf.Det[0];
+            item.Prod.NDPI = "202600000000001";
+            item.Prod.TipoBemMovelUsado = IndicadorBemMovelUsado.RevendaBensCapital;
+            item.Prod.IdentProd = new IdentProd
+            {
+                TpIdentProd = TipoIdentificacaoProduto.RENAVAM, CIdentProd = "00123456789", IndAutomotor = SimNao.Nao
+            };
+            item.DFeReferenciado = new DFeReferenciado { ChaveAcesso = chave1, NItem = "1" };
+            var segundaRef = new DFeReferenciado { ChaveAcesso = chave2, NItem = "2", IndRefPerda = IndicadorReferenciaPerda.ICMS };
+#if INTEROP
+            item.AddDFeReferenciado(segundaRef);
+            Assert.Equal(2, item.GetDFeReferenciadoCount);
+            Assert.Same(segundaRef, item.GetDFeReferenciado(1));
+#else
+            item.DFeReferenciados.Add(segundaRef);
+#endif
+            item.GPagAntecipado = new GPagAntecipadoItem
+            {
+                GRefNFe = new List<GRefNFe> { new GRefNFe { RefNFe = chave1 }, new GRefNFe { RefNFe = chave2 } }
+            };
+
+            var xml = XMLUtility.Serializar(nfe);
+            Validar(xml, "nfe_v4.00.xsd");
+            Validar(GerarDocumentoPagamentos(nfe, true), "enviNFe_v4.00.xsd");
+            Assert.Equal("09", xml.GetElementsByTagName("tpNFDebito", Ns)[0].InnerText);
+            Assert.Equal("01", xml.GetElementsByTagName("tpIdentProd", Ns)[0].InnerText);
+            Assert.Equal("0", xml.GetElementsByTagName("indAutomotor", Ns)[0].InnerText);
+            Assert.Equal("3", xml.GetElementsByTagName("indBemMovelUsado", Ns)[0].InnerText);
+            Assert.Single(xml.GetElementsByTagName("indRefPerda", Ns).Cast<XmlElement>());
+            Assert.Equal(2, xml.GetElementsByTagName("gRefNFe", Ns).Count);
+
+            var lido = XMLUtility.Deserializar<Business.DFe.Xml.NFe.NFe>(xml).InfNFeField;
+            Assert.Equal("123456789012", lido.Dest.CCIBObra);
+            Assert.Equal("00000000000191", lido.Dest.GIdentificacaoAdicional.CNPJAdicional);
+            Assert.Equal("00000000191", lido.Emit.GIdentificacaoAdicional.CPFAdicional);
+            Assert.Equal(TipoOperacaoContranotaPR.Fixacao, lido.Emit.GContranotaPR.CIndOpCN);
+            var itemLido = lido.Det[0];
+            Assert.Equal("202600000000001", itemLido.Prod.NDPI);
+            Assert.Equal(TipoIdentificacaoProduto.RENAVAM, itemLido.Prod.IdentProd.TpIdentProd);
+            Assert.Equal(SimNao.Nao, itemLido.Prod.IdentProd.IndAutomotor);
+            Assert.Equal(chave1, itemLido.DFeReferenciado.ChaveAcesso);
+            Assert.Equal(IndicadorReferenciaPerda.ICMS, itemLido.DFeReferenciados[1].IndRefPerda);
+            Assert.Equal(chave2, itemLido.GPagAntecipado.GRefNFe[1].RefNFe);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void LeiauteAtualDistingueReducaoDaBaseDadosDoEstornoEDecPag(bool informarOpcionais)
+        {
+            var nfe = CriarNFe();
+            var inf = nfe.InfNFeField;
+            var estorno = new GEstornoCredNFe { VIBSEstCred = 1.23, VCBSEstCred = 4.56 };
+            var grupo = new GIBSCBS
+            {
+                VBC = 100, GIBSUF = new GIBSUF(), GIBSMun = new GIBSMun(), GCBS = new GCBS(),
+                GRedBC = new GRedBC { VRedBCIBS = 0 }
+            };
+            var credito = new GCredPresOper { VBCCredPres = 10, CCredPres = "04" };
+            if (informarOpcionais)
+            {
+#if INTEROP
+                estorno.DPerda = new DateTime(2026, 12, 1, 15, 30, 0);
+#else
+                estorno.DPerda = new DateTimeOffset(2026, 12, 1, 15, 30, 0, TimeSpan.FromHours(-3));
+#endif
+                grupo.GRedBC.VRedBCCBS = 1.25;
+                grupo.GCBS.IndTransicao408 = IndicadorTransicao408.FornecimentoTributadoPISCofins;
+                credito.XDecPag = DeclaracaoPagamentoCreditoPresumido.ComAcentuacao;
+            }
+            inf.Det[0].Imposto.IBSCBS = new IBSCBS { CST = "000", CClassTrib = "000001", GIBSCBS = grupo, GEstornoCred = estorno, GCredPresOper = credito };
+
+            var xml = XMLUtility.Serializar(nfe);
+            Validar(xml, "nfe_v4.00.xsd");
+            Assert.Equal("0.00", xml.GetElementsByTagName("vRedBCIBS", Ns)[0].InnerText);
+            foreach (var tag in new[] { "dPerda", "vRedBCCBS", "indTransicao408", "xDecPag" })
+            {
+                Assert.Equal(informarOpcionais ? 1 : 0, xml.GetElementsByTagName(tag, Ns).Count);
+            }
+            if (informarOpcionais)
+            {
+                Assert.Equal("2026-12-01", xml.GetElementsByTagName("dPerda", Ns)[0].InnerText);
+                Assert.Equal("1", xml.GetElementsByTagName("indTransicao408", Ns)[0].InnerText);
+                Assert.Contains("apropriação", xml.GetElementsByTagName("xDecPag", Ns)[0].InnerText);
+            }
+            var nfeLida = XMLUtility.Deserializar<Business.DFe.Xml.NFe.NFe>(xml);
+            var lido = nfeLida.InfNFeField.Det[0].Imposto.IBSCBS;
+            Assert.Equal(0d, lido.GIBSCBS.GRedBC.VRedBCIBS);
+            Assert.Equal(1.23, lido.GEstornoCred.VIBSEstCred);
+            if (informarOpcionais)
+            {
+                Assert.Equal(new DateTime(2026, 12, 1), lido.GEstornoCredField.DPerda.Date);
+                Assert.Equal(1.25, lido.GIBSCBS.GRedBC.VRedBCCBS);
+                Assert.Equal(DeclaracaoPagamentoCreditoPresumido.ComAcentuacao, lido.GCredPresOper.XDecPag);
+            }
+
+            var totais = new IBSCBSTot { VBCIBSCBS = 100, GEstornoCred = lido.GEstornoCred };
+            nfeLida.InfNFeField.Total.IBSCBSTot = totais;
+            var xmlComTotais = XMLUtility.Serializar(nfeLida);
+            Validar(xmlComTotais, "nfe_v4.00.xsd");
+            Assert.Same(lido.GEstornoCred, totais.GEstornoCred);
+            Assert.Equal(informarOpcionais ? 1 : 0, xmlComTotais.GetElementsByTagName("dPerda", Ns).Count);
+
+            var totalXml = (XmlElement)xmlComTotais.GetElementsByTagName("IBSCBSTot", Ns)[0];
+            var estornoTotal = totalXml["gEstornoCred", Ns];
+            Assert.Equal(new[] { "vIBSEstCred", "vCBSEstCred" }, estornoTotal.ChildNodes.Cast<XmlElement>().Select(e => e.LocalName));
+            Assert.Equal("1.23", estornoTotal["vIBSEstCred", Ns].InnerText);
+            Assert.Equal("4.56", estornoTotal["vCBSEstCred", Ns].InnerText);
+
+            var totalLido = XMLUtility.Deserializar<Business.DFe.Xml.NFe.NFe>(xmlComTotais).InfNFeField.Total.IBSCBSTot.GEstornoCred;
+            Assert.IsType<GEstornoCred>(totalLido);
+            Assert.Equal(1.23, totalLido.VIBSEstCred);
+            Assert.Equal(4.56, totalLido.VCBSEstCred);
+        }
+
+        [Fact]
+        public void LeiauteAtualSerializaCompetenciaDaTransferenciaAntesDosValores()
+        {
+            var nfe = CriarNFe();
+            nfe.InfNFeField.Det[0].Imposto.IBSCBS = new IBSCBS
+            {
+                CST = "800", CClassTrib = "800001",
+                GTransfCred = new GTransfCred { CompetApur = "2026-12", VIBS = 10, VCBS = 5 }
+            };
+            var xml = XMLUtility.Serializar(nfe);
+            Validar(xml, "nfe_v4.00.xsd");
+            var transferencia = xml.GetElementsByTagName("gTransfCred", Ns)[0];
+            Assert.Equal(new[] { "competApur", "vIBS", "vCBS" }, transferencia.ChildNodes.Cast<XmlElement>().Select(e => e.LocalName));
+            Assert.Equal("2026-12", XMLUtility.Deserializar<Business.DFe.Xml.NFe.NFe>(xml).InfNFeField.Det[0].Imposto.IBSCBS.GTransfCred.CompetApur);
         }
 
         [Fact]

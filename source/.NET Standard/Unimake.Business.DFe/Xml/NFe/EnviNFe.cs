@@ -1436,6 +1436,14 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("ISUFEmit", Order = 11)]
         public string ISUFEmit { get; set; }
 
+        /// <summary>Identificação adicional do emitente.</summary>
+        [XmlElement("gIdentificacaoAdicional", Order = 12)]
+        public GIdentificacaoAdicional GIdentificacaoAdicional { get; set; }
+
+        /// <summary>Dados da contranota de produtor rural.</summary>
+        [XmlElement("gContranotaPR", Order = 13)]
+        public GContranotaPR GContranotaPR { get; set; }
+
         #region ShouldSerialize
 
         public bool ShouldSerializeCNPJ() => !string.IsNullOrWhiteSpace(CNPJ);
@@ -1784,6 +1792,14 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("email", Order = 9)]
         public string Email { get; set; }
 
+        /// <summary>Código do Cadastro Imobiliário Brasileiro da obra.</summary>
+        [XmlElement("cCIBObra", Order = 10)]
+        public string CCIBObra { get; set; }
+
+        /// <summary>Identificação adicional do destinatário.</summary>
+        [XmlElement("gIdentificacaoAdicional", Order = 11)]
+        public GIdentificacaoAdicional GIdentificacaoAdicional { get; set; }
+
         #region ShouldSerialize
 
         public bool ShouldSerializeCNPJ() => !string.IsNullOrWhiteSpace(CNPJ);
@@ -1801,6 +1817,9 @@ namespace Unimake.Business.DFe.Xml.NFe
         public bool ShouldSerializeIM() => !string.IsNullOrWhiteSpace(IM);
 
         public bool ShouldSerializeEmail() => !string.IsNullOrWhiteSpace(Email);
+
+        /// <summary>Indica se o código do cadastro da obra foi informado.</summary>
+        public bool ShouldSerializeCCIBObra() => !string.IsNullOrWhiteSpace(CCIBObra);
 
         #endregion
     }
@@ -2277,8 +2296,56 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Documento Fiscal Eletrônico Referenciado 
         /// </summary>
+        [XmlIgnore]
+        public DFeReferenciado DFeReferenciado
+        {
+            get => DFeReferenciados?.Count > 0 ? DFeReferenciados[0] : null;
+            set
+            {
+                if (DFeReferenciados?.Count > 0)
+                {
+                    if (value == null)
+                    {
+                        DFeReferenciados.RemoveAt(0);
+                    }
+                    else
+                    {
+                        DFeReferenciados[0] = value;
+                    }
+                }
+                else if (value != null)
+                {
+                    DFeReferenciados = new List<DFeReferenciado> { value };
+                }
+            }
+        }
+
+        /// <summary>Documentos fiscais referenciados pelo item.</summary>
         [XmlElement("DFeReferenciado", Order = 6)]
-        public DFeReferenciado DFeReferenciado { get; set; }
+        public List<DFeReferenciado> DFeReferenciados { get; set; }
+
+        /// <summary>Notas de antecipação de pagamento referenciadas pelo item.</summary>
+        [XmlElement("gPagAntecipado", Order = 7)]
+        public GPagAntecipadoItem GPagAntecipado { get; set; }
+
+#if INTEROP
+        /// <summary>Adiciona um elemento à lista.</summary>
+        public void AddDFeReferenciado(DFeReferenciado item)
+        {
+            if (DFeReferenciados == null)
+            {
+                DFeReferenciados = new List<DFeReferenciado>();
+            }
+
+            DFeReferenciados.Add(item);
+        }
+
+        /// <summary>Retorna o elemento pelo índice, começando em zero.</summary>
+        public DFeReferenciado GetDFeReferenciado(int index) => DFeReferenciados?.Count > 0 ? DFeReferenciados[index] : null;
+
+        /// <summary>Quantidade de elementos da lista.</summary>
+        public int GetDFeReferenciadoCount => DFeReferenciados?.Count ?? 0;
+#endif
 
         #region ShouldSerialize
 
@@ -2397,28 +2464,32 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("EXTIPI", Order = 12)]
         public string EXTIPI { get; set; }
 
+        /// <summary>Número do Demonstrativo de Produto Internado.</summary>
+        [XmlElement("nDPI", Order = 13)]
+        public string NDPI { get; set; }
+
         /// <summary>
         /// CFOP
         /// </summary>
-        [XmlElement("CFOP", Order = 13)]
+        [XmlElement("CFOP", Order = 14)]
         public string CFOP { get; set; }
 
         /// <summary>
         /// Unidade comercial
         /// </summary>
-        [XmlElement("uCom", Order = 14)]
+        [XmlElement("uCom", Order = 15)]
         public string UCom { get; set; }
 
         /// <summary>
         /// Quantidade Comercial  do produto, alterado para aceitar de 0 a 4 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("qCom", Order = 15)]
+        [XmlElement("qCom", Order = 16)]
         public decimal QCom { get; set; }
 
         /// <summary>
         /// Valor unitário de comercialização  - alterado para aceitar 0 a 10 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("vUnCom", Order = 16)]
+        [XmlElement("vUnCom", Order = 17)]
         public decimal VUnCom { get; set; }
 
         /// <summary>
@@ -2430,7 +2501,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VProd para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vProd", Order = 17)]
+        [XmlElement("vProd", Order = 18)]
         public string VProdField
         {
             get => VProd.ToString("F2", CultureInfo.InvariantCulture);
@@ -2458,7 +2529,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Representação XML do valor líquido unitário, com até dez casas decimais.
         /// </summary>
-        [XmlElement("vUnComLiq", Order = 18)]
+        [XmlElement("vUnComLiq", Order = 19)]
         public string VUnComLiqField
         {
             get => VUnComLiq.ToString("0.##########", CultureInfo.InvariantCulture);
@@ -2490,7 +2561,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Representação XML do valor líquido do produto ou serviço.
         /// </summary>
-        [XmlElement("vProdLiq", Order = 19)]
+        [XmlElement("vProdLiq", Order = 20)]
         public string VProdLiqField
         {
             get => VProdLiq.ToString("F2", CultureInfo.InvariantCulture);
@@ -2507,7 +2578,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// GTIN (Global Trade Item Number) da unidade tributável, antigo código EAN ou código de barras
         /// </summary>
-        [XmlElement("cEANTrib", Order = 20)]
+        [XmlElement("cEANTrib", Order = 21)]
         public string CEANTrib
         {
             get => CEANTribField;
@@ -2517,25 +2588,25 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Código de barras da unidade tributável diferente do padrão GTIN
         /// </summary>
-        [XmlElement("cBarraTrib", Order = 21)]
+        [XmlElement("cBarraTrib", Order = 22)]
         public string CBarraTrib { get; set; } = "";
 
         /// <summary>
         /// Unidade Tributável
         /// </summary>
-        [XmlElement("uTrib", Order = 22)]
+        [XmlElement("uTrib", Order = 23)]
         public string UTrib { get; set; }
 
         /// <summary>
         /// Quantidade Tributável - alterado para aceitar de 0 a 4 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("qTrib", Order = 23)]
+        [XmlElement("qTrib", Order = 24)]
         public decimal QTrib { get; set; }
 
         /// <summary>
         /// Valor unitário de tributação - - alterado para aceitar 0 a 10 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("vUnTrib", Order = 24)]
+        [XmlElement("vUnTrib", Order = 25)]
         public decimal VUnTrib { get; set; }
 
         /// <summary>
@@ -2547,7 +2618,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VFrete para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vFrete", Order = 25)]
+        [XmlElement("vFrete", Order = 26)]
         public string VFreteField
         {
             get => VFrete.ToString("F2", CultureInfo.InvariantCulture);
@@ -2563,7 +2634,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VSeg para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vSeg", Order = 26)]
+        [XmlElement("vSeg", Order = 27)]
         public string VSegField
         {
             get => VSeg.ToString("F2", CultureInfo.InvariantCulture);
@@ -2579,7 +2650,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VDesc para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vDesc", Order = 27)]
+        [XmlElement("vDesc", Order = 28)]
         public string VDescField
         {
             get => VDesc.ToString("F2", CultureInfo.InvariantCulture);
@@ -2595,7 +2666,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VOutro para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vOutro", Order = 28)]
+        [XmlElement("vOutro", Order = 29)]
         public string VOutroField
         {
             get => VOutro.ToString("F2", CultureInfo.InvariantCulture);
@@ -2607,17 +2678,25 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// 0 – o valor do item (vProd) não compõe o valor total da NF-e (vProd);
         /// 1 – o valor do item(vProd) compõe o valor total da NF-e(vProd)
         /// </summary>
-        [XmlElement("indTot", Order = 29)]
+        [XmlElement("indTot", Order = 30)]
         public SimNao IndTot { get; set; }
 
         /// <summary>
         /// 1 - Bem Móvel Usado
         /// </summary>
-        [XmlElement("indBemMovelUsado", Order = 30)]
+        [XmlElement("indBemMovelUsado", Order = 31)]
         public int IndBemMovelUsado { get; set; }
 
+        /// <summary>Indicador de fornecimento de bem móvel usado com os códigos do leiaute NF-e.</summary>
+        [XmlIgnore]
+        public IndicadorBemMovelUsado TipoBemMovelUsado
+        {
+            get => (IndicadorBemMovelUsado)IndBemMovelUsado;
+            set => IndBemMovelUsado = (int)value;
+        }
+
         /// <summary>Código de atividade do Simples Nacional.</summary>
-        [XmlElement("cAtivSN", Order = 31)]
+        [XmlElement("cAtivSN", Order = 32)]
 #if INTEROP
         public CodigoAtividadeSimplesNacional CAtivSN { get; set; } = (CodigoAtividadeSimplesNacional)(-1);
 #else
@@ -2627,80 +2706,84 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Declaração de Importação
         /// </summary>
-        [XmlElement("DI", Order = 32)]
+        [XmlElement("DI", Order = 33)]
         public List<DI> DI { get; set; }
 
         /// <summary>
         /// Detalhe da exportação
         /// </summary>
-        [XmlElement("detExport", Order = 33)]
+        [XmlElement("detExport", Order = 34)]
         public List<DetExport> DetExport { get; set; }
 
         /// <summary>
         /// Pedido de compra - Informação de interesse do emissor para controle do B2B
         /// </summary>
-        [XmlElement("xPed", Order = 34)]
+        [XmlElement("xPed", Order = 35)]
         public string XPed { get; set; }
 
         /// <summary>
         /// Número do Item do Pedido de Compra - Identificação do número do item do pedido de Compra
         /// </summary>
-        [XmlElement("nItemPed", Order = 35)]
+        [XmlElement("nItemPed", Order = 36)]
         public string NItemPed { get; set; }
 
         /// <summary>
         /// Número de controle da FCI - Ficha de Conteúdo de Importação
         /// </summary>
-        [XmlElement("nFCI", Order = 36)]
+        [XmlElement("nFCI", Order = 37)]
         public string NFCI { get; set; }
 
         /// <summary>
         /// Grupo de informações de rastreabilidade
         /// </summary>
-        [XmlElement("rastro", Order = 37)]
+        [XmlElement("rastro", Order = 38)]
         public List<Rastro> Rastro { get; set; }
 
         /// <summary>
         /// Informações mais detalhadas do produto
         /// </summary>
-        [XmlElement("infProdNFF", Order = 38)]
+        [XmlElement("infProdNFF", Order = 39)]
         public InfProdNFF InfProdNFF { get; set; }
 
         /// <summary>
         /// Informações mais detalhadas do produto
         /// </summary>
-        [XmlElement("infProdEmb", Order = 39)]
+        [XmlElement("infProdEmb", Order = 40)]
         public InfProdEmb InfProdEmb { get; set; }
 
         /// <summary>
         /// Veículos novos
         /// </summary>
-        [XmlElement("veicProd", Order = 40)]
+        [XmlElement("veicProd", Order = 41)]
         public VeicProd VeicProd { get; set; }
 
         /// <summary>
         /// Grupo do detalhamento de Medicamentos e de matérias-primas farmacêuticas
         /// </summary>
-        [XmlElement("med", Order = 41)]
+        [XmlElement("med", Order = 42)]
         public Med Med { get; set; }
 
         /// <summary>
         /// Armamentos
         /// </summary>
-        [XmlElement("arma", Order = 42)]
+        [XmlElement("arma", Order = 43)]
         public List<Arma> Arma { get; set; }
 
         /// <summary>
         /// Informar apenas para operações com combustíveis líquidos
         /// </summary>
-        [XmlElement("comb", Order = 43)]
+        [XmlElement("comb", Order = 44)]
         public List<Comb> Comb { get; set; }
 
         /// <summary>
         /// Número do RECOPI
         /// </summary>
-        [XmlElement("nRECOPI", Order = 44)]
+        [XmlElement("nRECOPI", Order = 45)]
         public string NRECOPI { get; set; }
+
+        /// <summary>Identificação do produto.</summary>
+        [XmlElement("identProd", Order = 46)]
+        public IdentProd IdentProd { get; set; }
 
         #region ShouldSerialize
 
@@ -2713,6 +2796,9 @@ namespace Unimake.Business.DFe.Xml.NFe
         public bool ShouldSerializeCBenef() => !string.IsNullOrWhiteSpace(CBenef);
 
         public bool ShouldSerializeEXTIPI() => !string.IsNullOrWhiteSpace(EXTIPI);
+
+        /// <summary>Indica se o número do DPI foi informado.</summary>
+        public bool ShouldSerializeNDPI() => !string.IsNullOrWhiteSpace(NDPI);
 
         public bool ShouldSerializeVFreteField() => VFrete > 0;
 
@@ -2736,7 +2822,8 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         public bool ShouldSerializeCBarraTrib() => !string.IsNullOrWhiteSpace(CBarraTrib);
 
-        public bool ShouldSerializeIndBemMovelUsado() => IndBemMovelUsado == 1;
+        public bool ShouldSerializeIndBemMovelUsado() => IndBemMovelUsado >= (int)IndicadorBemMovelUsado.AquisicaoOuRevenda &&
+            IndBemMovelUsado <= (int)IndicadorBemMovelUsado.RevendaBensCapital;
 
 #if INTEROP
         public bool ShouldSerializeCAtivSN() => CAtivSN != (CodigoAtividadeSimplesNacional)(-1);
@@ -13717,8 +13804,28 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Estorno de Crédito
         /// </summary>
-        [XmlElement("gEstornoCred", Order = 8)]
+        [XmlIgnore]
         public GEstornoCred GEstornoCred { get; set; }
+
+        /// <summary>Estorno do item com a data da ocorrência, quando informada.</summary>
+        [XmlElement("gEstornoCred", Order = 8)]
+        public GEstornoCredNFe GEstornoCredField
+        {
+            get
+            {
+                if (GEstornoCred == null)
+                {
+                    return null;
+                }
+
+                return GEstornoCred as GEstornoCredNFe ?? new GEstornoCredNFe
+                {
+                    VIBSEstCred = GEstornoCred.VIBSEstCred,
+                    VCBSEstCred = GEstornoCred.VCBSEstCred
+                };
+            }
+            set => GEstornoCred = value;
+        }
 
         /// <summary>
         /// Crédito Presumido da Operação
@@ -13771,16 +13878,31 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("cCredPres", Order = 1)]
         public string CCredPres { get; set; }
 
+        /// <summary>Declaração de pagamento integral ao fornecedor.</summary>
+        [XmlElement("xDecPag", Order = 2)]
+#if INTEROP
+        public DeclaracaoPagamentoCreditoPresumido XDecPag { get; set; } = (DeclaracaoPagamentoCreditoPresumido)(-1);
+#else
+        public DeclaracaoPagamentoCreditoPresumido? XDecPag { get; set; }
+#endif
+
+        /// <summary>Indica se xDecPag foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeXDecPag() => XDecPag != (DeclaracaoPagamentoCreditoPresumido)(-1);
+#else
+        public bool ShouldSerializeXDecPag() => XDecPag.HasValue;
+#endif
+
         /// <summary>
         /// Grupo de Informações do Crédito Presumido referente ao IBS
         /// </summary>
-        [XmlElement("gIBSCredPres", Order = 2)]
+        [XmlElement("gIBSCredPres", Order = 3)]
         public GIBSCredPres GIBSCredPres { get; set; }
 
         /// <summary>
         /// Grupo de Informações do Crédito Presumido referente a CBS
         /// </summary>
-        [XmlElement("gCBSCredPres", Order = 3)]
+        [XmlElement("gCBSCredPres", Order = 4)]
         public GCBSCredPres GCBSCredPres { get; set; }
     }
 
@@ -13812,16 +13934,20 @@ namespace Unimake.Business.DFe.Xml.NFe
             set => VBC = Converter.ToDouble(value);
         }
 
+        /// <summary>Redução da base de cálculo do IBS e da CBS.</summary>
+        [XmlElement("gRedBC", Order = 1)]
+        public GRedBC GRedBC { get; set; }
+
         /// <summary>
         /// Grupo de Informações do IBS para a UF
         /// </summary>
-        [XmlElement("gIBSUF", Order = 1)]
+        [XmlElement("gIBSUF", Order = 2)]
         public GIBSUF GIBSUF { get; set; }
 
         /// <summary>
         /// Grupo de Informações do IBS para o município
         /// </summary>
-        [XmlElement("gIBSMun", Order = 2)]
+        [XmlElement("gIBSMun", Order = 3)]
         public GIBSMun GIBSMun { get; set; }
 
         /// <summary>
@@ -13833,7 +13959,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vIBS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vIBS", Order = 3)]
+        [XmlElement("vIBS", Order = 4)]
         public string VIBSField
         {
             get => VIBS.ToString("F2", CultureInfo.InvariantCulture);
@@ -13843,19 +13969,19 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Grupo de Informações da CBS
         /// </summary>
-        [XmlElement("gCBS", Order = 4)]
+        [XmlElement("gCBS", Order = 5)]
         public GCBS GCBS { get; set; }
 
         /// <summary>
         /// Grupo de informações da Tributação Regular
         /// </summary>
-        [XmlElement("gTribRegular", Order = 5)]
+        [XmlElement("gTribRegular", Order = 6)]
         public GTribRegular GTribRegular { get; set; }
 
         /// <summary>
         /// Grupo de informações da composição do valor do IBS e da CBS em compras governamental
         /// </summary>
-        [XmlElement("gTribCompraGov", Order = 6)]
+        [XmlElement("gTribCompraGov", Order = 7)]
         public GTribCompraGov GTribCompraGov { get; set; }
     }
 
@@ -14154,28 +14280,43 @@ namespace Unimake.Business.DFe.Xml.NFe
             set => PCBS = Converter.ToDouble(value);
         }
 
+        /// <summary>Indicador de transição do art. 408 da LC 214/25.</summary>
+        [XmlElement("indTransicao408", Order = 1)]
+#if INTEROP
+        public IndicadorTransicao408 IndTransicao408 { get; set; } = (IndicadorTransicao408)(-1);
+#else
+        public IndicadorTransicao408? IndTransicao408 { get; set; }
+#endif
+
+        /// <summary>Indica se indTransicao408 foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeIndTransicao408() => IndTransicao408 != (IndicadorTransicao408)(-1);
+#else
+        public bool ShouldSerializeIndTransicao408() => IndTransicao408.HasValue;
+#endif
+
         /// <summary>
         /// Grupo de Informações do Diferimento
         /// </summary>
-        [XmlElement("gDif", Order = 1)]
+        [XmlElement("gDif", Order = 2)]
         public GDif GDif { get; set; }
 
         /// <summary>
         /// Grupo de Informações da devolução de tributos
         /// </summary>
-        [XmlElement("gDevTrib", Order = 2)]
+        [XmlElement("gDevTrib", Order = 3)]
         public GDevTrib GDevTrib { get; set; }
 
         /// <summary>
         /// Grupo de informações da redução da alíquota
         /// </summary>
-        [XmlElement("gRed", Order = 3)]
+        [XmlElement("gRed", Order = 4)]
         public GRed GRed { get; set; }
 
         /// <summary>
         /// Grupo de operações em áreas incentivadas (ALC/ZFM) - CBS (alíquota zero)
         /// </summary>
-        [XmlElement("gALCZFMCBS", Order = 4)]
+        [XmlElement("gALCZFMCBS", Order = 5)]
         public GALCZFMCBS GALCZFMCBS { get; set; }
 
         /// <summary>
@@ -14187,7 +14328,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vCBS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vCBS", Order = 5)]
+        [XmlElement("vCBS", Order = 6)]
         public string VCBSField
         {
             get => VCBS.ToString("F2", CultureInfo.InvariantCulture);
@@ -15196,6 +15337,21 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("nItem", Order = 1)]
         public string NItem { get; set; }
 
+        /// <summary>Tributos sujeitos a estorno no documento referenciado.</summary>
+        [XmlElement("indRefPerda", Order = 2)]
+#if INTEROP
+        public IndicadorReferenciaPerda IndRefPerda { get; set; } = (IndicadorReferenciaPerda)(-1);
+#else
+        public IndicadorReferenciaPerda? IndRefPerda { get; set; }
+#endif
+
+        /// <summary>Indica se indRefPerda foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeIndRefPerda() => IndRefPerda != (IndicadorReferenciaPerda)(-1);
+#else
+        public bool ShouldSerializeIndRefPerda() => IndRefPerda.HasValue;
+#endif
+
         #region ShouldSerialize
 
         public bool ShouldSerializeNItem() => !string.IsNullOrWhiteSpace(NItem);
@@ -15281,8 +15437,31 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Grupo total do Estorno de Crédito
         /// </summary>
-        [XmlElement("gEstornoCred", Order = 4)]
+        [XmlIgnore]
         public GEstornoCred GEstornoCred { get; set; }
+
+        /// <summary>Representação XML do total do estorno com os valores do IBS e da CBS.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("gEstornoCred", Order = 4)]
+        public GEstornoCred GEstornoCredField
+        {
+            get
+            {
+                if (GEstornoCred == null || GEstornoCred.GetType() == typeof(GEstornoCred))
+                {
+                    return GEstornoCred;
+                }
+
+                return new GEstornoCred
+                {
+                    VIBSEstCred = GEstornoCred.VIBSEstCred,
+                    VCBSEstCred = GEstornoCred.VCBSEstCred
+                };
+            }
+            set => GEstornoCred = value;
+        }
 
         /// <summary>Totais do IBS e da CBS para os optantes do Simples Nacional.</summary>
         [XmlElement("gTribSN", Order = 5)]
@@ -15755,6 +15934,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
     public class GTransfCred
     {
+        /// <summary>Ano e mês de referência do período de apuração, no formato AAAA-MM.</summary>
+        [XmlElement("competApur", Order = 0)]
+        public string CompetApur { get; set; }
+
         /// <summary>
         /// Valor do IBS a ser transferido
         /// </summary>
@@ -15764,7 +15947,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VIBS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vIBS", Order = 0)]
+        [XmlElement("vIBS", Order = 1)]
         public string VIBSField
         {
             get => VIBS.ToString("F2", CultureInfo.InvariantCulture);
@@ -15780,7 +15963,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VCBS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vCBS", Order = 1)]
+        [XmlElement("vCBS", Order = 2)]
         public string VCBSField
         {
             get => VCBS.ToString("F2", CultureInfo.InvariantCulture);
@@ -16171,5 +16354,266 @@ namespace Unimake.Business.DFe.Xml.NFe
             get => VCBSSN.ToString("F2", CultureInfo.InvariantCulture);
             set => VCBSSN = Converter.ToDouble(value);
         }
+    }
+
+    /// <summary>Identificação adicional por CPF ou CNPJ.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GIdentificacaoAdicional")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GIdentificacaoAdicional
+    {
+        private string cpfAdicional;
+        private string cnpjAdicional;
+
+        /// <summary>CPF da identificação adicional.</summary>
+        [XmlElement("CPFAdicional", Order = 0)]
+        public string CPFAdicional
+        {
+            get => cpfAdicional;
+            set
+            {
+                cpfAdicional = value;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    cnpjAdicional = null;
+                }
+            }
+        }
+
+        /// <summary>Indica se o documento foi informado.</summary>
+        public bool ShouldSerializeCPFAdicional() => !string.IsNullOrWhiteSpace(CPFAdicional);
+
+        /// <summary>CNPJ da identificação adicional.</summary>
+        [XmlElement("CNPJAdicional", Order = 1)]
+        public string CNPJAdicional
+        {
+            get => cnpjAdicional;
+            set
+            {
+                cnpjAdicional = value;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    cpfAdicional = null;
+                }
+            }
+        }
+
+        /// <summary>Indica se o documento foi informado.</summary>
+        public bool ShouldSerializeCNPJAdicional() => !string.IsNullOrWhiteSpace(CNPJAdicional);
+    }
+
+    /// <summary>Grupo da contranota de produtor rural.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GContranotaPR")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GContranotaPR
+    {
+        /// <summary>Tipo de operação da contranota.</summary>
+        [XmlElement("cIndOpCN", Order = 0)]
+        public TipoOperacaoContranotaPR CIndOpCN { get; set; }
+    }
+
+    /// <summary>Identificação de um produto.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.IdentProd")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class IdentProd
+    {
+        /// <summary>Tipo de identificação do produto.</summary>
+        [XmlElement("tpIdentProd", Order = 0)]
+#if INTEROP
+        public TipoIdentificacaoProduto TpIdentProd { get; set; } = (TipoIdentificacaoProduto)(-1);
+#else
+        public TipoIdentificacaoProduto? TpIdentProd { get; set; }
+#endif
+
+        /// <summary>Indica se tpIdentProd foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeTpIdentProd() => TpIdentProd != (TipoIdentificacaoProduto)(-1);
+#else
+        public bool ShouldSerializeTpIdentProd() => TpIdentProd.HasValue;
+#endif
+
+        /// <summary>Código de identificação do produto.</summary>
+        [XmlElement("cIdentProd", Order = 1)]
+        public string CIdentProd { get; set; }
+
+        /// <summary>Indica se o código de identificação foi informado.</summary>
+        public bool ShouldSerializeCIdentProd() => !string.IsNullOrWhiteSpace(CIdentProd);
+
+        /// <summary>Indica se o produto é um veículo automotor.</summary>
+        [XmlElement("indAutomotor", Order = 2)]
+#if INTEROP
+        public SimNao IndAutomotor { get; set; } = (SimNao)(-1);
+#else
+        public SimNao? IndAutomotor { get; set; }
+#endif
+
+        /// <summary>Indica se indAutomotor foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeIndAutomotor() => IndAutomotor != (SimNao)(-1);
+#else
+        public bool ShouldSerializeIndAutomotor() => IndAutomotor.HasValue;
+#endif
+    }
+
+    /// <summary>Notas de antecipação de pagamento referenciadas pelo item.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GPagAntecipadoItem")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GPagAntecipadoItem
+    {
+        /// <summary>Grupos de referências às notas de antecipação.</summary>
+        [XmlElement("gRefNFe", Order = 0)]
+        public List<GRefNFe> GRefNFe { get; set; }
+
+#if INTEROP
+        /// <summary>Adiciona um elemento à lista.</summary>
+        public void AddGRefNFe(GRefNFe item)
+        {
+            if (GRefNFe == null)
+            {
+                GRefNFe = new List<GRefNFe>();
+            }
+
+            GRefNFe.Add(item);
+        }
+
+        /// <summary>Retorna o elemento pelo índice, começando em zero.</summary>
+        public GRefNFe GetGRefNFe(int index) => GRefNFe?.Count > 0 ? GRefNFe[index] : null;
+
+        /// <summary>Quantidade de elementos da lista.</summary>
+        public int GetGRefNFeCount => GRefNFe?.Count ?? 0;
+#endif
+    }
+
+    /// <summary>Referência a uma nota de antecipação de pagamento.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GRefNFe")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GRefNFe
+    {
+        /// <summary>Chave de acesso da NF-e de antecipação.</summary>
+        [XmlElement("refNFe", Order = 0)]
+        public string RefNFe { get; set; }
+    }
+
+    /// <summary>Redução da base de cálculo do IBS e da CBS.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GRedBC")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GRedBC
+    {
+        /// <summary>Valor da redução da base de cálculo do IBS.</summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VRedBCIBS { get; set; } = -1;
+#else
+        public double? VRedBCIBS { get; set; }
+#endif
+
+        /// <summary>Representação XML de VRedBCIBS com duas casas decimais.</summary>
+        [XmlElement("vRedBCIBS", Order = 0)]
+        public string VRedBCIBSField
+        {
+#if INTEROP
+            get => VRedBCIBS.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VRedBCIBS?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VRedBCIBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>Indica se o valor foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeVRedBCIBSField() => VRedBCIBS != -1;
+#else
+        public bool ShouldSerializeVRedBCIBSField() => VRedBCIBS.HasValue;
+#endif
+
+        /// <summary>Valor da redução da base de cálculo da CBS.</summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VRedBCCBS { get; set; } = -1;
+#else
+        public double? VRedBCCBS { get; set; }
+#endif
+
+        /// <summary>Representação XML de VRedBCCBS com duas casas decimais.</summary>
+        [XmlElement("vRedBCCBS", Order = 1)]
+        public string VRedBCCBSField
+        {
+#if INTEROP
+            get => VRedBCCBS.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VRedBCCBS?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VRedBCCBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>Indica se o valor foi informado.</summary>
+#if INTEROP
+        public bool ShouldSerializeVRedBCCBSField() => VRedBCCBS != -1;
+#else
+        public bool ShouldSerializeVRedBCCBSField() => VRedBCCBS.HasValue;
+#endif
+    }
+
+    /// <summary>Estorno de crédito por item da NF-e.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GEstornoCredNFe")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GEstornoCredNFe : GEstornoCred
+    {
+        /// <summary>Data de perecimento, perda, roubo ou furto.</summary>
+        [XmlIgnore]
+#if INTEROP
+        public DateTime DPerda { get; set; }
+#else
+        public DateTimeOffset DPerda { get; set; }
+#endif
+
+        /// <summary>Representação XML de DPerda no formato AAAA-MM-DD.</summary>
+        [XmlElement("dPerda", Order = 2)]
+        public string DPerdaField
+        {
+            get => DPerda.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+#if INTEROP
+            set => DPerda = DateTime.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+#else
+            set => DPerda = DateTimeOffset.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+#endif
+        }
+
+        /// <summary>Indica se a data da ocorrência foi informada.</summary>
+        public bool ShouldSerializeDPerdaField() => DPerda > DateTime.MinValue;
     }
 }

@@ -1417,55 +1417,92 @@ namespace Unimake.Business.DFe.Servicos
         VinculacaoPagamento = 110300,
 
         /// <summary>
-        /// 211120 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 211120 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("211120")]
         Evento211120 = 211120,
 
+        /// <summary>112124 - Código referenciado pelo cancelamento de evento.</summary>
+        [XmlEnum("112124")]
+        Evento112124 = 112124,
+
+        /// <summary>112160 - Código referenciado pelo cancelamento de evento.</summary>
+        [XmlEnum("112160")]
+        Evento112160 = 112160,
+
+        /// <summary>211122 - Apropriação de crédito de CBS por devolução de vendas anteriores a janeiro de 2027.</summary>
+        [XmlEnum("211122")]
+        SolicitacaoApropriacaoCreditoCBSDevolucao = 211122,
+
+        /// <summary>211134 - Aceite de crédito na apuração por emissão de nota de débito.</summary>
+        [XmlEnum("211134")]
+        AceiteCreditoApuracaoEmissaoNotaDebito = 211134,
+
+        /// <summary>211158 - Código referenciado pelo cancelamento de evento.</summary>
+        [XmlEnum("211158")]
+        Evento211158 = 211158,
+
+        /// <summary>211170 - Código referenciado pelo cancelamento de evento.</summary>
+        [XmlEnum("211170")]
+        Evento211170 = 211170,
+
+        /// <summary>211190 - Código referenciado pelo cancelamento de evento.</summary>
+        [XmlEnum("211190")]
+        Evento211190 = 211190,
+
+        /// <summary>412150 - Apresentação para desembaraço fiscal em área incentivada.</summary>
+        [XmlEnum("412150")]
+        ApresentacaoDesembaracoFiscal = 412150,
+
+        /// <summary>412154 - Conclusão do desembaraço fiscal em área incentivada.</summary>
+        [XmlEnum("412154")]
+        ConclusaoDesembaracoFiscal = 412154,
+
+
         /// <summary>
-        /// 412140 - Tributação do Simples Nacional, também cancelável por e110001_v1.00.xsd.
+        /// 412140 - Tributação do Simples Nacional.
         /// </summary>
         [XmlEnum("412140")]
         Evento412140 = 412140,
 
         /// <summary>
-        /// 420110 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420110 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420110")]
         Evento420110 = 420110,
 
         /// <summary>
-        /// 420120 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420120 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420120")]
         Evento420120 = 420120,
 
         /// <summary>
-        /// 420130 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420130 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420130")]
         Evento420130 = 420130,
 
         /// <summary>
-        /// 420140 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420140 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420140")]
         Evento420140 = 420140,
 
         /// <summary>
-        /// 420150 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420150 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420150")]
         Evento420150 = 420150,
 
         /// <summary>
-        /// 420160 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420160 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420160")]
         Evento420160 = 420160,
 
         /// <summary>
-        /// 420170 - Código de evento cancelável previsto em e110001_v1.00.xsd.
+        /// 420170 - Código definido nas versões anteriores do leiaute de cancelamento de evento.
         /// </summary>
         [XmlEnum("420170")]
         Evento420170 = 420170,
@@ -2568,10 +2605,131 @@ namespace Unimake.Business.DFe.Servicos
         /// 08 - Desenquadramento do Simples Nacional
         /// </summary>
         [XmlEnum("08")]
-        DesenquadramentoSN = 8
+        DesenquadramentoSN = 8,
+
+        /// <summary>09 - Retorno por recusa parcial na entrega, emitida pelo destinatário.</summary>
+        [XmlEnum("09")]
+        RetornoRecusaParcialEntrega = 9
     }
 
     #endregion
+
+    /// <summary>Modalidade de fornecimento de bem móvel usado.</summary>
+    public enum IndicadorBemMovelUsado
+    {
+        /// <summary>Ausência de informação, com omissão da tag.</summary>
+        [XmlEnum("0")]
+        NaoInformado = 0,
+
+        /// <summary>Aquisição ou revenda de bem móvel usado.</summary>
+        [XmlEnum("1")]
+        AquisicaoOuRevenda = 1,
+
+        /// <summary>Venda de bens de capital usados (art. 406).</summary>
+        [XmlEnum("2")]
+        VendaBensCapitalUsados = 2,
+
+        /// <summary>Revenda de bens de capital (art. 407).</summary>
+        [XmlEnum("3")]
+        RevendaBensCapital = 3
+    }
+
+    /// <summary>Tributo a estornar no DF-e referenciado em razão de perda.</summary>
+    public enum IndicadorReferenciaPerda
+    {
+        /// <summary>Estorno de IBS e CBS.</summary>
+        [XmlEnum("1")]
+        IBSCBS = 1,
+
+        /// <summary>Estorno de ICMS.</summary>
+        [XmlEnum("2")]
+        ICMS = 2,
+
+        /// <summary>Estorno de IBS, CBS e ICMS.</summary>
+        [XmlEnum("3")]
+        IBSCBSICMS = 3
+    }
+
+    /// <summary>Tipos de identificação do produto da NF-e.</summary>
+    public enum TipoIdentificacaoProduto
+    {
+        /// <summary>RENAVAM.</summary>
+        [XmlEnum("01")]
+        RENAVAM = 1,
+
+        /// <summary>TIE ou PRPM para embarcações.</summary>
+        [XmlEnum("02")]
+        TIEPRPM = 2,
+
+        /// <summary>RAB para aeronaves.</summary>
+        [XmlEnum("03")]
+        RAB = 3,
+
+        /// <summary>IMEI para dispositivos móveis.</summary>
+        [XmlEnum("04")]
+        IMEI = 4,
+
+        /// <summary>Número de série.</summary>
+        [XmlEnum("05")]
+        NumeroSerie = 5,
+
+        /// <summary>Numeração ou sistema de rastreamento fornecido por entidade reconhecida.</summary>
+        [XmlEnum("90")]
+        SistemaRastreamento = 90,
+
+        /// <summary>Outra forma de comprovação.</summary>
+        [XmlEnum("91")]
+        OutraFormaComprovacao = 91,
+
+        /// <summary>Produto sem identificação.</summary>
+        [XmlEnum("99")]
+        SemIdentificacao = 99
+    }
+
+    /// <summary>Tipos de operação da contranota de produtor rural.</summary>
+    public enum TipoOperacaoContranotaPR
+    {
+        /// <summary>Contranota de fixação.</summary>
+        [XmlEnum("1")]
+        Fixacao = 1,
+
+        /// <summary>Contranota simples.</summary>
+        [XmlEnum("2")]
+        Simples = 2,
+
+        /// <summary>NF-e de entrada de complementação.</summary>
+        [XmlEnum("3")]
+        EntradaComplementacao = 3,
+
+        /// <summary>NF-e de entrada sem emissão de nota pelo produtor.</summary>
+        [XmlEnum("4")]
+        EntradaSemNotaProdutor = 4,
+
+        /// <summary>NF-e de entrada com emissão de nota posterior pelo produtor.</summary>
+        [XmlEnum("5")]
+        EntradaComNotaPosteriorProdutor = 5
+    }
+
+    /// <summary>Enquadramento no art. 408 da LC 214/25.</summary>
+    public enum IndicadorTransicao408
+    {
+        /// <summary>Fornecimento tributado pelo PIS e pela Cofins.</summary>
+        [XmlEnum("1")]
+        FornecimentoTributadoPISCofins = 1
+    }
+
+    /// <summary>Formas de declarar o pagamento ao fornecedor para apropriação de crédito presumido.</summary>
+    public enum DeclaracaoPagamentoCreditoPresumido
+    {
+        /// <summary>Declaração com acentuação.</summary>
+        [XmlEnum("Declaro, para fins de apropriação do crédito presumido solicitado, relativo à operação registrada no documento fiscal eletrônico: I - já ter efetuado o pagamento integral do valor da operação ao fornecedor, nos termos do art. 126, § 5º, II, da Lei Complementar nº 214, de 16 de janeiro de 2025; II - estar ciente de que a prestação de declaração falsa sujeita-me às penalidades administrativas e sanções penais previstas na legislação, sem prejuízo do estorno do crédito indevidamente apropriado com os acréscimos legais.")]
+        ComAcentuacao = 0,
+
+        /// <summary>Declaração sem acentuação.</summary>
+        [XmlEnum("Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no documento fiscal eletronico: I - ja ter efetuado o pagamento integral do valor da operacao ao fornecedor, nos termos do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II - estar ciente de que a prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais.")]
+        SemAcentuacao = 1
+    }
+
 
     #region TipoNFCredito
 

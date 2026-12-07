@@ -813,6 +813,26 @@ namespace Unimake.Business.DFe.Xml.NFe
                         _detEvento = new DetEventoSolicitacaoApropriacaoCreditoBensServicosAdquirente();
                         break;                        
 
+                    case TipoEventoNFe.SolicitacaoApropriacaoCreditoCBSDevolucao:
+                        _detEvento = value as DetEventoSolicitacaoApropriacaoCreditoCBSDevolucao
+                            ?? new DetEventoSolicitacaoApropriacaoCreditoCBSDevolucao();
+                        break;
+
+                    case TipoEventoNFe.AceiteCreditoApuracaoEmissaoNotaDebito:
+                        _detEvento = value as DetEventoAceiteCreditoApuracaoEmissaoNotaDebito
+                            ?? new DetEventoAceiteCreditoApuracaoEmissaoNotaDebito();
+                        break;
+
+                    case TipoEventoNFe.ApresentacaoDesembaracoFiscal:
+                        _detEvento = value as DetEventoApresentacaoDesembaracoFiscal
+                            ?? new DetEventoApresentacaoDesembaracoFiscal();
+                        break;
+
+                    case TipoEventoNFe.ConclusaoDesembaracoFiscal:
+                        _detEvento = value as DetEventoConclusaoDesembaracoFiscal
+                            ?? new DetEventoConclusaoDesembaracoFiscal();
+                        break;
+
                     case TipoEventoNFe.Evento412140:
                         _detEvento = new DetEventoTributacaoSN();
                         break;
@@ -3824,6 +3844,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoCancelamentoDeEvento : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -3890,6 +3914,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoInformacaoEfetivoPagamentoIntegral : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -3956,6 +3984,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoImportacaoALCZFMNaoConvertidaIsencao : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -4157,6 +4189,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoAtualizacaoDataPrevisaoEntrega : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -4241,6 +4277,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoAceiteDebitoApuracaoEmissaoNotaCredito : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -4296,7 +4336,7 @@ namespace Unimake.Business.DFe.Xml.NFe
     }
 
     /// <summary>
-    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de IBS em Operação de Sucessão
+    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de IBS em Operações de Sucessão
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -4307,11 +4347,15 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoManifestacaoPedidoTransferenciaCreditoIBSOperacaoSucessao : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
         [XmlElement("descEvento", Order = 0)]
-        public override string DescEvento { get; set; } = "Manifestação sobre Pedido de Transferência de Crédito de IBS em Operação de Sucessão";
+        public override string DescEvento { get; set; } = "Manifestação sobre Pedido de Transferência de Crédito de IBS em Operações de Sucessão";
 
         /// <summary>
         /// Código do órgão autor do evento. Informar o código da UF para este evento.
@@ -4362,7 +4406,7 @@ namespace Unimake.Business.DFe.Xml.NFe
     }
 
     /// <summary>
-    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão
+    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -4373,11 +4417,15 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoManifestacaoPedidoTransferenciaCreditoCBSOperacaoSucessao : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
         [XmlElement("descEvento", Order = 0)]
-        public override string DescEvento { get; set; } = "Manifestação sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão";
+        public override string DescEvento { get; set; } = "Manifestação sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão";
 
         /// <summary>
         /// Código do órgão autor do evento. Informar o código da UF para este evento.
@@ -4428,7 +4476,7 @@ namespace Unimake.Business.DFe.Xml.NFe
     }
 
     /// <summary>
-    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão
+    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -4439,11 +4487,15 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoManifestacaoFiscoPedidoTransferenciaCreditoIBSOperacaoSucessao : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
         [XmlElement("descEvento", Order = 0)]
-        public override string DescEvento { get; set; } = "Manifestação do Fisco sobre Pedido de Transferência de Crédito de IBS em Operação de Sucessão";
+        public override string DescEvento { get; set; } = "Manifestação do Fisco sobre Pedido de Transferência de Crédito de IBS em Operações de Sucessão";
 
         /// <summary>
         /// Código do órgão autor do evento. Informar o código da UF para este evento.
@@ -4508,7 +4560,7 @@ namespace Unimake.Business.DFe.Xml.NFe
     }
 
     /// <summary>
-    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão
+    /// Classe de detalhamento do Evento de Manifestação sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -4523,7 +4575,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// Descrição do evento
         /// </summary>
         [XmlElement("descEvento", Order = 0)]
-        public override string DescEvento { get; set; } = "Manifestação do Fisco sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão";
+        public override string DescEvento { get; set; } = "Manifestação do Fisco sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão";
     }
 
     /// <summary>
@@ -4538,6 +4590,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoPerecimentoDuranteTransporteContratadoFornecedor : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -4772,6 +4828,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoFornecimentoNaoRealizadoComPagamentoAntecipado : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -4971,6 +5031,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoSolicitacaoApropriacaoCreditoPresumido : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -5245,6 +5309,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoPerecimentoDuranteTransporteContratadoAdquirente : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -5444,6 +5512,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoImobilizacaoItem : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -5642,6 +5714,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoSolicitacaoApropriacaoCreditoCombustivel : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -5840,6 +5916,10 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlRoot(ElementName = "detEvento")]
     public class DetEventoSolicitacaoApropriacaoCreditoBensServicosAdquirente : EventoDetalhe
     {
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
         /// <summary>
         /// Descrição do evento
         /// </summary>
@@ -6406,4 +6486,286 @@ namespace Unimake.Business.DFe.Xml.NFe
 
 
     }
+
+/// <summary>Cabeçalho comum aos novos detalhamentos da reforma tributária.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoReformaTributariaNFe")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public abstract class DetEventoReformaTributariaNFe : EventoDetalhe
+    {
+        /// <summary>Namespace fiscal dos eventos da NF-e.</summary>
+        protected const string NamespaceEvento = "http://www.portalfiscal.inf.br/nfe";
+
+        /// <summary>Versão do leiaute do evento.</summary>
+        [XmlAttribute("versao", DataType = "token")]
+        public override string Versao { get; set; } = "1.00";
+
+        /// <summary>Código da UF do autor do evento.</summary>
+        [XmlIgnore]
+        public UFBrasil COrgaoAutor { get; set; }
+
+        /// <summary>Representação XML do código da UF do autor.</summary>
+        [XmlElement("cOrgaoAutor", Order = 1)]
+        public string COrgaoAutorField
+        {
+            get => ((int)COrgaoAutor).ToString(CultureInfo.InvariantCulture);
+            set => COrgaoAutor = Converter.ToAny<UFBrasil>(value);
+        }
+
+        /// <summary>Tipo do autor do evento.</summary>
+        [XmlElement("tpAutor", Order = 2)]
+        public TipoAutor TpAutor { get; set; }
+
+        /// <summary>Versão do aplicativo do autor do evento.</summary>
+        [XmlElement("verAplic", Order = 3)]
+        public string VerAplic { get; set; }
+
+        internal override void ProcessReader()
+        {
+            if (XmlReader == null)
+            {
+                return;
+            }
+
+            var documento = new XmlDocument { XmlResolver = null };
+            var detalhe = (XmlElement)documento.ReadNode(XmlReader);
+            if (detalhe.HasAttribute("versao"))
+            {
+                Versao = detalhe.GetAttribute("versao");
+            }
+
+            DescEvento = detalhe["descEvento", NamespaceEvento]?.InnerText ?? DescEvento;
+            var orgao = detalhe["cOrgaoAutor", NamespaceEvento];
+            if (orgao != null)
+            {
+                COrgaoAutorField = orgao.InnerText;
+            }
+
+            var tipoAutor = detalhe["tpAutor", NamespaceEvento];
+            if (tipoAutor != null)
+            {
+                TpAutor = Converter.ToAny<TipoAutor>(tipoAutor.InnerText);
+            }
+
+            VerAplic = detalhe["verAplic", NamespaceEvento]?.InnerText;
+            LerDetalhe(detalhe);
+        }
+
+        /// <summary>Lê os elementos específicos do evento.</summary>
+        protected abstract void LerDetalhe(XmlElement detalhe);
+
+        /// <summary>Escreve os elementos comuns do evento.</summary>
+        public override void WriteXml(XmlWriter writer)
+        {
+            base.WriteXml(writer);
+            writer.WriteElementString("descEvento", NamespaceEvento, DescEvento);
+            writer.WriteElementString("cOrgaoAutor", NamespaceEvento, COrgaoAutorField);
+            writer.WriteElementString("tpAutor", NamespaceEvento, ((int)TpAutor).ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("verAplic", NamespaceEvento, VerAplic);
+        }
+    }
+
+    /// <summary>Evento 211122 de apropriação de crédito de CBS por devolução de vendas anteriores a janeiro de 2027.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoSolicitacaoApropriacaoCreditoCBSDevolucao")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public class DetEventoSolicitacaoApropriacaoCreditoCBSDevolucao : DetEventoReformaTributariaNFe
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento", Order = 0)]
+        public override string DescEvento { get; set; } = "Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027";
+
+        /// <summary>Crédito de CBS solicitado por item.</summary>
+        [XmlElement("gCreditoCBS", Order = 4)]
+        public List<GCreditoCBS> GCreditoCBS { get; set; } = new List<GCreditoCBS>();
+
+        /// <summary>Lê o crédito de CBS dos itens deste evento.</summary>
+        protected override void LerDetalhe(XmlElement detalhe)
+        {
+            GCreditoCBS = new List<GCreditoCBS>();
+            foreach (XmlNode filho in detalhe.ChildNodes)
+            {
+                if (filho is XmlElement grupo && grupo.LocalName == "gCreditoCBS" && grupo.NamespaceURI == NamespaceEvento)
+                {
+                    GCreditoCBS.Add(new GCreditoCBS
+                    {
+                        NItem = XmlConvert.ToInt32(grupo.GetAttribute("nItem")),
+                        VCredCBSField = grupo["vCredCBS", NamespaceEvento]?.InnerText
+                    });
+                }
+            }
+        }
+
+        /// <summary>Escreve o crédito de CBS solicitado por item.</summary>
+        public override void WriteXml(XmlWriter writer)
+        {
+            base.WriteXml(writer);
+            if (GCreditoCBS == null)
+            {
+                return;
+            }
+
+            foreach (var item in GCreditoCBS)
+            {
+                writer.WriteStartElement("gCreditoCBS", NamespaceEvento);
+                writer.WriteAttributeString("nItem", XmlConvert.ToString(item.NItem));
+                writer.WriteElementString("vCredCBS", NamespaceEvento, item.VCredCBSField);
+                writer.WriteEndElement();
+            }
+        }
+
+#if INTEROP
+        /// <summary>Adiciona um item de crédito de CBS.</summary>
+        public void AddGCreditoCBS(GCreditoCBS item)
+        {
+            if (GCreditoCBS == null)
+            {
+                GCreditoCBS = new List<GCreditoCBS>();
+            }
+
+            GCreditoCBS.Add(item);
+        }
+
+        /// <summary>Retorna o item pelo índice, começando em zero.</summary>
+        public GCreditoCBS GetGCreditoCBS(int index) => GCreditoCBS?.Count > 0 ? GCreditoCBS[index] : null;
+
+        /// <summary>Quantidade de itens de crédito de CBS.</summary>
+        public int GetGCreditoCBSCount => GCreditoCBS?.Count ?? 0;
+#endif
+    }
+
+    /// <summary>Crédito de CBS de um item no evento de apropriação por devolução.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GCreditoCBS")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    public class GCreditoCBS
+    {
+        /// <summary>Número do item referenciado.</summary>
+        [XmlAttribute("nItem")]
+        public int NItem { get; set; }
+
+        /// <summary>Valor do crédito de CBS solicitado.</summary>
+        [XmlIgnore]
+        public double VCredCBS { get; set; }
+
+        /// <summary>Representação XML do crédito de CBS com duas casas decimais.</summary>
+        [XmlElement("vCredCBS")]
+        public string VCredCBSField
+        {
+            get => VCredCBS.ToString("F2", CultureInfo.InvariantCulture);
+            set => VCredCBS = Converter.ToDouble(value);
+        }
+    }
+
+    /// <summary>Evento 211134 de aceite de crédito na apuração por emissão de nota de débito.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoAceiteCreditoApuracaoEmissaoNotaDebito")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public class DetEventoAceiteCreditoApuracaoEmissaoNotaDebito : DetEventoReformaTributariaNFe
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento", Order = 0)]
+        public override string DescEvento { get; set; } = "Aceite de crédito na apuração por emissão de nota de débito";
+
+        /// <summary>Indica se o destinatário concorda com os valores da nota de débito.</summary>
+        [XmlElement("indAceitacao", Order = 4)]
+        public SimNao IndAceitacao { get; set; }
+
+        /// <summary>Inicializa o evento com o destinatário como autor.</summary>
+        public DetEventoAceiteCreditoApuracaoEmissaoNotaDebito() => TpAutor = TipoAutor.EmpresaDestinataria;
+
+        /// <summary>Lê a decisão do destinatário.</summary>
+        protected override void LerDetalhe(XmlElement detalhe)
+        {
+            var aceitacao = detalhe["indAceitacao", NamespaceEvento];
+            if (aceitacao != null)
+            {
+                IndAceitacao = Converter.ToAny<SimNao>(aceitacao.InnerText);
+            }
+        }
+
+        /// <summary>Escreve a decisão do destinatário.</summary>
+        public override void WriteXml(XmlWriter writer)
+        {
+            base.WriteXml(writer);
+            writer.WriteElementString("indAceitacao", NamespaceEvento, ((int)IndAceitacao).ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>Detalhamento comum aos eventos de desembaraço fiscal em área incentivada.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoDesembaracoFiscal")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public abstract class DetEventoDesembaracoFiscal : DetEventoReformaTributariaNFe
+    {
+        /// <summary>Observação do Fisco no desembaraço.</summary>
+        [XmlElement("xObs", Order = 4)]
+        public string XObs { get; set; }
+
+        /// <summary>Inicializa o evento com o Fisco como autor.</summary>
+        protected DetEventoDesembaracoFiscal() => TpAutor = TipoAutor.Fisco;
+
+        /// <summary>Lê a observação do Fisco.</summary>
+        protected override void LerDetalhe(XmlElement detalhe) => XObs = detalhe["xObs", NamespaceEvento]?.InnerText;
+
+        /// <summary>Escreve a observação do Fisco quando informada.</summary>
+        public override void WriteXml(XmlWriter writer)
+        {
+            base.WriteXml(writer);
+            if (!string.IsNullOrEmpty(XObs))
+            {
+                writer.WriteElementString("xObs", NamespaceEvento, XObs);
+            }
+        }
+    }
+
+    /// <summary>Evento 412150 de apresentação para desembaraço fiscal em área incentivada.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoApresentacaoDesembaracoFiscal")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public class DetEventoApresentacaoDesembaracoFiscal : DetEventoDesembaracoFiscal
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento", Order = 0)]
+        public override string DescEvento { get; set; } = "Apresentação para Desembaraço Fiscal em área incentivada";
+    }
+
+    /// <summary>Evento 412154 de conclusão do desembaraço fiscal em área incentivada.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.DetEventoConclusaoDesembaracoFiscal")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot(ElementName = "detEvento")]
+    public class DetEventoConclusaoDesembaracoFiscal : DetEventoDesembaracoFiscal
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento", Order = 0)]
+        public override string DescEvento { get; set; } = "Conclusão do Desembaraço Fiscal em área incentivada";
+    }
+
 }
