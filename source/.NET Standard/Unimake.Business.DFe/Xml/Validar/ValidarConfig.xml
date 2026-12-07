@@ -6624,8 +6624,8 @@
 			<Servico tagRaiz="es:enviarLoteRpsEnvio" versao="1.00" tagIdentificadora="lote">
 				<Descricao>Recepcionar Lote RPS</Descricao>
 				<TipoServico>NFSeRecepcionarLoteRps</TipoServico>
-				<SchemaArquivo>esRecepcionarLoteRpsEnvio_v01.xsd</SchemaArquivo>
-				<TagAssinatura>es:enviarLoteRpsEnvio</TagAssinatura>
+				<SchemaArquivo>esRecepcionarLoteRpsEnvio_v02.xsd</SchemaArquivo>
+				<TagAssinatura>enviarLoteRpsEnvio</TagAssinatura>
 				<TagAtributoID>lote</TagAtributoID>
 				<TagVersao/>
 				<TagLoteAssinatura/>
