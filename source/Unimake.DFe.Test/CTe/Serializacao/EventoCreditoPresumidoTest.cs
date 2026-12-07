@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Xml;
 using System.Xml.Linq;
 using Unimake.Business.DFe;
@@ -15,6 +17,69 @@ namespace Unimake.DFe.Test.CTe.Serializacao
     {
         private const string NamespaceCTe = "http://www.portalfiscal.inf.br/cte";
         private const string ArquivoModelo = @"..\..\..\CTe\Resources\eventoCTe_211110.xml";
+        private const string ArquivoEstorno = @"..\..\..\CTe\Resources\eventoCTe_211111.xml";
+
+        [Theory]
+        [Trait("DFe", "CTe")]
+        [InlineData(DescricaoEstornoCreditoPresumidoCTe.ComAcentuacao, "Estorno da Apropriação do Crédito Presumido")]
+        [InlineData(DescricaoEstornoCreditoPresumidoCTe.SemAcentuacao, "Estorno da Apropriacao do Credito Presumido")]
+        public void EstornoPreservaProtocolosIdentificadorOrdemEValores(DescricaoEstornoCreditoPresumidoCTe descricao, string literal)
+        {
+            var original = new XmlDocument();
+            original.Load(ArquivoEstorno);
+            original.GetElementsByTagName("descEvento", NamespaceCTe)[0].InnerText = literal;
+            var evento = new EventoCTe().LerXML<EventoCTe>(original);
+            Assert.Equal(TipoEventoCTe.EstornoApropriacaoCreditoPresumido, evento.InfEvento.TpEvento);
+            var detalhe = Assert.IsType<DetEventoEstornoApropriacaoCreditoPresumido>(evento.InfEvento.DetEvento);
+            Assert.Equal(descricao, detalhe.Descricao);
+            Assert.Equal("4.00", detalhe.VersaoEvento);
+            Assert.Equal("041260000000001", detalhe.NProt);
+            Assert.Equal("041260000000002", detalhe.NProtApropCredPres);
+            Assert.Equal(evento.InfEvento.ChCTe + "211110001", detalhe.IdEvento);
+            Assert.Equal(18.52, detalhe.VCredPresIBS);
+            Assert.Equal(0.00, detalhe.VCredPresCBS);
+
+            evento.InfEvento.DetEvento = new DetEventoEstornoApropriacaoCreditoPresumido
+            {
+                VersaoEvento = "4.00",
+                Descricao = descricao,
+                NProt = detalhe.NProt,
+                NProtApropCredPres = detalhe.NProtApropCredPres,
+                IdEvento = detalhe.IdEvento,
+                VCredPresIBS = 18.52,
+                VCredPresCBS = 0.00
+            };
+            var xml = evento.GerarXML();
+            Assert.Equal(original.InnerText, xml.InnerText);
+            var ns = new XmlNamespaceManager(xml.NameTable);
+            ns.AddNamespace("c", NamespaceCTe);
+            var grupo = xml.SelectSingleNode("/c:eventoCTe/c:infEvento/c:detEvento/c:evEstornoApropCredPres", ns);
+            Assert.NotNull(grupo);
+            Assert.Equal(new[] { "descEvento", "nProt", "nProtApropCredPres", "idEvento", "vCredPresIBS", "vCredPresCBS" },
+                grupo.ChildNodes.Cast<XmlNode>().Select(x => x.LocalName));
+            Assert.All(grupo.ChildNodes.Cast<XmlNode>(), x => Assert.Equal(NamespaceCTe, x.NamespaceURI));
+            Assert.Equal("0.00", grupo.LastChild.InnerText);
+            Assert.Equal(xml.InnerText, XMLUtility.Deserializar<EventoCTe>(xml).GerarXML().InnerText);
+
+            using var rsa = RSA.Create(2048);
+            using var certificado = new CertificateRequest("CN=CTe Evento Estorno Teste", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+                .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var configuracao = new Configuracao
+            {
+                CertificadoDigital = certificado,
+                CodigoUF = (int)UFBrasil.PR,
+                TipoAmbiente = TipoAmbiente.Homologacao
+            };
+            var validador = new ValidarEstruturaXML();
+            var resultado = validador.ValidarServico(xml, configuracao);
+            Assert.True(resultado.Validado, resultado.MensagemRetorno);
+
+            var valorObrigatorio = xml.GetElementsByTagName("vCredPresCBS", NamespaceCTe)[0];
+            valorObrigatorio.ParentNode.RemoveChild(valorObrigatorio);
+            resultado = validador.ValidarServico(xml, configuracao);
+            Assert.False(resultado.Validado);
+            Assert.Contains("vCredPresCBS", resultado.MensagemRetorno);
+        }
 
         private static void Validar(XmlDocument xml)
         {

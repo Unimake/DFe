@@ -23,6 +23,88 @@ namespace Unimake.DFe.Test.CTe.Serializacao
 
         [Theory]
         [Trait("DFe", "CTe")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ModalDutoviarioSerializaDataDeReferenciaOpcionalNaOrdemDoSchema(bool informarData)
+        {
+            var modelo = LerModelo();
+            modelo.InfCTe.Ide.Modal = ModalidadeTransporteCTe.Dutoviario;
+            var modal = modelo.InfCTe.InfCTeNorm.InfModal;
+            modal.Rodo = null;
+            modal.Duto = new Unimake.Business.DFe.Xml.CTe.Duto
+            {
+                DIni = new DateTime(2026, 12, 1),
+                DFim = new DateTime(2026, 12, 3),
+                ClassDuto = (ClassificacaoDutoviarioCTe)1
+            };
+            if (informarData)
+            {
+#if INTEROP
+                modal.Duto.DRefPgto = new DateTime(2026, 12, 7, 17, 30, 0);
+#else
+                modal.Duto.DRefPgto = new DateTimeOffset(2026, 12, 7, 17, 30, 0, TimeSpan.FromHours(-3));
+#endif
+            }
+
+            var xml = modelo.GerarXML();
+            Validar(xml);
+            var ns = new XmlNamespaceManager(xml.NameTable);
+            ns.AddNamespace("c", NamespaceCTe);
+            var grupo = xml.SelectSingleNode("/c:CTe/c:infCte/c:infCTeNorm/c:infModal/c:duto", ns);
+            var data = grupo.SelectSingleNode("c:dRefPgto", ns);
+            var lido = XMLUtility.Deserializar<Unimake.Business.DFe.Xml.CTe.CTe>(xml).InfCTe.InfCTeNorm.InfModal.Duto;
+            if (informarData)
+            {
+                Assert.NotNull(data);
+                Assert.Equal("2026-12-07", data.InnerText);
+                Assert.Equal("dFim", data.PreviousSibling.LocalName);
+                Assert.Equal("classDuto", data.NextSibling.LocalName);
+                Assert.Equal(new DateTime(2026, 12, 7), lido.DRefPgto.Date);
+            }
+            else
+            {
+                Assert.Null(data);
+                Assert.False(lido.ShouldSerializeDRefPgtoField());
+            }
+
+            var xmlModal = new XmlDocument();
+            xmlModal.LoadXml(grupo.OuterXml);
+            var validador = new ValidarSchema();
+            validador.Validar(xmlModal, "CTe.cteModalDutoviario_v4.00.xsd", NamespaceCTe);
+            Assert.True(validador.Success, validador.ErrorMessage);
+        }
+
+        [Theory]
+        [Trait("DFe", "CTe")]
+        [InlineData("suporte+cte@fiscal.example.com", true)]
+        [InlineData("suporte fiscal@example.com", false)]
+        [InlineData("suporte@@example.com", false)]
+        [InlineData("suporte@example.c", false)]
+        public void EmailDoResponsavelTecnicoSegueRestricaoDoSchema(string email, bool valido)
+        {
+            var modelo = LerModelo();
+            modelo.InfCTe.InfRespTec = new Unimake.Business.DFe.Xml.CTe.InfRespTec
+            {
+                CNPJ = "00000000000000",
+                XContato = "SUPORTE TESTE",
+                Email = email,
+                Fone = "41900000000"
+            };
+
+            var xml = modelo.GerarXML();
+            var lido = XMLUtility.Deserializar<Unimake.Business.DFe.Xml.CTe.CTe>(xml);
+            Assert.Equal(email, lido.InfCTe.InfRespTec.Email);
+            var validador = new ValidarSchema();
+            validador.Validar(xml, "CTe.cte_v4.00.xsd", NamespaceCTe);
+            Assert.True(validador.Success == valido, validador.ErrorMessage);
+            if (!valido)
+            {
+                Assert.Contains("email", validador.ErrorMessage);
+            }
+        }
+
+        [Theory]
+        [Trait("DFe", "CTe")]
         [InlineData(null)]
         [InlineData(0d)]
         [InlineData(100.25d)]

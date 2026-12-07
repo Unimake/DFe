@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelo sintético de teste com assinatura ilustrativa para validação estrutural. -->
+<eventoCTe xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
+  <infEvento Id="ID21111141261000000000000000570010000000011000000000001">
+    <cOrgao>41</cOrgao>
+    <tpAmb>2</tpAmb>
+    <CNPJ>00000000000000</CNPJ>
+    <chCTe>41261000000000000000570010000000011000000000</chCTe>
+    <dhEvento>2026-10-10T10:00:00-03:00</dhEvento>
+    <tpEvento>211111</tpEvento>
+    <nSeqEvento>1</nSeqEvento>
+    <detEvento versaoEvento="4.00">
+      <evEstornoApropCredPres>
+        <descEvento>Estorno da Apropriação do Crédito Presumido</descEvento>
+        <nProt>041260000000001</nProt>
+        <nProtApropCredPres>041260000000002</nProtApropCredPres>
+        <idEvento>41261000000000000000570010000000011000000000211110001</idEvento>
+        <vCredPresIBS>18.52</vCredPresIBS>
+        <vCredPresCBS>0.00</vCredPresCBS>
+      </evEstornoApropCredPres>
+    </detEvento>
+  </infEvento>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <Reference URI="#ID21111141261000000000000000570010000000011000000000001">
+        <Transforms>
+          <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+        </Transforms>
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <DigestValue>AA==</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>AA==</SignatureValue>
+    <KeyInfo>
+      <X509Data>
+        <X509Certificate>AA==</X509Certificate>
+      </X509Data>
+    </KeyInfo>
+  </Signature>
+</eventoCTe>
