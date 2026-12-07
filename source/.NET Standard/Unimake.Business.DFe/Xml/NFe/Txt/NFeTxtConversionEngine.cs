@@ -3780,11 +3780,17 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
         {
             var chaveAcesso = this.LerString(XmlTag<DFeNFe.DFeReferenciado>(nameof(DFeNFe.DFeReferenciado.ChaveAcesso)), ObOp.Obrigatorio, 1, 44);
             var numeroItem = this.LerInt32(NFeTxtFieldNames.NumeroItem, ObOp.Opcional, 1, 3);
-            detalhesOficiais[nProd].DFeReferenciado = new DFeNFe.DFeReferenciado
+            var detalhe = detalhesOficiais[nProd];
+            if (detalhe.DFeReferenciados == null)
+            {
+                detalhe.DFeReferenciados = new List<DFeNFe.DFeReferenciado>();
+            }
+
+            detalhe.DFeReferenciados.Add(new DFeNFe.DFeReferenciado
             {
                 ChaveAcesso = chaveAcesso,
-                NItem = numeroItem > 0 ? numeroItem.ToString() : null
-            };
+                NItem = numeroItem > 0 ? numeroItem.ToString(CultureInfo.InvariantCulture) : null
+            });
         }
 
         private DFeNFe.ObsItem ObterObservacaoItem(int nProd)
@@ -3808,12 +3814,16 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ProcessarTransferenciaCredito(int nProd, int lenPipesRegistro)
         {
-            //layout = UB106|vIBS|vCBS|
-            ObterIBSCBS(nProd).GTransfCred = new DFeNFe.GTransfCred
+            //layout = UB106|vIBS|vCBS|competApur|
+            var transferencia = new DFeNFe.GTransfCred
             {
                 VIBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GIBSCBS>(nameof(DFeNFe.GIBSCBS.VIBS)), ObOp.Obrigatorio, 1, 15),
                 VCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.GCBS>(nameof(DFeNFe.GCBS.VCBS)), ObOp.Obrigatorio, 1, 15)
             };
+
+            var competencia = this.LerString(XmlTag<DFeNFe.GTransfCred>(nameof(DFeNFe.GTransfCred.CompetApur)), ObOp.Opcional, 7, 7);
+            transferencia.CompetApur = string.IsNullOrWhiteSpace(competencia) ? null : competencia;
+            ObterIBSCBS(nProd).GTransfCred = transferencia;
         }
 
         private void ProcessarAjusteCompetencia(int nProd, int lenPipesRegistro)

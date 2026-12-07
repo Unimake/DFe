@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
@@ -692,6 +693,63 @@ public class NFeTxtConverterTest
         finally
         {
             File.Delete(arquivoTemporario);
+        }
+    }
+
+    [Fact]
+    public void ConverterPreservaDuasReferenciasNoMesmoItem()
+    {
+        const string referenciaAdicional = "41261100000000000191550010000000011000000010";
+        var temporario = Path.GetTempFileName();
+        try
+        {
+            var linhas = File.ReadAllLines(CaminhoArquivo("000000011-devolucao-rtc-referenciada-nfe.txt"));
+            var indice = Array.FindIndex(linhas, linha => linha.StartsWith("VC01|", StringComparison.Ordinal));
+            Assert.True(indice >= 0);
+            File.WriteAllLines(temporario, linhas.Take(indice + 1)
+                .Append($"VC01|{referenciaAdicional}|3|").Concat(linhas.Skip(indice + 1)));
+
+            var resultado = new NFeTxtConverter().Converter(temporario);
+            Assert.True(resultado.Sucesso, resultado.MensagemErro);
+            var xml = new XmlDocument();
+            xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+            var grupos = xml.SelectNodes("//*[local-name()='det']/*[local-name()='DFeReferenciado']");
+            Assert.Equal(2, grupos.Count);
+            Assert.Equal("2", grupos[0].SelectSingleNode("*[local-name()='nItem']").InnerText);
+            Assert.Equal(referenciaAdicional, grupos[1].SelectSingleNode("*[local-name()='chaveAcesso']").InnerText);
+            Assert.Equal("3", grupos[1].SelectSingleNode("*[local-name()='nItem']").InnerText);
+            Assert.Same(grupos[0].ParentNode, grupos[1].ParentNode);
+        }
+        finally
+        {
+            File.Delete(temporario);
+        }
+    }
+
+    [Fact]
+    public void ConverterLeCompetenciaDaTransferenciaSemDeslocarValoresDoUb106()
+    {
+        var temporario = Path.GetTempFileName();
+        try
+        {
+            var linhas = File.ReadAllLines(CaminhoArquivo("NFe_Reforma_Tributaria-nfe.txt"));
+            File.WriteAllLines(temporario, linhas.Select(linha => linha.StartsWith("UB106|", StringComparison.Ordinal)
+                ? linha + "2026-12|"
+                : linha));
+
+            var resultado = new NFeTxtConverter().Converter(temporario);
+            Assert.True(resultado.Sucesso, resultado.MensagemErro);
+            var xml = new XmlDocument();
+            xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+            var grupo = xml.SelectSingleNode("//*[local-name()='gTransfCred']");
+            Assert.NotNull(grupo);
+            Assert.Equal("2026-12", grupo.SelectSingleNode("*[local-name()='competApur']").InnerText);
+            Assert.Equal("1.00", grupo.SelectSingleNode("*[local-name()='vIBS']").InnerText);
+            Assert.Equal("2.00", grupo.SelectSingleNode("*[local-name()='vCBS']").InnerText);
+        }
+        finally
+        {
+            File.Delete(temporario);
         }
     }
 

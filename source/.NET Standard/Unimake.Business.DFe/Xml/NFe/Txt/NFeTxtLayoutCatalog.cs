@@ -247,7 +247,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     layouts.Add("UB95CAV", prefix + "UB95CAV|vCBSMonoRet|"); //IBSCBS->gIBSCBSMono->gCBSMonoAdValorem->gMonoRet
                     layouts.Add("UB100CAV", prefix + "UB100CAV|qBCBioComb|vCBSDiferenca|"); //IBSCBS->gIBSCBSMono->gCBSMonoAdValorem->gpBioDiferenca
 
-                    layouts.Add("UB106", prefix + "UB106|vIBS|vCBS|"); //IBSCBS->gTransfCred
+                    layouts.Add("UB106", prefix + "UB106|vIBS|vCBS|competApur|"); //IBSCBS->gTransfCred
 
                     layouts.Add("UB14A", prefix + "UB14a|indDoacao|");//IBSCBS->indDoacao
 
