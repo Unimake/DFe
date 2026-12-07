@@ -6621,7 +6621,7 @@
 				<TagExtraAtributoID/>
 				<TargetNS>http://www.equiplano.com.br/esnfs</TargetNS>
 			</Servico>
-			<Servico tagRaiz="es:enviarLoteRpsEnvio" versao="1.00" tagIdentificadora="lote">
+			<Servico tagRaiz="enviarLoteRpsEnvio" versao="1.00" tagIdentificadora="lote">
 				<Descricao>Recepcionar Lote RPS</Descricao>
 				<TipoServico>NFSeRecepcionarLoteRps</TipoServico>
 				<SchemaArquivo>esRecepcionarLoteRpsEnvio_v02.xsd</SchemaArquivo>
