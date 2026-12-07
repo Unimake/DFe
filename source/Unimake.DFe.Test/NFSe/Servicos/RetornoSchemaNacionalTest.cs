@@ -12,7 +12,7 @@ namespace Unimake.DFe.Test.NFSe.Servicos
     {
         [Theory]
         [Trait("DFe", "NFSe")]
-        [InlineData("GerarNfseEnvio-env-loterps.xml", false)]
+        [InlineData("GerarNfseComGrupoSubstituicao-env-loterps.xml", false)]
         [InlineData("GerarNfseEnvio_IndicativoDecisaoJudicial-env-loterps.xml", true)]
         public void DeveInicializarGeracaoNacionalSemTransmitir(string arquivo, bool decisaoJudicial)
         {
