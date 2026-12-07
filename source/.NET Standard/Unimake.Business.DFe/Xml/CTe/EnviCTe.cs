@@ -6103,6 +6103,30 @@ namespace Unimake.Business.DFe.Xml.CTe
         }
 
         /// <summary>
+        /// Data de referência do pagamento.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public DateTime DRefPgto { get; set; }
+#else
+        public DateTimeOffset DRefPgto { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização e desserialização de DRefPgto.
+        /// </summary>
+        [XmlElement("dRefPgto")]
+        public string DRefPgtoField
+        {
+            get => DRefPgto.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+#if INTEROP
+            set => DRefPgto = DateTime.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+#else
+            set => DRefPgto = DateTimeOffset.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+#endif
+        }
+
+        /// <summary>
         /// Classificação Dutoviário
         /// </summary>
         [XmlElement("classDuto")]
@@ -6143,6 +6167,11 @@ namespace Unimake.Business.DFe.Xml.CTe
         #region ShouldSerialize
 
         public bool ShouldSerializeVTarField() => VTar > 0;
+
+        /// <summary>
+        /// Verifica se a data de referência do pagamento foi informada.
+        /// </summary>
+        public bool ShouldSerializeDRefPgtoField() => DRefPgto > DateTime.MinValue;
 
 #if INTEROP
         public bool ShouldSerializeClassDuto() => ClassDuto != (ClassificacaoDutoviarioCTe)(-1);
