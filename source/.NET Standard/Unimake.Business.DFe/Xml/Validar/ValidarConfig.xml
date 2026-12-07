@@ -1814,6 +1814,11 @@
 					<SchemaArquivoEspecifico>evApropriaCredPres_v4.00.xsd</SchemaArquivoEspecifico>
 				</Tipo>
 				<Tipo>
+					<ID>211111</ID>
+					<SchemaArquivo>eventoCTe_v4.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>evEstornoApropCredPres_v4.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
 					<ID>412140</ID>
 					<SchemaArquivo>eventoCTe_v4.00.xsd</SchemaArquivo>
 					<SchemaArquivoEspecifico>evTributacaoSN_v1.00.xsd</SchemaArquivoEspecifico>

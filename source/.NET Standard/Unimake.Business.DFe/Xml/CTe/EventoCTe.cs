@@ -178,6 +178,144 @@ namespace Unimake.Business.DFe.Xml.CTe
     }
 
     /// <summary>
+    /// Detalhes do evento 211111 de estorno da apropriação do crédito presumido.
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.CTe.DetEventoEstornoApropriacaoCreditoPresumido")]
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlRoot("detEvento")]
+    public class DetEventoEstornoApropriacaoCreditoPresumido : EventoDetalhe
+    {
+        /// <summary>
+        /// Forma da descrição do evento, com ou sem acentuação.
+        /// </summary>
+        [XmlIgnore]
+        public DescricaoEstornoCreditoPresumidoCTe Descricao { get; set; }
+
+        /// <summary>
+        /// Descrição do evento conforme os literais do schema.
+        /// </summary>
+        [XmlElement("descEvento", Order = 0)]
+        public override string DescEvento
+        {
+            get => ObterDescricao(Descricao);
+            set
+            {
+                foreach (DescricaoEstornoCreditoPresumidoCTe descricao in Enum.GetValues(typeof(DescricaoEstornoCreditoPresumidoCTe)))
+                {
+                    if (ObterDescricao(descricao) == value)
+                    {
+                        Descricao = descricao;
+                        return;
+                    }
+                }
+
+                throw new InvalidOperationException("Conteúdo da TAG <descEvento> inválido para o evento de estorno da apropriação do crédito presumido.");
+            }
+        }
+
+        /// <summary>
+        /// Número do protocolo de autorização do CT-e.
+        /// </summary>
+        [XmlElement("nProt", Order = 1)]
+        public string NProt { get; set; }
+
+        /// <summary>
+        /// Número do protocolo de autorização do evento de apropriação do crédito presumido.
+        /// </summary>
+        [XmlElement("nProtApropCredPres", Order = 2)]
+        public string NProtApropCredPres { get; set; }
+
+        /// <summary>
+        /// Identificador da apropriação referenciada, composto pela chave, pelo código e pela sequência do evento.
+        /// </summary>
+        [XmlElement("idEvento", Order = 3)]
+        public string IdEvento { get; set; }
+
+        /// <summary>
+        /// Valor do estorno do crédito presumido de IBS.
+        /// </summary>
+        [XmlIgnore]
+        public double VCredPresIBS { get; set; }
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização e desserialização de VCredPresIBS.
+        /// </summary>
+        [XmlElement("vCredPresIBS", Order = 4)]
+        public string VCredPresIBSField
+        {
+            get => VCredPresIBS.ToString("F2", CultureInfo.InvariantCulture);
+            set => VCredPresIBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor do estorno do crédito presumido da CBS.
+        /// </summary>
+        [XmlIgnore]
+        public double VCredPresCBS { get; set; }
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização e desserialização de VCredPresCBS.
+        /// </summary>
+        [XmlElement("vCredPresCBS", Order = 5)]
+        public string VCredPresCBSField
+        {
+            get => VCredPresCBS.ToString("F2", CultureInfo.InvariantCulture);
+            set => VCredPresCBS = Converter.ToDouble(value);
+        }
+
+        private static string ObterDescricao(DescricaoEstornoCreditoPresumidoCTe descricao) =>
+            typeof(DescricaoEstornoCreditoPresumidoCTe).GetField(descricao.ToString())
+                ?.GetCustomAttribute<XmlEnumAttribute>()?.Name
+                ?? throw new ArgumentOutOfRangeException(nameof(descricao));
+
+        internal override void ProcessReader()
+        {
+            if (XmlReader == null)
+            {
+                return;
+            }
+
+            using (var reader = XmlReader.ReadSubtree())
+            {
+                var detalhe = XElement.Load(reader);
+                VersaoEvento = detalhe.Attribute("versaoEvento")?.Value;
+                var ns = XNamespace.Get("http://www.portalfiscal.inf.br/cte");
+                var evento = detalhe.Element(ns + "evEstornoApropCredPres");
+
+                DescEvento = evento.Element(ns + "descEvento").Value;
+                NProt = evento.Element(ns + "nProt").Value;
+                NProtApropCredPres = evento.Element(ns + "nProtApropCredPres").Value;
+                IdEvento = evento.Element(ns + "idEvento").Value;
+                VCredPresIBSField = evento.Element(ns + "vCredPresIBS").Value;
+                VCredPresCBSField = evento.Element(ns + "vCredPresCBS").Value;
+            }
+
+            XmlReader.Read();
+        }
+
+        /// <summary>
+        /// Escreve os detalhes do evento na ordem definida pelo schema.
+        /// </summary>
+        /// <param name="writer">Escritor XML.</param>
+        public override void WriteXml(XmlWriter writer)
+        {
+            base.WriteXml(writer);
+            writer.WriteStartElement("evEstornoApropCredPres");
+            writer.WriteElementString("descEvento", DescEvento);
+            writer.WriteElementString("nProt", NProt);
+            writer.WriteElementString("nProtApropCredPres", NProtApropCredPres);
+            writer.WriteElementString("idEvento", IdEvento);
+            writer.WriteElementString("vCredPresIBS", VCredPresIBSField);
+            writer.WriteElementString("vCredPresCBS", VCredPresCBSField);
+            writer.WriteEndElement();
+        }
+    }
+
+    /// <summary>
     /// Informações do crédito presumido de IBS ou CBS no evento de apropriação.
     /// </summary>
 #if INTEROP
@@ -1829,6 +1967,7 @@ namespace Unimake.Business.DFe.Xml.CTe
     [XmlInclude(typeof(DetEventoVincPgto))]
     [XmlInclude(typeof(DetEventoCancVincPgto))]
     [XmlInclude(typeof(DetEventoApropriacaoCreditoPresumido))]
+    [XmlInclude(typeof(DetEventoEstornoApropriacaoCreditoPresumido))]
     [XmlInclude(typeof(DetEventoTributacaoSN))]
     [XmlInclude(typeof(DetEventoCancTributacaoSN))]
     [XmlInclude(typeof(DetEventoCCE))]
@@ -2232,6 +2371,10 @@ namespace Unimake.Business.DFe.Xml.CTe
 
                     case TipoEventoCTe.ApropriacaoCreditoPresumido:
                         _detEvento = value as DetEventoApropriacaoCreditoPresumido ?? new DetEventoApropriacaoCreditoPresumido();
+                        break;
+
+                    case TipoEventoCTe.EstornoApropriacaoCreditoPresumido:
+                        _detEvento = value as DetEventoEstornoApropriacaoCreditoPresumido ?? new DetEventoEstornoApropriacaoCreditoPresumido();
                         break;
 
                     case TipoEventoCTe.TributacaoSimplesNacional:

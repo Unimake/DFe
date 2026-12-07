@@ -827,6 +827,7 @@
 		<None Remove="Xml\Schemas\CTe\cte_v4.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\DFeTiposBasicos_v1.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evApropriaCredPres_v4.00.xsd" />
+		<None Remove="Xml\Schemas\CTe\evEstornoApropCredPres_v4.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evCancCECTe_v4.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evCancCTe_v4.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evCancIECTe_v4.00.xsd" />
@@ -1716,6 +1717,7 @@
 		<EmbeddedResource Include="Servicos\Config\NFSe\TrindadeGO.xml" />
 		<EmbeddedResource Include="Servicos\Config\NFSe\ViamaoRS.xml" />
 		<EmbeddedResource Include="Xml\Schemas\CTe\evApropriaCredPres_v4.00.xsd" />
+		<EmbeddedResource Include="Xml\Schemas\CTe\evEstornoApropCredPres_v4.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evTributacaoSN_v1.00.xsd" />
 		<None Remove="Xml\Schemas\CTe\evCancTributacaoSN_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\CTe\evTributacaoSN_v1.00.xsd" />

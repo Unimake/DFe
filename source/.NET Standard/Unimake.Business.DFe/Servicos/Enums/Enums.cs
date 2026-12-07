@@ -1876,6 +1876,12 @@ namespace Unimake.Business.DFe.Servicos
         [XmlEnum("211110")]
         ApropriacaoCreditoPresumido = 211110,
 
+        /// <summary>
+        /// 211111 - Estorno da apropriação do crédito presumido do CT-e.
+        /// </summary>
+        [XmlEnum("211111")]
+        EstornoApropriacaoCreditoPresumido = 211111,
+
         /// <summary>412140 - Tributação do Simples Nacional.</summary>
         [XmlEnum("412140")]
         TributacaoSimplesNacional = 412140,
@@ -2010,6 +2016,24 @@ namespace Unimake.Business.DFe.Servicos
         /// Declaração sem acentuação.
         /// </summary>
         [XmlEnum("Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no documento fiscal eletronico a que se refere este evento: I – ja ter efetuado o pagamento integral do valor da prestacao do servico ao transportador, nos termos do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II – estar ciente de que a prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais.")]
+        SemAcentuacao = 1
+    }
+
+    /// <summary>
+    /// Descrições do evento de estorno da apropriação do crédito presumido do CT-e.
+    /// </summary>
+    public enum DescricaoEstornoCreditoPresumidoCTe
+    {
+        /// <summary>
+        /// Descrição com acentuação.
+        /// </summary>
+        [XmlEnum("Estorno da Apropriação do Crédito Presumido")]
+        ComAcentuacao = 0,
+
+        /// <summary>
+        /// Descrição sem acentuação.
+        /// </summary>
+        [XmlEnum("Estorno da Apropriacao do Credito Presumido")]
         SemAcentuacao = 1
     }
 
