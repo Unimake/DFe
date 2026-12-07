@@ -8,7 +8,7 @@
       <WebActionHomologacao></WebActionHomologacao>
       <WebActionProducao>urn:esRecepcionarLoteRps</WebActionProducao>
       <WebContentType>text/xml;charset=UTF-8</WebContentType>
-      <WebSoapString><![CDATA[<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><soap:Body><esRecepcionarLoteRps xmlns="http://services.enfsws.es"><nrVersaoXml>1</nrVersaoXml><xml>{xmlBodyScape}</xml></esRecepcionarLoteRps></soap:Body></soap:Envelope>]]></WebSoapString>
+      <WebSoapString><![CDATA[<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><soap:Body><esRecepcionarLoteRps xmlns="http://services.enfsws.es"><nrVersaoXml>2</nrVersaoXml><xml>{xmlBodyScape}</xml></esRecepcionarLoteRps></soap:Body></soap:Envelope>]]></WebSoapString>
       <WebTagRetorno>soapenv:Body</WebTagRetorno>
       <WebEncodingRetorno>UTF-8</WebEncodingRetorno>
       <WebSoapVersion>soap11</WebSoapVersion>
