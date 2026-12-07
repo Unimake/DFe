@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows.Forms;
@@ -9757,6 +9758,465 @@ namespace TreinamentoDLL
                 CertificadoDigital = CertificadoSelecionado
             };
         }
+
+        private const string MatrizCnpjCIOTEFrete = "12345678000195";
+        private const string IdOperacaoClienteCIOTEFrete = "CIOT-EXEMPLO-001";
+
+        private void btnEFreteGravarProprietario_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.GravarProprietario
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    CNPJ = "98765432000198",
+                    RazaoSocial = "TRANSPORTADORA TESTE",
+                    RNTRC = "012345678",
+                    Endereco = new XmlCIOT.EnderecoCIOT
+                    {
+                        Rua = "RUA EXEMPLO",
+                        Numero = "100",
+                        Bairro = "CENTRO",
+                        CEP = "87000000",
+                        CodigoMunicipio = "4115200"
+                    }
+                };
+
+                using (var servico = new ServicoCIOT.GravarProprietario(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return FormatarCadastroCIOTEFrete(resultado, $"Proprietário gravado. RNTRC: {resultado.Proprietario?.RNTRC}");
+                }
+            });
+        }
+
+        private void btnEFreteGravarVeiculo_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.GravarVeiculo
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    Veiculo = new XmlCIOT.VeiculoCadastroCIOT
+                    {
+                        Placa = "ABC1D23",
+                        RNTRC = "012345678",
+                        Chassi = "9BWZZZ377VT004251",
+                        Renavam = "12345678901",
+                        NumeroDeEixos = 3
+                    }
+                };
+
+                using (var servico = new ServicoCIOT.GravarVeiculo(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return FormatarCadastroCIOTEFrete(resultado, $"Veículo gravado. Placa: {resultado.Veiculo?.Placa}");
+                }
+            });
+        }
+
+        private void btnEFreteGravarMotorista_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.GravarMotorista
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    CPF = "12345678901",
+                    CNH = "12345678901",
+                    Nome = "MOTORISTA TESTE",
+                    DataNascimento = new DateTimeOffset(1985, 6, 15, 0, 0, 0, TimeSpan.Zero),
+                    Endereco = new XmlCIOT.EnderecoCIOT
+                    {
+                        Rua = "RUA EXEMPLO",
+                        Numero = "200",
+                        Bairro = "CENTRO",
+                        CEP = "87000000",
+                        CodigoMunicipio = "4115200"
+                    },
+                    Telefones = new XmlCIOT.TelefonesCIOT
+                    {
+                        Celular = new XmlCIOT.TelefoneCIOT { DDD = "44", Numero = "999999999" }
+                    }
+                };
+
+                using (var servico = new ServicoCIOT.GravarMotorista(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return FormatarCadastroCIOTEFrete(resultado, $"Motorista gravado. Nome: {resultado.Motorista?.Nome}");
+                }
+            });
+        }
+
+        private void btnEFreteDeclararOperacao_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                // Exemplo de carga lotação. Cadastre o proprietário, o veículo e o motorista antes da declaração.
+                // Use um IdOperacaoCliente por operação e reaproveite o mesmo ID ao reenviar aquela operação.
+                const string cpfTransportador = "12345678901";
+                const string rntrcTransportador = "012345678";
+                const string pagamentoBancario = "TransferenciaBancaria";
+                const double valorFrete = 5000;
+                var agora = DateTimeOffset.Now;
+                var fimViagem = agora.AddDays(2);
+
+                var xml = new XmlCIOT.DeclaracaoOperacaoTransporte
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    MatrizCNPJ = MatrizCnpjCIOTEFrete,
+                    IdOperacaoCliente = IdOperacaoClienteCIOTEFrete,
+                    TipoOperacao = TipoOperacaoTransporteCIOT.CargaLotacao,
+                    CpfCnpjContratado = cpfTransportador,
+                    RNTRCContratado = rntrcTransportador,
+                    ValorFrete = valorFrete,
+                    DataDeclaracao = agora,
+                    DataInicioViagem = agora.AddDays(1),
+                    DataFimViagem = fimViagem,
+                    TipoPagamentoEFrete = pagamentoBancario,
+                    Motorista = new XmlCIOT.MotoristaCIOT
+                    {
+                        CpfOuCnpj = cpfTransportador,
+                        CNH = "12345678901",
+                        Celular = new XmlCIOT.TelefoneCIOT { DDD = "44", Numero = "999999999" }
+                    },
+                    Contratante = new XmlCIOT.PessoaCIOT
+                    {
+                        CpfOuCnpj = MatrizCnpjCIOTEFrete,
+                        NomeOuRazaoSocial = "CONTRATANTE TESTE",
+                        ResponsavelPeloPagamento = true,
+                        Endereco = new XmlCIOT.EnderecoCIOT
+                        {
+                            Rua = "RUA EXEMPLO",
+                            Numero = "300",
+                            Bairro = "CENTRO",
+                            CEP = "87000000",
+                            CodigoMunicipio = "4115200"
+                        }
+                    },
+                    Destinatario = new XmlCIOT.PessoaCIOT
+                    {
+                        CpfOuCnpj = "98765432000198",
+                        NomeOuRazaoSocial = "DESTINATÁRIO TESTE"
+                    },
+                    Impostos = new XmlCIOT.ImpostosCIOT(),
+                    Veiculos = new List<XmlCIOT.Veiculo>
+                    {
+                        new XmlCIOT.Veiculo { Placa = "ABC1D23", RNTRCVeiculo = rntrcTransportador, NumeroEixos = "3" }
+                    },
+                    DadosCarga = new XmlCIOT.DadosCarga
+                    {
+                        CodigoNaturezaCarga = "2701",
+                        PesoCarga = "18000.00",
+                        CodigoTipoCarga = TipoCargaCIOT.CargaGeral
+                    },
+                    OrigemDestino = new List<XmlCIOT.OrigemDestino>
+                    {
+                        new XmlCIOT.OrigemDestino
+                        {
+                            DocumentoViagem = "VIAGEM-EXEMPLO-001",
+                            Origem = new XmlCIOT.Origem { CodigoMunicipioOrigem = "4115200", CepOrigem = "87000000" },
+                            Destino = new XmlCIOT.Destino { CodigoMunicipioDestino = "4106902", CepDestino = "80000000" },
+                            DistanciaPercorrida = "430",
+                            QtdViagens = "1",
+                            TipoPagamentoEFrete = pagamentoBancario,
+                            Valores = new XmlCIOT.ValoresViagemCIOT
+                            {
+                                TotalOperacao = valorFrete,
+                                TotalViagem = valorFrete,
+                                TotalDeQuitacao = valorFrete
+                            },
+                            NotasFiscais = new List<XmlCIOT.NotaFiscalCIOT>
+                            {
+                                new XmlCIOT.NotaFiscalCIOT
+                                {
+                                    CnpjEmissor = MatrizCnpjCIOTEFrete,
+                                    Numero = "1001",
+                                    Serie = "1",
+                                    Data = agora.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                                    ValorTotal = 18000,
+                                    ValorDaMercadoriaPorUnidade = 1,
+                                    CodigoNCMNaturezaCarga = "2701",
+                                    UnidadeDeMedidaDaMercadoria = "Kg",
+                                    TipoDeCalculo = "SemQuebra",
+                                    QuantidadeDaMercadoriaNoEmbarque = 18000,
+                                    ToleranciaDePerdaDeMercadoria = new XmlCIOT.ToleranciaCIOT { Tipo = "Nenhum" }
+                                }
+                            }
+                        }
+                    },
+                    InfIndicadoresOperacionais = new XmlCIOT.IndicadoresOperacionais(),
+                    InfPagamento = new List<XmlCIOT.InfPagamento>
+                    {
+                        new XmlCIOT.InfPagamento
+                        {
+                            TipoPagamentoEFrete = pagamentoBancario,
+                            IdPagamentoCliente = "PAG-EXEMPLO-001",
+                            DataDeLiberacao = fimViagem.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture),
+                            Categoria = "Quitacao",
+                            Documento = "DOC-PAG-001",
+                            CpfCnpjCreditado = cpfTransportador,
+                            TipoPagamento = TipoPagamentoFreteCIOT.ContaCorrente,
+                            TipoConta = "ContaCorrente",
+                            CodigoInstituicaoFinanceira = "001",
+                            NumeroAgencia = "1234-5",
+                            NumeroConta = "12345-6",
+                            IndPagamento = IndicadorPagamentoCIOT.APrazo,
+                            NumeroParcela = "1",
+                            DataVencimento = fimViagem,
+                            ValorParcela = valorFrete
+                        }
+                    }
+                };
+
+                using (var servico = new ServicoCIOT.DeclaracaoOperacaoTransporte(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return resultado.Temp != null
+                        ? FormatarErroCIOTEFrete(resultado.Temp)
+                        : $"Código: {resultado.Codigo}\r\nMensagem: {resultado.Mensagem}\r\n" +
+                          $"CIOT: {resultado.IdOperacaoTransporte}\r\nVerificador: {resultado.CodigoVerificador}";
+                }
+            });
+        }
+
+        private void btnEFreteConsultarCIOT_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var resultado = ConsultarOperacaoCIOTEFrete(configuracao);
+                return resultado.Temp != null
+                    ? FormatarErroCIOTEFrete(resultado.Temp)
+                    : $"CIOT: {resultado.CodigoIdentificacaoOperacao}\r\nVerificador: {resultado.CodigoVerificador}\r\n" +
+                      $"Situação: {resultado.EstadoCIOT}\r\nCódigo: {string.Join(", ", resultado.Codigo ?? new List<string>())}\r\n" +
+                      $"Mensagem: {string.Join(", ", resultado.Mensagem ?? new List<string>())}";
+            });
+        }
+
+        private void btnEFreteObterPdf_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                // Consulte pelo ID do cliente para usar o verificador atual, que pode ser XXXX durante a homologação na ANTT.
+                var consulta = ConsultarOperacaoCIOTEFrete(configuracao);
+                if (consulta.Temp != null)
+                {
+                    return FormatarErroCIOTEFrete(consulta.Temp);
+                }
+
+                if (string.IsNullOrWhiteSpace(consulta.CodigoIdentificacaoOperacao) || string.IsNullOrWhiteSpace(consulta.CodigoVerificador))
+                {
+                    return "A consulta eFrete não retornou o CIOT completo com código verificador.";
+                }
+
+                var xml = new XmlCIOT.ObterOperacaoTransportePdf
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    CodigoIdentificacaoOperacao = $"{consulta.CodigoIdentificacaoOperacao}/{consulta.CodigoVerificador}"
+                };
+
+                // Cada serviço carrega seu próprio endpoint na configuração.
+                using (var servico = new ServicoCIOT.ObterOperacaoTransportePdf(xml, CriarConfiguracaoCIOTEFrete()))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    if (resultado.Temp != null)
+                    {
+                        return FormatarErroCIOTEFrete(resultado.Temp);
+                    }
+
+                    if (!resultado.Sucesso || string.IsNullOrWhiteSpace(resultado.Pdf))
+                    {
+                        return resultado.Mensagem ?? "A eFrete não retornou o PDF da operação.";
+                    }
+
+                    using (var salvar = new SaveFileDialog
+                    {
+                        Filter = "Arquivos PDF (*.pdf)|*.pdf",
+                        FileName = $"CIOT-{consulta.CodigoIdentificacaoOperacao}.pdf"
+                    })
+                    {
+                        if (salvar.ShowDialog(this) != DialogResult.OK)
+                        {
+                            return null;
+                        }
+
+                        servico.GravarPDF(Path.GetDirectoryName(salvar.FileName), Path.GetFileName(salvar.FileName));
+                        return $"PDF salvo em {salvar.FileName}";
+                    }
+                }
+            });
+        }
+
+        private void btnEFreteConsultarSituacao_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.ConsultarSituacaoTransportador
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    CpfCnpjInteressado = MatrizCnpjCIOTEFrete,
+                    CpfCnpjTransportador = "12345678901",
+                    RNTRCTransportador = "012345678",
+                    DataPrevistaFimViagem = DateTime.Today.AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    PlacasConsulta = new List<string> { "ABC1D23" }
+                };
+
+                using (var servico = new ServicoCIOT.ConsultarSituacaoTransportador(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return resultado.Temp != null
+                        ? FormatarErroCIOTEFrete(resultado.Temp)
+                        : $"Transportador: {resultado.NomeRazaoSocialTransportador}\r\nRNTRC: {resultado.RNTRCTransportador}\r\n" +
+                          $"RNTRC ativo: {resultado.RNTRCAtivo}\r\nMensagem: {resultado.Mensagem}";
+                }
+            });
+        }
+
+        private void btnEFreteConsultarFrota_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.ConsultarFrotaTransportador
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    CpfCnpjInteressado = MatrizCnpjCIOTEFrete,
+                    CpfCnpjTransportador = "12345678901",
+                    RNTRCTransportador = "012345678",
+                    DataPrevistaFimViagem = DateTime.Today.AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Placas = new List<string> { "ABC1D23" }
+                };
+
+                using (var servico = new ServicoCIOT.ConsultarFrotaTransportador(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    if (resultado.Temp != null)
+                    {
+                        return FormatarErroCIOTEFrete(resultado.Temp);
+                    }
+
+                    var frota = resultado.Frota?.ConvertAll(veiculo => $"{veiculo.PlacaVeiculo} - {veiculo.SituacaoVeiculoFrotaTransportador}");
+                    return $"Mensagem: {resultado.Mensagem}\r\nRNTRC: {resultado.RNTRCTransportador}\r\n" +
+                           $"Frota:\r\n{string.Join(Environment.NewLine, frota ?? new List<string>())}";
+                }
+            });
+        }
+
+        private void btnEFreteEncerrarOperacao_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.EncerramentoOperacaoTransporte
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    // Substitua pelo código retornado na consulta do CIOT a encerrar.
+                    CodigoIdentificacaoOperacao = "123456789012/1234"
+                };
+
+                using (var servico = new ServicoCIOT.EncerramentoOperacaoTransporte(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return resultado.Temp != null
+                        ? FormatarErroCIOTEFrete(resultado.Temp)
+                        : $"Código: {resultado.Codigo}\r\nMensagem: {resultado.Mensagem}\r\nProtocolo: {resultado.Protocolo}";
+                }
+            });
+        }
+
+        private void btnEFreteCancelarOperacao_Click(object sender, EventArgs e)
+        {
+            ExecutarExemploCIOTEFrete(configuracao =>
+            {
+                var xml = new XmlCIOT.CancelamentoOperacaoTransporte
+                {
+                    ProvedorCIOT = ProvedorCIOT.EFrete,
+                    // Substitua pelo código retornado na consulta do CIOT a cancelar.
+                    CodigoIdentificacaoOperacao = "123456789012/1234",
+                    MotivoCancelamento = "Operação de teste não realizada"
+                };
+
+                using (var servico = new ServicoCIOT.CancelamentoOperacaoTransporte(xml, configuracao))
+                {
+                    servico.Executar();
+                    var resultado = servico.Result;
+                    return resultado.Temp != null
+                        ? FormatarErroCIOTEFrete(resultado.Temp)
+                        : $"Código: {resultado.Codigo}\r\nMensagem: {resultado.Mensagem}\r\nProtocolo: {resultado.Protocolo}";
+                }
+            });
+        }
+
+        private static XmlCIOT.RetConsultarCIOTGerado ConsultarOperacaoCIOTEFrete(Configuracao configuracao)
+        {
+            var xml = new XmlCIOT.ConsultarCIOTGerado
+            {
+                ProvedorCIOT = ProvedorCIOT.EFrete,
+                MatrizCNPJ = MatrizCnpjCIOTEFrete,
+                IdOperacaoCliente = IdOperacaoClienteCIOTEFrete
+            };
+
+            using (var servico = new ServicoCIOT.ConsultarCIOTGerado(xml, configuracao))
+            {
+                servico.Executar();
+                return servico.Result;
+            }
+        }
+
+        private static Configuracao CriarConfiguracaoCIOTEFrete()
+        {
+            // Use as credenciais de homologação fornecidas pela eFrete e substitua os dados fictícios dos exemplos.
+            return new Configuracao
+            {
+                TipoDFe = TipoDFe.CIOT,
+                TipoEmissao = TipoEmissao.Normal,
+                TipoAmbiente = TipoAmbiente.Homologacao,
+                EFreteIntegrador = Environment.GetEnvironmentVariable("EFRETE_INTEGRADOR"),
+                EFreteToken = Environment.GetEnvironmentVariable("EFRETE_TOKEN")
+            };
+        }
+
+        private void ExecutarExemploCIOTEFrete(Func<Configuracao, string> executar)
+        {
+            var configuracao = CriarConfiguracaoCIOTEFrete();
+            if (string.IsNullOrWhiteSpace(configuracao.EFreteIntegrador) || string.IsNullOrWhiteSpace(configuracao.EFreteToken))
+            {
+                MessageBox.Show(this, "Defina EFRETE_INTEGRADOR e EFRETE_TOKEN com os dados de homologação antes de iniciar o aplicativo.", "CIOT eFrete");
+                return;
+            }
+
+            try
+            {
+                var mensagem = executar(configuracao);
+                if (!string.IsNullOrEmpty(mensagem))
+                {
+                    MessageBox.Show(this, mensagem, "CIOT eFrete");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "CIOT eFrete", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static string FormatarCadastroCIOTEFrete(XmlCIOT.RetCadastroEFreteBase resultado, string mensagemSucesso)
+        {
+            if (resultado.Temp != null)
+            {
+                return FormatarErroCIOTEFrete(resultado.Temp);
+            }
+
+            return resultado.Sucesso ? mensagemSucesso : $"Código: {resultado.Codigo}\r\nMensagem: {resultado.Mensagem}";
+        }
+
+        private static string FormatarErroCIOTEFrete(XmlCIOT.Temp erro)
+            => $"Código: {erro.Error}\r\nMensagem: {erro.Message}";
 
         private void btnDistribuicaoNFSe_Click(object sender, EventArgs e)
         {
