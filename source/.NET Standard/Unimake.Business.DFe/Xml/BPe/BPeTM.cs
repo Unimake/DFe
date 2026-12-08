@@ -311,7 +311,7 @@ namespace Unimake.Business.DFe.Xml.BPeTM
         [XmlElement("gCompraGov")]
         public CompraGovReduzido GCompraGov { get; set; }
 
-        /// <summary>Indicador de BP-e de fornecimento, que dispensa a confirmação de embarque.</summary>
+        /// <summary>Indicador de BP-e de fornecimento mantido para leitura de XMLs anteriores à remoção da tag do leiaute.</summary>
         [XmlElement("indFornecimento")]
 #if INTEROP
         public IndicadorFornecimentoBPe IndFornecimento { get; set; } = (IndicadorFornecimentoBPe)(-1);
@@ -319,12 +319,8 @@ namespace Unimake.Business.DFe.Xml.BPeTM
         public IndicadorFornecimentoBPe? IndFornecimento { get; set; }
 #endif
 
-        /// <summary>Indica se o BP-e de fornecimento foi informado.</summary>
-#if INTEROP
-        public bool ShouldSerializeIndFornecimento() => IndFornecimento != (IndicadorFornecimentoBPe)(-1);
-#else
-        public bool ShouldSerializeIndFornecimento() => IndFornecimento.HasValue;
-#endif
+        /// <summary>Suprime o indicador de fornecimento na geração do XML do BP-e metropolitano.</summary>
+        public bool ShouldSerializeIndFornecimento() => false;
 
 #if INTEROP
         public bool ShouldSerializeDhContField() => DhCont > DateTime.MinValue;

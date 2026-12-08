@@ -49,10 +49,6 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             var inf = original.DocumentElement["infBPe"];
             if (informado)
             {
-                if (documento == "BPeTM")
-                {
-                    Campo(inf["ide"], "indFornecimento", "1");
-                }
                 if (documento != "BPeTM")
                 {
                     Campo(Campo(inf["ide"], "gMultaJuros"), "chBPeRef", "35260712345678000195630010000000011234567890");
@@ -114,7 +110,6 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                     var metro = XMLUtility.Deserializar<BPeTMXml.BPeTM>(original);
                     emit = metro.InfBPe.Emit;
                     impostos = metro.InfBPe.DetBPeTM[0].Det[0].Imp.IBSCBS;
-                    Assert.Equal(informado, metro.InfBPe.Ide.ShouldSerializeIndFornecimento());
                     Assert.Equal(informado, metro.InfBPe.Total.IBSCBSTot.GTribSN != null);
                     gerado = metro.GerarXML();
                     break;

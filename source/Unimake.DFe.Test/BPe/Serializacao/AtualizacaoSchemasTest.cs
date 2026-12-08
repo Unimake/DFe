@@ -50,6 +50,48 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             Assert.Equal(valor.Value.ToString("F2", CultureInfo.InvariantCulture), campo.InnerText);
         }
 
+        [Fact]
+        [Trait("DFe", "BPe")]
+        public void BPeTMLeIndicadorLegadoEOmiteNoLeiauteAtual()
+        {
+            var original = LerModelo("BPeTM");
+            var ide = original.DocumentElement["infBPe"]["ide"];
+            var indicador = original.CreateElement("indFornecimento", NamespaceBPe);
+            indicador.InnerText = "1";
+            ide.AppendChild(indicador);
+            Validar(original, "bpeTM", false, "indFornecimento");
+
+            var modelo = XMLUtility.Deserializar<BPeTMXml.BPeTM>(original);
+            Assert.Equal(IndicadorFornecimentoBPe.Fornecimento, modelo.InfBPe.Ide.IndFornecimento);
+            var gerado = modelo.GerarXML();
+            Assert.Empty(gerado.GetElementsByTagName("indFornecimento", NamespaceBPe));
+            Validar(gerado, "bpeTM");
+
+            var processado = new BPeTMXml.BPeTMProc
+            {
+                Versao = "1.00",
+                BPeTM = modelo,
+                ProtBPe = XMLUtility.Deserializar<BPeXml.RetBPe>(
+                    File.ReadAllText(@"..\..\..\BPe\Resources\retBPe.xml")).ProtBPe
+            }.GerarXML();
+            Assert.Empty(processado.GetElementsByTagName("indFornecimento", NamespaceBPe));
+            Validar(processado, "procBPeTM");
+        }
+
+        [Theory]
+        [Trait("DFe", "BPe")]
+        [InlineData("passageiro.teste@example.com.br", true)]
+        [InlineData("passageiro teste@example.com", false)]
+        [InlineData("passageiro@example.c", false)]
+        public void SchemaAplicaNovoFormatoDeEmailDoPassageiro(string email, bool valido)
+        {
+            var modelo = XMLUtility.Deserializar<BPeXml.BPe>(LerModelo("BPe"));
+            modelo.InfBPe.InfPassagem.InfPassageiro.Email = email;
+            var gerado = modelo.GerarXML();
+            Assert.Equal(email, gerado.DocumentElement["infBPe"]["infPassagem"]["infPassageiro"]["email"].InnerText);
+            Validar(gerado, "bpe", valido, "email");
+        }
+
         [Theory]
         [Trait("DFe", "BPe")]
         [InlineData("BPe", 81.82d)]
