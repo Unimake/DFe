@@ -3,6 +3,8 @@
 using System.Runtime.InteropServices;
 #endif
 using System;
+using System.Globalization;
+using System.Xml;
 using System.Xml.Serialization;
 using Unimake.Business.DFe.Servicos;
 
@@ -40,6 +42,33 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         /// </summary>
         [XmlElement("Signature", Namespace = "http://www.w3.org/2000/09/xmldsig#")]
         public Signature Signature { get; set; }
+
+        /// <inheritdoc/>
+        public override XmlDocument GerarXML() => AjustarNumerosEventos102(base.GerarXML());
+
+        internal static XmlDocument AjustarNumerosEventos102(XmlDocument xml)
+        {
+            foreach (XmlElement evento in xml.GetElementsByTagName("evento", NfseNs.Ns))
+            {
+                if (evento.GetAttribute("versao") != "1.02")
+                {
+                    continue;
+                }
+
+                var infEvento = evento["infEvento", NfseNs.Ns];
+                var numeroLegado = infEvento?["nDFe", NfseNs.Ns];
+                if (numeroLegado == null)
+                {
+                    continue;
+                }
+
+                var numero = xml.CreateElement(numeroLegado.Prefix, "nDFSe", NfseNs.Ns);
+                numero.InnerText = numeroLegado.InnerText;
+                infEvento.ReplaceChild(numero, numeroLegado);
+            }
+
+            return xml;
+        }
     }
 
     /// <summary>
@@ -54,6 +83,8 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
     [XmlType("infEvento", Namespace = NfseNs.Ns)]
     public class InfEvento
     {
+        private int numeroDocumentoLegado;
+
         /// <summary>
         /// Identificador do evento.
         /// </summary>
@@ -103,13 +134,52 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         /// Número do documento fiscal eletrônico.
         /// </summary>
         [XmlElement("nDFe", Namespace = NfseNs.Ns)]
-        public int NDFe { get; set; }
+        public int NDFe
+        {
+            get => int.TryParse(NDFSe, out var numero) ? numero : numeroDocumentoLegado;
+            set
+            {
+                numeroDocumentoLegado = value;
+                if (!string.IsNullOrEmpty(NDFSe))
+                {
+                    NDFSe = value.ToString(CultureInfo.InvariantCulture);
+                }
+            }
+        }
+
+        /// <summary>Representação XML do número do documento no leiaute nacional.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("nDFSe", Namespace = NfseNs.Ns)]
+        public string NDFSeField
+        {
+            get => string.IsNullOrEmpty(NDFSe) ? null : NDFSe;
+            set => NDFSe = value;
+        }
+
+        /// <summary>Representante do emitente do evento no leiaute 1.02.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("emitRepres", Namespace = NfseNs.Ns)]
+        public EmitRepres EmitRepres { get; set; }
+
+        /// <summary>Preserva a forma legada quando o número oficial do documento não foi informado.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public bool ShouldSerializeNDFe() => string.IsNullOrEmpty(NDFSe);
 
         /// <summary>
         /// Pedido de registro de evento original (retornado pelo servidor).
         /// </summary>
         [XmlElement("pedRegEvento", Namespace = NfseNs.Ns)]
         public PedRegEvento PedRegEvento { get; set; }
+
+        /// <summary>Número do documento no leiaute nacional, com até 13 dígitos.</summary>
+        [XmlIgnore]
+        public string NDFSe { get; set; }
     }
 
     #endregion

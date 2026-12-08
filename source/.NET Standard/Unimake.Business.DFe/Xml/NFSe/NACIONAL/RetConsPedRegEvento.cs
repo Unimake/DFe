@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 #endif
 using System;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
@@ -48,6 +49,9 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         /// </summary>
         [XmlElement("erro")]
         public Erro Erro { get; set; }
+
+        /// <inheritdoc/>
+        public override XmlDocument GerarXML() => Evento.AjustarNumerosEventos102(base.GerarXML());
     }
 
     /// <summary>

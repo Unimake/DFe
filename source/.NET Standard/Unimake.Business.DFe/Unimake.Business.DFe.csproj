@@ -1481,6 +1481,7 @@
 		<None Remove="Xml\Schemas\NFSe\NACIONAL\tiposSimples_v1.01.xsd" />
 		<None Remove="Xml\Schemas\NFSe\NACIONAL\xmldsig-core-schema.xsd" />
 		<None Remove="Xml\Schemas\NFSe\NACIONAL\xmldsig-core-schema_v1.00.xsd" />
+		<None Remove="Xml\Schemas\NFSe\NACIONAL\1.02\*.xsd" />
 		<None Remove="Xml\Schemas\NFSe\NOBESISTEMAS\nfse.xsd" />
 		<None Remove="Xml\Schemas\NFSe\NOBESISTEMAS\xmldsig-core-schema20020212.xsd" />
 		<None Remove="Xml\Schemas\NFSe\PAULISTANA\ConsultaGuia_v01.xsd" />
@@ -3750,6 +3751,9 @@
 		<EmbeddedResource Include="Xml\Schemas\NFSe\NACIONAL\tiposEventos_v1.01.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\NFSe\NACIONAL\tiposSimples_v1.01.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\NFSe\NACIONAL\xmldsig-core-schema.xsd" />
+		<EmbeddedResource Include="Xml\Schemas\NFSe\NACIONAL\1.02\*.xsd">
+			<LogicalName>Unimake.Business.DFe.Xml.Schemas.NFSe.NACIONAL.1.02.%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
 		<EmbeddedResource Include="Xml\Schemas\NFSe\NOBESISTEMAS\nfse.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\NFSe\NOBESISTEMAS\xmldsig-core-schema20020212.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\NFSe\PAULISTANA\ConsultaGuia_v01.xsd" />

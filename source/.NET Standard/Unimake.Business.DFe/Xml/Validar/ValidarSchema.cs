@@ -156,6 +156,12 @@ namespace Unimake.Business.DFe
                 ? arqSchema.Substring(idx + pesquisar.Length)
                 : arqSchema; // fallback
 
+            if (padraoNFSe == Servicos.PadraoNFSe.NACIONAL &&
+                schemaPrincipal.StartsWith("1.02.", StringComparison.Ordinal))
+            {
+                schemaPrincipal = schemaPrincipal.Substring("1.02.".Length);
+            }
+
             // Base do resource (prefixo até antes do nome do arquivo)
             var resourceBase = arquivoResource.EndsWith(schemaPrincipal, StringComparison.Ordinal)
                 ? arquivoResource.Substring(0, arquivoResource.Length - schemaPrincipal.Length)

@@ -18957,6 +18957,26 @@ namespace Unimake.Business.DFe.Servicos
     }
     #endregion Indicador de destinatário NFS-e RTC
 
+    #region Indicador de representação do emitente da NFS-e Nacional
+    /// <summary>
+    /// Forma de representação do emitente da NFS-e Nacional.
+    /// </summary>
+    public enum IndicadorRepresentacaoNFSe
+    {
+        /// <summary>Representante legal.</summary>
+        [XmlEnum("1")]
+        RepresentanteLegal = 1,
+
+        /// <summary>Representação pelo CNPJ raiz.</summary>
+        [XmlEnum("2")]
+        CNPJRaiz = 2,
+
+        /// <summary>Procurador.</summary>
+        [XmlEnum("3")]
+        Procurador = 3
+    }
+    #endregion Indicador de representação do emitente da NFS-e Nacional
+
     #region Código de justificativa para substituição de NFS-e NACIONAL
     /// <summary>
     /// Código de justificativa para substituição de NFS-e NACIONAL

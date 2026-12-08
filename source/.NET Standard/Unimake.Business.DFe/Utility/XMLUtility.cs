@@ -221,13 +221,18 @@ namespace Unimake.Business.DFe.Utility
         {
             chave = NormalizarChaveNFSeSemDV(chave);
 
-            if (!Regex.IsMatch(chave, @"^[0-9]{9}[0-9A-Z]{14}[0-9]{26}$") || TipoCNPJ(chave.Substring(9, 14)) == "I")
+            if (!Regex.IsMatch(chave, @"\A" + FormatoChaveNFSeSemDV + @"\z") || TipoCNPJ(chave.Substring(9, 14)) == "I")
             {
                 throw new Exception("CNPJ ou CPF que compõe a chave é inválido.");
             }
 
             return CalcularDVModulo11Alfa(chave);
         }
+
+        private const string FormatoChaveNFSeSemDV = @"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}";
+
+        internal static bool TemFormatoChaveNFSe(string chave) =>
+            chave != null && Regex.IsMatch(chave, @"\A" + FormatoChaveNFSeSemDV + @"[0-9]\z");
 
         private static string NormalizarChaveNFSeSemDV(string chave)
         {

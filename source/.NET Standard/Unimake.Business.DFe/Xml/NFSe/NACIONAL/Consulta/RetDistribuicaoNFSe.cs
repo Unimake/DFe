@@ -27,6 +27,9 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.Consulta
     [XmlRoot("temp")]
     public class RetDistribuicaoNFSe : XMLBase
     {
+        /// <inheritdoc/>
+        public override XmlDocument GerarXML() => EventoNacional.AjustarNumerosEventos102(base.GerarXML());
+
         /// <summary>
         /// Status do processamento (ex: DOCUMENTOS_LOCALIZADOS, NENHUM_DOCUMENTO_LOCALIZADO, REJEICAO)
         /// </summary>

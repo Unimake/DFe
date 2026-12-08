@@ -64,7 +64,59 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         public override XmlDocument GerarXML()
         {
             DefinirLeiauteCServ();
-            return base.GerarXML();
+            var xml = base.GerarXML();
+            AjustarLeiaute102(xml.DocumentElement);
+            return xml;
+        }
+
+        internal static void AjustarLeiaute102(XmlElement dps)
+        {
+            if (dps?.GetAttribute("versao") != "1.02")
+            {
+                return;
+            }
+
+            var infDps = dps["infDPS", Nfse.Ns];
+            var ibscbs = infDps?["IBSCBS", Nfse.Ns];
+            if (ibscbs == null)
+            {
+                return;
+            }
+
+            var depoisDoDestinatario = infDps["interm", Nfse.Ns] ?? infDps["serv", Nfse.Ns] ??
+                infDps["valores", Nfse.Ns] ?? ibscbs;
+            foreach (var nome in new[] { "indDest", "dest" })
+            {
+                var legado = ibscbs[nome, Nfse.Ns];
+                if (legado == null)
+                {
+                    continue;
+                }
+
+                if (infDps[nome, Nfse.Ns] == null)
+                {
+                    var proximo = nome == "indDest" ? infDps["dest", Nfse.Ns] ?? depoisDoDestinatario : depoisDoDestinatario;
+                    infDps.InsertBefore(legado, proximo);
+                }
+                else
+                {
+                    ibscbs.RemoveChild(legado);
+                }
+            }
+
+            var condominios = ibscbs["condominios", Nfse.Ns];
+            if (condominios != null)
+            {
+                foreach (XmlElement desconto in condominios.GetElementsByTagName("gDesconto", Nfse.Ns))
+                {
+                    var descricao = desconto["xTpDesconto", Nfse.Ns];
+                    var valor = desconto["vDesconto", Nfse.Ns];
+                    if (descricao != null && valor != null)
+                    {
+                        desconto.InsertBefore(descricao, valor);
+                    }
+                }
+            }
         }
 
         internal void DefinirLeiauteCServ()
@@ -80,7 +132,8 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         {
             var trib = InfDPS?.IBSCBS?.Valores?.Trib;
             return InfDPS != null &&
-                (InfDPS.FinNFSeInformada ||
+                (Versao == "1.02" ||
+                 InfDPS.FinNFSeInformada ||
                  !string.IsNullOrWhiteSpace(trib?.CST) ||
                  !string.IsNullOrWhiteSpace(trib?.CClassTrib));
         }

@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 using System;
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Serialization;
 using Unimake.Business.DFe.Servicos;
@@ -54,6 +56,7 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.NFSe
             xmlElementNFSe.SetAttribute("xmlns", attribute.Namespace);
             var xmlElementDPS = (XmlElement)xmlDocument.GetElementsByTagName("DPS")[0];
             xmlElementDPS.SetAttribute("xmlns", attribute.Namespace);
+            DPS.AjustarLeiaute102(xmlElementDPS);
 
             return xmlDocument;
         }
@@ -219,6 +222,15 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.NFSe
         public Emit Emit { get; set; }
 
         /// <summary>
+        /// Representante do emitente da NFS-e no leiaute 1.02.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("emitRepres")]
+        public EmitRepres EmitRepres { get; set; }
+
+        /// <summary>
         /// Valores/tributos da NFS-e.
         /// </summary>
         [XmlElement("valores", Type = typeof(ValoresInfNFSe))]
@@ -283,7 +295,7 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.NFSe
         }
 
         /// <summary>
-        /// Monta o Id da NFS-e no padrão: "NFS" + cMun(7) + ambGer(1) + tpInsc(1) + inscrFed(14, podendo ser alfanumérica para CNPJ) + nNFSe(13) + anoMes(4) + cNum(9) + DV(1)
+        /// Monta o Id da NFS-e com o código previsto pela versão da DPS vinculada.
         /// </summary>
         private string MontarIdNFSe()
         {
@@ -298,7 +310,9 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.NFSe
                 NumeroDoctoFiscal = NNFSe,
                 AnoEmissao = (DhProc.Year % 100).ToString("D2"),
                 MesEmissao = DhProc.Month.ToString("00"),
-                CodigoNumerico = XMLUtility.GerarCodigoNumerico(Convert.ToInt32(NNFSe), 9).ToString("000000000")
+                CodigoNumerico = DPS.Versao == "1.02"
+                    ? MontarCodigoChave102()
+                    : XMLUtility.GerarCodigoNumerico(Convert.ToInt32(NNFSe), 9).ToString("000000000")
             };
 
             var chaveNFSe = MontarChaveNFSe(ref conteudoChaveNFSe);
@@ -307,11 +321,56 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.NFSe
         }
 
         /// <summary>
-        /// Código numérico (9 dígitos) usado na composição do Id.
-        /// É gerado automaticamente caso não seja informado.
+        /// Código usado na composição do Id. Na versão 1.02, aceita quatro caracteres
+        /// alfanuméricos e é gerado automaticamente quando não for informado.
         /// </summary>
         [XmlIgnore]
         public string CNum { get; set; }
+
+        private string MontarCodigoChave102()
+        {
+            var serie = DPS.InfDPS.Serie;
+            if (serie == null || !Regex.IsMatch(serie, @"\A[0-9]{1,5}\z"))
+            {
+                throw new InvalidOperationException("Informe a série da DPS com até cinco dígitos para gerar o Id da NFS-e 1.02.");
+            }
+
+            var codigo = string.IsNullOrWhiteSpace(CNum) ? GerarCodigoChave102() : CNum.ToUpperInvariant();
+            if (!Regex.IsMatch(codigo, @"\A[0-9A-Z]{4}\z"))
+            {
+                throw new InvalidOperationException("O código da chave da NFS-e 1.02 deve ter quatro caracteres alfanuméricos.");
+            }
+
+            return serie.PadLeft(5, '0') + codigo;
+        }
+
+        private static string GerarCodigoChave102()
+        {
+            const string caracteres = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            var codigo = new char[4];
+            var sorteio = new byte[4];
+            var indice = 0;
+            using (var gerador = RandomNumberGenerator.Create())
+            {
+                while (indice < codigo.Length)
+                {
+                    gerador.GetBytes(sorteio);
+                    foreach (var valor in sorteio)
+                    {
+                        if (valor < 252)
+                        {
+                            codigo[indice++] = caracteres[valor % caracteres.Length];
+                            if (indice == codigo.Length)
+                            {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return new string(codigo);
+        }
 
         private static int CalcularDVModulo11(string chaveNumerica)
         {
