@@ -424,6 +424,9 @@ MigrationBackup/
 # Credenciais, tíquetes e execução real local da apuração assistida CBS
 /.local/aacbs/
 
+# XMLs locais de homologação da NFS-e Nacional
+/.local/nfse-nacional/
+
 # Checkpoints intermediários da AACBS; a evidência final é versionada
 /docsplan/aacbs/evidencias/AACBS-002/tentativa-0001/CHECKPOINT.csv
 /docsplan/aacbs/evidencias/AACBS-002/tentativa-0001/CHECKPOINT-0002.csv
