@@ -77,7 +77,7 @@ namespace Unimake.Business.DFe.Utility
             if (config.Servico == Servico.NFSeConsultarNfsePorRps)
             {
                 var chave = raiz.SelectSingleNode("./*[local-name()='chaveAcesso']");
-                r.Reconhecida = chave != null && chave.InnerText.Length == 50 && ApenasDigitos(chave.InnerText);
+                r.Reconhecida = XMLUtility.TemFormatoChaveNFSe(chave?.InnerText);
             }
             else if (config.Servico == Servico.NFSeConsultarDistribuicaoNFSeNSU || config.Servico == Servico.NFSeConsultarEventosNFSeChaveAcesso)
             {
@@ -122,12 +122,6 @@ namespace Unimake.Business.DFe.Utility
                 }
             }
             if (r.Inconclusiva) r.Limitacao = "O contrato de resposta NFS-e foi reconhecido, mas há código sem interpretação cadastrada. Isso não confirma funcionamento normal nem indisponibilidade.";
-        }
-
-        private static bool ApenasDigitos(string texto)
-        {
-            foreach (var c in texto) if (c < '0' || c > '9') return false;
-            return true;
         }
 
         private static bool RaizDoServico(Servico servico, string raiz)

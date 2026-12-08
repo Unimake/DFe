@@ -119,13 +119,16 @@ namespace Unimake.DFe.Test.Utility.Rede
         }
 
         [Theory]
-        [InlineData(50, StatusDisponibilidade.Operacional)]
-        [InlineData(44, StatusDisponibilidade.Inconclusivo)]
+        [InlineData("410690221234567800019500000000000001261000001A1Z20", StatusDisponibilidade.Operacional)]
+        [InlineData("41069022123456780001950000000000000126100000111110", StatusDisponibilidade.Operacional)]
+        [InlineData("410690221234567800019500000000000001261000001A1Z2B", StatusDisponibilidade.Inconclusivo)]
+        [InlineData("A10690221234567800019500000000000001261000001A1Z20", StatusDisponibilidade.Inconclusivo)]
+        [InlineData("41069022123456780001950000000000001261000001", StatusDisponibilidade.Inconclusivo)]
         [Trait("Utility", "Disponibilidade")]
-        public void NacionalConsultaDpsExigeChaveDoContrato(int tamanho, StatusDisponibilidade status)
+        public void NacionalConsultaDpsExigeChaveDoContrato(string chave, StatusDisponibilidade status)
         {
             var config = Config(TipoDFe.NFSe, Servico.NFSeConsultarNfsePorRps); config.PadraoNFSe = PadraoNFSe.NACIONAL;
-            Assert.Equal(status, Executar(config, "<temp><chaveAcesso>" + new string('1', tamanho) + "</chaveAcesso></temp>").Status);
+            Assert.Equal(status, Executar(config, "<temp><chaveAcesso>" + chave + "</chaveAcesso></temp>").Status);
         }
 
         [Theory]
