@@ -8,13 +8,14 @@ using Xunit;
 
 namespace Unimake.DFe.Test.BPe.Validacao
 {
-    public class EventosSimplesNacionalValidacaoTest
+    public class EventosBPeValidacaoTest
     {
         private static XmlDocument LerEvento(string codigo)
         {
             var xml = new XmlDocument();
             var arquivo = codigo == "412140" ? "eventoBPe-412140-tributacao-sn.xml"
                 : codigo == "412141" ? "eventoBPe-412141-canc-tributacao-sn.xml"
+                : codigo == "112140" ? "eventoBPe-112140-fornecimento-nao-realizado.xml"
                 : "eventoBPe-110301-canc-vinc-pgto.xml";
             xml.Load(System.IO.Path.Combine(@"..\..\..\BPe\Resources", arquivo));
             return xml;
@@ -48,6 +49,7 @@ namespace Unimake.DFe.Test.BPe.Validacao
         [InlineData("412140")]
         [InlineData("412141")]
         [InlineData("110301")]
+        [InlineData("112140")]
         public void DeveValidarEventoPeloCatalogoCentralizado(string codigo)
         {
             var xml = LerEvento(codigo);
@@ -62,6 +64,7 @@ namespace Unimake.DFe.Test.BPe.Validacao
         [Trait("DFe", "BPe")]
         [InlineData("412140")]
         [InlineData("412141")]
+        [InlineData("112140")]
         public void DeveRejeitarPayloadInvalidoPeloSchemaEspecifico(string codigo)
         {
             var xml = LerEvento(codigo);

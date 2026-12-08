@@ -3183,6 +3183,11 @@
 					<SchemaArquivoEspecifico>evCancVincPgto_v1.00.xsd</SchemaArquivoEspecifico>
 				</Tipo>
 				<Tipo>
+					<ID>112140</ID>
+					<SchemaArquivo>eventoBPe_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>evFornecNaoRealizBPe_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
 					<ID>412140</ID>
 					<SchemaArquivo>eventoBPe_v1.00.xsd</SchemaArquivo>
 					<SchemaArquivoEspecifico>evTributacaoSN_v1.00.xsd</SchemaArquivoEspecifico>

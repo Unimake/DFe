@@ -20888,7 +20888,11 @@ namespace Unimake.Business.DFe.Servicos
 
         /// <summary>412141 - Cancelamento da tributação do Simples Nacional.</summary>
         [XmlEnum("412141")]
-        CancelamentoTributacaoSimplesNacional = 412141
+        CancelamentoTributacaoSimplesNacional = 412141,
+
+        /// <summary>112140 - Fornecimento não realizado.</summary>
+        [XmlEnum("112140")]
+        FornecimentoNaoRealizado = 112140
     }
 
     /// <summary>Indicador de BP-e de fornecimento.</summary>

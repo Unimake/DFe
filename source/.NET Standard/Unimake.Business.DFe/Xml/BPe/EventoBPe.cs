@@ -191,6 +191,55 @@ namespace Unimake.Business.DFe.Xml.BPe
         /// <summary>Evento de cancelamento da tributação do Simples Nacional.</summary>
         [XmlElement("evCancTribSN")]
         public EvCancTribSN EvCancTribSN { get; set; }
+
+        /// <summary>Evento de fornecimento não realizado.</summary>
+        [XmlElement("evFornNaoRealizBPe")]
+        public EvFornNaoRealizBPe EvFornNaoRealizBPe { get; set; }
+    }
+
+    /// <summary>
+    /// Detalhamento do evento de fornecimento não realizado do BP-e.
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.BPe.EvFornNaoRealizBPe")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlRoot("evFornNaoRealizBPe", Namespace = "http://www.portalfiscal.inf.br/bpe", IsNullable = false)]
+    public class EvFornNaoRealizBPe : XMLBase
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento")]
+        public string DescEvento { get; set; } = "Fornecimento Nao Realizado";
+
+        /// <summary>Número do protocolo de autorização do BP-e.</summary>
+        [XmlElement("nProt")]
+        public string NProt { get; set; }
+
+        /// <summary>Valor do IBS.</summary>
+        [XmlIgnore]
+        public double VIBS { get; set; }
+
+        /// <summary>Valor do IBS serializado no XML.</summary>
+        [XmlElement("vIBS")]
+        public string VIBSField
+        {
+            get => BPeFormat.Format2(VIBS);
+            set => VIBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor da CBS.</summary>
+        [XmlIgnore]
+        public double VCBS { get; set; }
+
+        /// <summary>Valor da CBS serializado no XML.</summary>
+        [XmlElement("vCBS")]
+        public string VCBSField
+        {
+            get => BPeFormat.Format2(VCBS);
+            set => VCBS = Converter.ToDouble(value);
+        }
     }
 
     /// <summary>

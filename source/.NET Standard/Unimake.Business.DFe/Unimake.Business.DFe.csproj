@@ -770,6 +770,7 @@
 		<None Remove="Xml\Schemas\BPe\eventoBPeTiposBasico_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\eventoBPe_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evExcessoBagagem_v1.00.xsd" />
+		<None Remove="Xml\Schemas\BPe\evFornecNaoRealizBPe_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evNaoEmbBPe_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evVincPgto_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\procBPeTM_v1.00.xsd" />
@@ -2457,6 +2458,7 @@
 		<EmbeddedResource Include="Xml\Schemas\BPe\eventoBPeTiposBasico_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\eventoBPe_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evExcessoBagagem_v1.00.xsd" />
+		<EmbeddedResource Include="Xml\Schemas\BPe\evFornecNaoRealizBPe_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evNaoEmbBPe_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evVincPgto_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\procBPeTM_v1.00.xsd" />
