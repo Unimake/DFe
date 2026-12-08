@@ -1703,6 +1703,12 @@ namespace Unimake.Business.DFe.Xml.NFGas
         [XmlElement("gCBS")]
         public GCBSTot GCBS { get; set; }
 
+        /// <summary>
+        /// Totalização do IBS e da CBS do Simples Nacional.
+        /// </summary>
+        [XmlElement("gTribSN")]
+        public GTribSNTot GTribSN { get; set; }
+
         [XmlElement("gEstornoCred")]
         public GEstornoCred GEstornoCred { get; set; }
 
@@ -1759,6 +1765,29 @@ namespace Unimake.Business.DFe.Xml.NFGas
 
         [XmlElement("vCBS")]
         public string VCBS { get; set; }
+    }
+
+    /// <summary>
+    /// Valores totais do IBS e da CBS do Simples Nacional na NFGas.
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFGas.GTribSNTot")]
+    [ComVisible(true)]
+#endif
+    public class GTribSNTot
+    {
+        /// <summary>
+        /// Valor total do IBS do Simples Nacional.
+        /// </summary>
+        [XmlElement("vIBSSN")]
+        public string VIBSSN { get; set; }
+
+        /// <summary>
+        /// Valor total da CBS do Simples Nacional.
+        /// </summary>
+        [XmlElement("vCBSSN")]
+        public string VCBSSN { get; set; }
     }
 
     public class GEstornoCred
