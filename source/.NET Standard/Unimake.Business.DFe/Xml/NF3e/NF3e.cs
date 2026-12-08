@@ -4010,10 +4010,59 @@ namespace Unimake.Business.DFe.Xml.NF3e
         public GCBSTot GCBS { get; set; }
 
         /// <summary>
+        /// Totalização do IBS e da CBS do Simples Nacional
+        /// </summary>
+        [XmlElement("gTribSN")]
+        public GTribSNTot GTribSN { get; set; }
+
+        /// <summary>
         /// Total do Estorno de crédito
         /// </summary>
         [XmlElement("gEstornoCred")]
         public GEstornoCred GEstornoCred { get; set; }
+    }
+
+    /// <summary>
+    /// Totalização do IBS e da CBS do Simples Nacional
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NF3e.GTribSNTot")]
+    [ComVisible(true)]
+#endif
+    public class GTribSNTot
+    {
+        /// <summary>
+        /// Valor total do IBS do Simples Nacional
+        /// </summary>
+        [XmlIgnore]
+        public double VIBSSN { get; set; }
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VIBSSN
+        /// </summary>
+        [XmlElement("vIBSSN")]
+        public string VIBSSNField
+        {
+            get => VIBSSN.ToString("F2", CultureInfo.InvariantCulture);
+            set => VIBSSN = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor total da CBS do Simples Nacional
+        /// </summary>
+        [XmlIgnore]
+        public double VCBSSN { get; set; }
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VCBSSN
+        /// </summary>
+        [XmlElement("vCBSSN")]
+        public string VCBSSNField
+        {
+            get => VCBSSN.ToString("F2", CultureInfo.InvariantCulture);
+            set => VCBSSN = Converter.ToDouble(value);
+        }
     }
 
     /// <summary>
