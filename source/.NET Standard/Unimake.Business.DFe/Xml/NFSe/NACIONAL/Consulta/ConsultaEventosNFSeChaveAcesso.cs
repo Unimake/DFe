@@ -39,5 +39,14 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.Consulta
                 ChaveNFSeField = value;
             }
         }
+
+        /// <summary>
+        /// Versão do envelope de consulta. Quando omitida, preserva o XML sem atributo de versão.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlAttribute("versao", DataType = "token")]
+        public string Versao { get; set; }
     }
 }

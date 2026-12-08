@@ -49,5 +49,14 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL.Consulta
         public bool ShouldSerializeLote() => !string.IsNullOrWhiteSpace(Lote);
         public bool ShouldSerializeCnpjConsulta() => !string.IsNullOrWhiteSpace(CnpjConsulta);
         #endregion ShouldSerialize
+
+        /// <summary>
+        /// Versão do envelope de consulta. Quando omitida, preserva o XML sem atributo de versão.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlAttribute("versao", DataType = "token")]
+        public string Versao { get; set; }
     }
 }

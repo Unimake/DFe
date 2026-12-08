@@ -5,16 +5,28 @@
 			<Descricao>Envio do DPS - Síncrono</Descricao>
 			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse</RequestURIHomologacao>
-			<!-- Preencher por ambiente após a confirmação das URLs oficiais. -->
-			<RequestURIProducaoNT009 />
-			<RequestURIHomologacaoNT009 />
 			<MetodoAPI>post</MetodoAPI>
 			<WebActionProducao>dpsXmlGZipB64</WebActionProducao>
 			<WebSoapString></WebSoapString>
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
 			<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
-			<SchemaVersao></SchemaVersao>
+			<SchemaVersao>1.01</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</GerarNfse>
+		<GerarNfse versao="1.02">
+			<Descricao>Envio da DPS - Síncrono</Descricao>
+			<!-- Preencher o endereço de produção após a confirmação oficial. -->
+			<RequestURIProducao />
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse</RequestURIHomologacao>
+			<MetodoAPI>post</MetodoAPI>
+			<WebActionProducao>dpsXmlGZipB64</WebActionProducao>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
+			<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>true</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -30,6 +42,21 @@
 			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
 			<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			<SchemaVersao>1.01</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</GerarNfseIndicativoDecisaoJudicial>
+		<GerarNfseIndicativoDecisaoJudicial versao="1.02">
+			<Descricao>Envio NFS-e com indicativo de decisão judicial - Síncrono</Descricao>
+			<RequestURIProducao />
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/decisao-judicial/nfse</RequestURIHomologacao>
+			<MetodoAPI>post</MetodoAPI>
+			<WebActionProducao>xmlGZipB64</WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
+			<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>true</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -61,6 +88,19 @@
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 		</ConsultarNfsePorRps>
+		<ConsultarNfsePorRps versao="1.02">
+			<Descricao>Consultar NFSe por DPS</Descricao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/dps/{Chave}</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/dps/{Chave}</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>chaveAcesso</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+		</ConsultarNfsePorRps>
 		<ConsultarNfse versao="1.01">
 			<Descricao>Consultar NFSe</Descricao>
 			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{Chave}</RequestURIProducao>
@@ -71,6 +111,20 @@
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
 			<SchemaVersao></SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarNfse>
+		<ConsultarNfse versao="1.02">
+			<Descricao>Consultar NFSe</Descricao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{Chave}</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/{Chave}</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>nfseXmlGZipB64</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -103,6 +157,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarEvento>
+		<ConsultarEvento versao="1.02">
+			<Descricao>Consultar Eventos Diversos da NFSe NACIONAL</Descricao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarEvento>
 		<ConsultarConvenioMunicipal versao="1.01">
 			<Descricao>Consultar Convênio Municipal</Descricao>
 			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/convenio</RequestURIProducao>
@@ -113,6 +181,20 @@
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>prop:innertext</WebTagRetorno>
 			<SchemaVersao>1.01</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarConvenioMunicipal>
+		<ConsultarConvenioMunicipal versao="1.02">
+			<Descricao>Consultar Convênio Municipal</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/convenio</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/convenio</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -131,6 +213,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarAliquotasMunicipais>
+		<ConsultarAliquotasMunicipais versao="1.02">
+			<Descricao>Consultar Alíquotas Municipais</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/{competencia}/aliquota</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/{competencia}/aliquota</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarAliquotasMunicipais>
 		<ConsultarHistoricoAliquotasMunicipais versao="1.01">
 			<Descricao>Consultar Histórico de Alíquotas Municipais</Descricao>
 			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/historicoaliquotas</RequestURIProducao>
@@ -141,6 +237,20 @@
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>prop:innertext</WebTagRetorno>
 			<SchemaVersao>1.01</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarHistoricoAliquotasMunicipais>
+		<ConsultarHistoricoAliquotasMunicipais versao="1.02">
+			<Descricao>Consultar Histórico de Alíquotas Municipais</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/historicoaliquotas</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/historicoaliquotas</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -159,6 +269,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarRegimesEspeciaisMunicipais>
+		<ConsultarRegimesEspeciaisMunicipais versao="1.02">
+			<Descricao>Consultar Regimes Especiais Municipais</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/{competencia}/regimes_especiais</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/{codigoServico}/{competencia}/regimes_especiais</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarRegimesEspeciaisMunicipais>
 		<ConsultarRetencoesMunicipais versao="1.01">
 			<Descricao>Consultar Retenções Municipais</Descricao>
 			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{competencia}/retencoes</RequestURIProducao>
@@ -169,6 +293,20 @@
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>prop:innertext</WebTagRetorno>
 			<SchemaVersao>1.01</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarRetencoesMunicipais>
+		<ConsultarRetencoesMunicipais versao="1.02">
+			<Descricao>Consultar Retenções Municipais</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{competencia}/retencoes</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/{competencia}/retencoes</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
@@ -187,6 +325,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarBeneficioMunicipal>
+		<ConsultarBeneficioMunicipal versao="1.02">
+			<Descricao>Consultar Benefícios Municipais</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/parametrizacao/{codigoMunicipio}/{numeroBeneficio}/{competencia}/beneficio</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/parametrizacao/{codigoMunicipio}/{numeroBeneficio}/{competencia}/beneficio</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebActionProducao></WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>false</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarBeneficioMunicipal>
 		<ConsultarDistribuicaoNFSeNSU versao="1.01">
 			<Descricao>Consultar Distribuição de NFSe por NSU</Descricao>
 			<RequestURIProducao>https://adn.nfse.gov.br/contribuintes/DFe/{NSU}</RequestURIProducao>
@@ -199,6 +351,18 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarDistribuicaoNFSeNSU>
+		<ConsultarDistribuicaoNFSeNSU versao="1.02">
+			<Descricao>Consultar Distribuição de NFSe por NSU</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/contribuintes/DFe/{NSU}</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/contribuintes/DFe/{NSU}</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultarDistribuicaoNFSeNSU>
 		<ConsultaEventosNFSeChaveAcesso versao="1.01">
 			<Descricao>Consultar Eventos da NFSe por Chave de Acesso</Descricao>
 			<RequestURIProducao>https://adn.nfse.gov.br/contribuintes/NFSe/{ChaveNFSe}/Eventos</RequestURIProducao>
@@ -207,6 +371,17 @@
 			<WebContentType>application/json</WebContentType>
 			<WebTagRetorno>prop:innertext</WebTagRetorno>
 			<SchemaVersao>1.01</SchemaVersao>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</ConsultaEventosNFSeChaveAcesso>
+		<ConsultaEventosNFSeChaveAcesso versao="1.02">
+			<Descricao>Consultar Eventos da NFSe por Chave de Acesso</Descricao>
+			<RequestURIProducao>https://adn.nfse.gov.br/contribuintes/NFSe/{ChaveNFSe}/Eventos</RequestURIProducao>
+			<RequestURIHomologacao>https://adn.producaorestrita.nfse.gov.br/contribuintes/NFSe/{ChaveNFSe}/Eventos</RequestURIHomologacao>
+			<MetodoAPI>get</MetodoAPI>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>prop:innertext</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultaEventosNFSeChaveAcesso>

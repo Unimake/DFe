@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Xml;
 using Unimake.Business.DFe.Servicos;
+using Unimake.Business.DFe.Xml.NFSe.NACIONAL;
 using Unimake.Exceptions;
 
 namespace Unimake.Business.DFe.Xml.Validar
@@ -12,11 +13,12 @@ namespace Unimake.Business.DFe.Xml.Validar
     /// </summary>
     internal static class ResolvedorServicoValidacao
     {
-        internal static XmlNode Resolver(XmlDocument xml, string versao, TipoDFe tipoDFe, string tagRaiz, XmlDocument catalogo, PadraoNFSe padraoNFSe)
+        internal static XmlNode Resolver(XmlDocument xml, string versao, TipoDFe tipoDFe, string tagRaiz, XmlDocument catalogo,
+            PadraoNFSe padraoNFSe, Servico? operacao = null)
         {
             if (tipoDFe == TipoDFe.NFSe)
             {
-                return ResolverNFSe(xml, versao, tagRaiz, catalogo, padraoNFSe);
+                return ResolverNFSe(xml, versao, tagRaiz, catalogo, padraoNFSe, operacao);
             }
 
             if (tipoDFe == TipoDFe.ESocial || tipoDFe == TipoDFe.EFDReinf)
@@ -42,19 +44,21 @@ namespace Unimake.Business.DFe.Xml.Validar
             return null;
         }
 
-        internal static XmlNode ResolverNFSe(XmlDocument xml, string versao, string tagRaiz, XmlDocument catalogo, PadraoNFSe padraoNFSe)
+        internal static XmlNode ResolverNFSe(XmlDocument xml, string versao, string tagRaiz, XmlDocument catalogo,
+            PadraoNFSe padraoNFSe, Servico? operacao = null)
         {
-            var servico = ResolverNFSePorPadrao(xml, versao, tagRaiz, catalogo, padraoNFSe.ToString());
+            var servico = ResolverNFSePorPadrao(xml, versao, tagRaiz, catalogo, padraoNFSe.ToString(), operacao);
 
             if (servico == null && padraoNFSe == PadraoNFSe.SIGCORP)
             {
-                servico = ResolverNFSePorPadrao(xml, versao, tagRaiz, catalogo, PadraoNFSe.NACIONAL.ToString());
+                servico = ResolverNFSePorPadrao(xml, versao, tagRaiz, catalogo, PadraoNFSe.NACIONAL.ToString(), operacao);
             }
 
             return servico;
         }
 
-        private static XmlNode ResolverNFSePorPadrao(XmlDocument xml, string versao, string tagRaiz, XmlDocument catalogo, string nomePadrao)
+        private static XmlNode ResolverNFSePorPadrao(XmlDocument xml, string versao, string tagRaiz, XmlDocument catalogo,
+            string nomePadrao, Servico? operacao)
         {
 
             var padrao = catalogo
@@ -73,6 +77,13 @@ namespace Unimake.Business.DFe.Xml.Validar
                 .Where(x => TagRaizCorresponde(x, xml, tagRaiz))
                 .Where(x => string.IsNullOrWhiteSpace(versao) || string.Equals(x.Attributes?["versao"]?.Value, versao, StringComparison.Ordinal))
                 .ToList();
+
+            var raiz = xml.DocumentElement;
+            if (nomePadrao == nameof(PadraoNFSe.NACIONAL) && versao == "1.02" &&
+                (raiz?.LocalName == "DPS" || raiz?.LocalName == "NFSe"))
+            {
+                return ResolverEmissaoOuConsultaNacional102(raiz, candidatos, operacao);
+            }
 
             if (candidatos.Count == 1)
             {
@@ -103,6 +114,38 @@ namespace Unimake.Business.DFe.Xml.Validar
             }
 
             return generico;
+        }
+
+        private static XmlNode ResolverEmissaoOuConsultaNacional102(XmlElement raiz, IEnumerable<XmlNode> candidatos, Servico? operacao)
+        {
+            var dps = raiz.LocalName == "DPS";
+            var nomeGrupo = dps ? "infDPS" : "infNFSe";
+            var campoEmissao = dps ? "tpAmb" : "nNFSe";
+            var grupo = raiz[nomeGrupo, NfseNs.Ns];
+            var consultaExplicita = operacao == (dps ? Servico.NFSeConsultarNfsePorRps : Servico.NFSeConsultarNfse);
+            if (consultaExplicita)
+            {
+                if (string.IsNullOrWhiteSpace(grupo?.GetAttribute("Id")))
+                {
+                    throw new InvalidOperationException($"A consulta da NFS-e Nacional 1.02 exige o atributo Id em {nomeGrupo}.");
+                }
+
+                return candidatos.FirstOrDefault(servico => servico.Attributes["tagIdentificadora"]?.Value == nomeGrupo);
+            }
+
+            if (grupo?[campoEmissao, NfseNs.Ns] != null)
+            {
+                return candidatos.FirstOrDefault(servico => servico.Attributes["tagIdentificadora"]?.Value == campoEmissao);
+            }
+
+            if (grupo != null && !string.IsNullOrWhiteSpace(grupo.GetAttribute("Id")) &&
+                !grupo.ChildNodes.OfType<XmlElement>().Any())
+            {
+                return candidatos.FirstOrDefault(servico => servico.Attributes["tagIdentificadora"]?.Value == nomeGrupo);
+            }
+
+            throw new InvalidOperationException(
+                $"O XML da NFS-e Nacional 1.02 exige a tag {campoEmissao} em {nomeGrupo} para emissão ou somente o atributo Id para consulta.");
         }
 
         internal static XmlNode ResolverDFe(string versao, TipoDFe tipoDFe, string tagRaiz, XmlDocument catalogo)

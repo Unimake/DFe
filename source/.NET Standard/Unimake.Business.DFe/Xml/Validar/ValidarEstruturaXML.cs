@@ -206,7 +206,7 @@ namespace Unimake.Business.DFe
                         : DefinirVersaoNFSe(xml, padraoNFSe, configuracao.CodigoMunicipio))
                     : ObterVersao(xml, xmlConfig, tipoDFe);
 
-                var servico = ObterServico(xml, versao, tipoDFe, tagRaiz, xmlConfig, padraoNFSe);
+                var servico = ObterServico(xml, versao, tipoDFe, tagRaiz, xmlConfig, padraoNFSe, configuracao.Servico);
 
                 if (servico is null)
                 {
@@ -1038,9 +1038,10 @@ namespace Unimake.Business.DFe
             ValidadorEstruturalXML.Validar(xml, servico, inform, tipoDFe, padraoNFSe);
         }
 
-        private static XmlNode ObterServico(XmlDocument xml, string versao, TipoDFe tipoDFe, string tagRaiz, XmlDocument xmlConfig, PadraoNFSe padraoNFSe)
+        private static XmlNode ObterServico(XmlDocument xml, string versao, TipoDFe tipoDFe, string tagRaiz,
+            XmlDocument xmlConfig, PadraoNFSe padraoNFSe, Servico operacao)
         {
-            return ResolvedorServicoValidacao.Resolver(xml, versao, tipoDFe, tagRaiz, xmlConfig, padraoNFSe);
+            return ResolvedorServicoValidacao.Resolver(xml, versao, tipoDFe, tagRaiz, xmlConfig, padraoNFSe, operacao);
         }
 
         private static XmlNode TratarESocialEFDReinf(XmlDocument xml, string versao, TipoDFe tipoDFe, string tagRaiz, XmlDocument xmlConfig)
@@ -1433,11 +1434,22 @@ namespace Unimake.Business.DFe
 
             var xmlConfig = CarregarConfigValidacao();
             var tagRaiz = xml.DocumentElement.Name;
+            if (padraoNFSe == PadraoNFSe.NACIONAL && string.IsNullOrWhiteSpace(versao))
+            {
+                versao = DefinirVersaoNFSe(xml, padraoNFSe, codigoMunicipio);
+            }
+
             var servico = ResolvedorServicoValidacao.ResolverNFSe(xml, versao, tagRaiz, xmlConfig, padraoNFSe);
 
             if (servico is null)
             {
                 throw new Exception($"Não foi possível encontrar a configuração para identificar o tipo de serviço NFSe com padrão: '{padraoNFSe}', tag raiz: '{tagRaiz}' ou versão: '{versao}'.");
+            }
+
+            if (servico.Attributes?["somenteValidacao"]?.Value == "true")
+            {
+                throw new InvalidOperationException(
+                    $"O XML '{tagRaiz}' da NFS-e {padraoNFSe} {versao} está disponível para validação, mas o serviço de envio desta versão ainda não está configurado.");
             }
 
             var tipoServico = ObterTipoServico(servico, codigoMunicipio, tipoAmbiente);

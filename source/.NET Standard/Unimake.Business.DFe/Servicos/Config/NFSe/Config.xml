@@ -24,6 +24,14 @@
 		<SchemaVersao>1.01</SchemaVersao>
 		<TargetNS></TargetNS>
 	</Versao>
+	<Versao ID="1.02">
+		<WebContentType></WebContentType>
+		<WebSoapString></WebSoapString>
+		<WebTagRetorno></WebTagRetorno>
+		<WebSoapVersion></WebSoapVersion>
+		<SchemaVersao>1.02</SchemaVersao>
+		<TargetNS></TargetNS>
+	</Versao>
 	<Versao ID="1.03">
 		<WebContentType></WebContentType>
 		<WebSoapString></WebSoapString>

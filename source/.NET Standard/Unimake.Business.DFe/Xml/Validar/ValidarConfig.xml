@@ -8794,6 +8794,43 @@
 			</Servico>
 		</Padrao>
 		<Padrao nome="NACIONAL">
+			<Servico tagRaiz="DPS" versao="1.02" tagIdentificadora="tpAmb">
+				<Descricao>Envio da DPS - Síncrono</Descricao>
+				<TipoServico>NFSeGerarNfse</TipoServico>
+				<SchemaArquivo>1.02.DPS_v1.02.xsd</SchemaArquivo>
+				<TagAssinatura>DPS</TagAssinatura>
+				<TagAtributoID>infDPS</TagAtributoID>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="NFSe" versao="1.02" tagIdentificadora="nNFSe">
+				<Descricao>Envio NFS-e com indicativo de decisão judicial - Síncrono</Descricao>
+				<TipoServico>NFSeGerarNfseIndicativoDecisaoJudicial</TipoServico>
+				<SchemaArquivo>1.02.NFSe_v1.02.xsd</SchemaArquivo>
+				<TagAssinatura>DPS</TagAssinatura>
+				<TagAtributoID>infDPS</TagAtributoID>
+				<TagLoteAssinatura>NFSe</TagLoteAssinatura>
+				<TagLoteAtributoID>infNFSe</TagLoteAtributoID>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="e101101" somenteValidacao="true">
+				<Descricao>Envio do cancelamento de NFSe</Descricao>
+				<SchemaArquivo>1.02.pedRegEvento_v1.02.xsd</SchemaArquivo>
+				<TagAssinatura>pedRegEvento</TagAssinatura>
+				<TagAtributoID>infPedReg</TagAtributoID>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="infPedReg" somenteValidacao="true">
+				<Descricao>Recepcionar Eventos Diversos da NFSe NACIONAL</Descricao>
+				<SchemaArquivo>1.02.pedRegEvento_v1.02.xsd</SchemaArquivo>
+				<TagAssinatura>pedRegEvento</TagAssinatura>
+				<TagAtributoID>infPedReg</TagAtributoID>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="evento" versao="1.02" tagIdentificadora="infEvento">
+				<Descricao>Documento de evento da NFS-e Nacional</Descricao>
+				<SchemaArquivo>1.02.evento_v1.02.xsd</SchemaArquivo>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
 			<Servico tagRaiz="DPS" versao="1.01" tagIdentificadora="tpAmb">
 				<Descricao>Envio do DPS - Síncrono</Descricao>
 				<TipoServico>NFSeGerarNfse</TipoServico>
@@ -8808,6 +8845,19 @@
 				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			</Servico>
 			<Servico tagRaiz="DPS" versao="1.01" tagIdentificadora="infDPS">
+				<Descricao>Consultar NFSe por DPS</Descricao>
+				<TipoServico>NFSeConsultarNfsePorRps</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao/>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="DPS" versao="1.02" tagIdentificadora="infDPS">
 				<Descricao>Consultar NFSe por DPS</Descricao>
 				<TipoServico>NFSeConsultarNfsePorRps</TipoServico>
 				<SchemaArquivo/>
@@ -8872,7 +8922,36 @@
 				<TagExtraAtributoID/>
 				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			</Servico>
+			<Servico tagRaiz="consPedRegEvento" versao="1.02" tagIdentificadora="infConsPedRegEvento">
+				<Descricao>Consultar Eventos Diversos da NFSe NACIONAL</Descricao>
+				<TipoServico>NFSeConsultarEventosDiversos</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao>consPedRegEvento</TagVersao>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
 			<Servico tagRaiz="ConsultaParametros" versao="1.01" tagIdentificadora="numeroBeneficio">
+				<Descricao>Consultar Benefícios Municipais</Descricao>
+				<TipoServico>NFSeConsultarBeneficioMunicipal</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao/>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+				<UsaCertificadoDigital>
+					<Excecao codMunicipio="1001058">false</Excecao>
+				</UsaCertificadoDigital>
+			</Servico>
+			<Servico tagRaiz="ConsultaParametros" versao="1.02" tagIdentificadora="numeroBeneficio">
 				<Descricao>Consultar Benefícios Municipais</Descricao>
 				<TipoServico>NFSeConsultarBeneficioMunicipal</TipoServico>
 				<SchemaArquivo/>
@@ -8901,7 +8980,36 @@
 				<TagExtraAtributoID/>
 				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			</Servico>
+			<Servico tagRaiz="distribuicaoNFSe" versao="1.02" tagIdentificadora="NSU">
+				<Descricao>Consultar Distribuição de NFSe por NSU</Descricao>
+				<TipoServico>NFSeConsultarDistribuicaoNFSeNSU</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao>distribuicaoNFSe</TagVersao>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
 			<Servico tagRaiz="consultaEventosNFSeChaveAcesso" versao="1.01" tagIdentificadora="ChaveNFSe">
+				<Descricao>Consultar Eventos da NFSe por Chave de Acesso</Descricao>
+				<TipoServico>NFSeConsultarEventosNFSeChaveAcesso</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao/>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+				<UsaCertificadoDigital>
+					<Excecao codMunicipio="1001058">false</Excecao>
+				</UsaCertificadoDigital>
+			</Servico>
+			<Servico tagRaiz="consultaEventosNFSeChaveAcesso" versao="1.02" tagIdentificadora="ChaveNFSe">
 				<Descricao>Consultar Eventos da NFSe por Chave de Acesso</Descricao>
 				<TipoServico>NFSeConsultarEventosNFSeChaveAcesso</TipoServico>
 				<SchemaArquivo/>
@@ -8933,7 +9041,36 @@
 					<Excecao codMunicipio="1001058">false</Excecao>
 				</UsaCertificadoDigital>
 			</Servico>
+			<Servico tagRaiz="ConsultaParametros" versao="1.02">
+				<Descricao>Consultar NFSe Nacional</Descricao>
+				<TipoServico>NFSeConsultarNfse</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao/>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+				<UsaCertificadoDigital>
+					<Excecao codMunicipio="1001058">false</Excecao>
+				</UsaCertificadoDigital>
+			</Servico>
 			<Servico tagRaiz="NFSe" versao="1.01" tagIdentificadora="infNFSe">
+				<Descricao>Consultar NFSe</Descricao>
+				<TipoServico>NFSeConsultarNfse</TipoServico>
+				<SchemaArquivo/>
+				<TagAssinatura/>
+				<TagAtributoID/>
+				<TagVersao/>
+				<TagLoteAssinatura/>
+				<TagLoteAtributoID/>
+				<TagExtraAssinatura/>
+				<TagExtraAtributoID/>
+				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
+			</Servico>
+			<Servico tagRaiz="NFSe" versao="1.02" tagIdentificadora="infNFSe">
 				<Descricao>Consultar NFSe</Descricao>
 				<TipoServico>NFSeConsultarNfse</TipoServico>
 				<SchemaArquivo/>

@@ -1,8 +1,11 @@
 ﻿#if INTEROP
 using System.Runtime.InteropServices;
 #endif
+using System.Globalization;
 using System.Xml;
 using Unimake.Business.DFe.Utility;
+using Unimake.Business.DFe.Xml.NFSe.NACIONAL;
+using Unimake.Exceptions;
 
 namespace Unimake.Business.DFe.Servicos.NFSe
 {
@@ -16,6 +19,8 @@ namespace Unimake.Business.DFe.Servicos.NFSe
 #endif
     public class GerarNfse : ServicoBase
     {
+        internal const string NomeOperacaoJudicial = "GerarNfseIndicativoDecisaoJudicial";
+
         /// <summary>
         /// Construtor
         /// </summary>
@@ -64,7 +69,7 @@ namespace Unimake.Business.DFe.Servicos.NFSe
                     return "RecepcionarLoteRpsSincrono";
 
                 case Servico.NFSeGerarNfseIndicativoDecisaoJudicial:
-                    return "GerarNfseIndicativoDecisaoJudicial";
+                    return NomeOperacaoJudicial;
 
                 case Servico.NFSeEnviarLoteNotas:
                     return "EnviarLoteNotas";
@@ -105,43 +110,59 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         /// <inheritdoc/>
         protected override void XmlValidar()
         {
-            if (Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL && Configuracoes.Servico == Servico.NFSeGerarNfse)
+            if (Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL)
             {
-                DefinirUriEmissaoNacional();
+                ValidarRotaEmissaoNacional();
             }
 
             base.XmlValidar();
         }
 
-        private void DefinirUriEmissaoNacional()
+        private void ValidarRotaEmissaoNacional()
         {
-            var raiz = ConteudoXML?.DocumentElement;
-            const string namespaceNFSe = Xml.NFSe.NACIONAL.NfseNs.Ns;
-            if (raiz?.LocalName != "DPS" || raiz.NamespaceURI != namespaceNFSe)
+            if (GetType() == typeof(GerarNfse) &&
+                Configuracoes.Servico != Servico.NFSeGerarNfse &&
+                Configuracoes.Servico != Servico.NFSeGerarNfseIndicativoDecisaoJudicial)
             {
                 return;
             }
 
-            var homologacao = Configuracoes.TipoAmbiente == TipoAmbiente.Homologacao;
-            if (raiz["infDPS", namespaceNFSe]?["finNFSe", namespaceNFSe] != null)
+            var nomeOperacao = ObterNomeTagServico();
+            var versao = Configuracoes.ObterVersaoEmissaoNacional(nomeOperacao, ConteudoXML);
+            if (versao != null && !Configuracoes.RotaEmissaoNacionalCarregada(nomeOperacao, versao))
             {
-                var uriNT009 = homologacao ? Configuracoes.RequestURIHomologacaoNT009 : Configuracoes.RequestURIProducaoNT009;
-                if (string.IsNullOrWhiteSpace(uriNT009))
-                {
-                    throw new System.InvalidOperationException(
-                        $"A URL de emissão da NFS-e Nacional para a NT 009 não está configurada para o ambiente {Configuracoes.TipoAmbiente}.");
-                }
-
-                Configuracoes.RequestURI = uriNT009;
-                return;
+                Configuracoes.Definida = false;
+                DefinirConfiguracao();
             }
 
-            // Uma configuração já carregada pode ter sido usada para emitir outra DPS.
-            var uriAnterior = Configuracoes.RequestURI;
-            if (uriAnterior != null &&
-                (uriAnterior == Configuracoes.RequestURIProducaoNT009 || uriAnterior == Configuracoes.RequestURIHomologacaoNT009))
+            if (versao == "1.02")
             {
-                Configuracoes.RequestURI = homologacao ? Configuracoes.RequestURIHomologacao : Configuracoes.RequestURIProducao;
+                // Limpa a URL anterior antes de validar a rota do ambiente atual.
+                Configuracoes.RequestURI = null;
+                ValidarAmbienteDpsNacional102(nomeOperacao);
+                Configuracoes.RequestURI = Configuracoes.ObterUriEmissaoNacional102();
+            }
+        }
+
+        private void ValidarAmbienteDpsNacional102(string nomeOperacao)
+        {
+            const string ns = NfseNs.Ns;
+            var raiz = ConteudoXML.DocumentElement;
+            var judicial = nomeOperacao == NomeOperacaoJudicial;
+            var raizEsperada = judicial ? "NFSe" : "DPS";
+            if (raiz.LocalName != raizEsperada || raiz.NamespaceURI != ns)
+            {
+                throw new ValidarXMLException($"O serviço {nomeOperacao} exige um XML 1.02 com raiz {raizEsperada} no namespace {ns}.");
+            }
+
+            var dps = judicial ? raiz["infNFSe", ns]?["DPS", ns] : raiz;
+            var tpAmb = dps?["infDPS", ns]?["tpAmb", ns]?.InnerText;
+            var ambienteConfigurado = (int)Configuracoes.TipoAmbiente;
+            if (!int.TryParse(tpAmb, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ambienteDps) ||
+                ambienteDps != ambienteConfigurado)
+            {
+                throw new ValidarXMLException(
+                    $"O tpAmb da DPS 1.02 ('{tpAmb ?? "ausente"}') deve corresponder ao ambiente configurado ({ambienteConfigurado}).");
             }
         }
 

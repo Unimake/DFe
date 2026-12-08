@@ -42,7 +42,7 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         protected override void DefinirConfiguracao()
         {
             //Esta linha irá carregar as informações referentes ao município.
-            Configuracoes.Load(ObterNomeTagServico());
+            Configuracoes.Carregar(ObterNomeTagServico(), ConteudoXML);
 
             //Depois de carregar as configurações
             switch (Configuracoes.PadraoNFSe)
@@ -807,6 +807,16 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         {
             Configuracoes = configuracao ?? throw new ArgumentNullException(nameof(configuracao));
             ConteudoXML = conteudoXML ?? throw new ArgumentNullException(nameof(conteudoXML));
+
+            if (Configuracoes.Definida && Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL &&
+                GetType().Name.StartsWith("Consulta", StringComparison.Ordinal))
+            {
+                var versaoConsulta = Configuracoes.ObterVersaoConsultaNacional(ObterNomeTagServico(), ConteudoXML);
+                if (versaoConsulta != null && (versaoConsulta == "1.02" || Configuracoes.SchemaVersao == "1.02"))
+                {
+                    Configuracoes.Definida = false;
+                }
+            }
 
             if (!Configuracoes.Definida)
             {
