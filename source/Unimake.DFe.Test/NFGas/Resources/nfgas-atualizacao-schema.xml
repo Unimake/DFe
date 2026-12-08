@@ -336,6 +336,14 @@
           <vDevTrib>0.00</vDevTrib>
           <vCBS>0.00</vCBS>
         </gCBS>
+        <gTribSN>
+          <vIBSSN>0.00</vIBSSN>
+          <vCBSSN>3.45</vCBSSN>
+        </gTribSN>
+        <gEstornoCred>
+          <vIBSEstCred>0.10</vIBSEstCred>
+          <vCBSEstCred>0.20</vCBSEstCred>
+        </gEstornoCred>
       </IBSCBSTot>
       <vTotDFe>100.00</vTotDFe>
     </total>
@@ -345,6 +353,15 @@
       <dProxLeitura>2026-06-18</dProxLeitura>
       <codBarras>00190500954014481606906809350314337370000000100</codBarras>
       <codDebAuto>1</codDebAuto>
+      <enderCorresp>
+        <xLgr>Rua Correspondencia</xLgr>
+        <nro>300</nro>
+        <xBairro>Centro</xBairro>
+        <cMun>3550308</cMun>
+        <xMun>Sao Paulo</xMun>
+        <CEP>01003000</CEP>
+        <UF>SP</UF>
+      </enderCorresp>
       <gPIX>
         <urlQRCodePIX>https://example.com/pix</urlQRCodePIX>
       </gPIX>

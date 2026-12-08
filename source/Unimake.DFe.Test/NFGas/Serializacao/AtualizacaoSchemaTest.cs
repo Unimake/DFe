@@ -52,6 +52,68 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
 
         [Theory]
         [Trait("DFe", "NFGas")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DeveOmitirTotalizacaoDoSimplesNacionalQuandoAusente(bool processado)
+        {
+            var modelo = LerModelo();
+            modelo.InfNFGas.Total.IBSCBSTot.GTribSN = null;
+
+            var gerado = GerarDocumento(modelo, processado);
+            Assert.Equal(0, gerado.GetElementsByTagName("gTribSN", NamespaceNFGas).Count);
+            Assert.Equal(1, gerado.GetElementsByTagName("gEstornoCred", NamespaceNFGas).Count);
+            var relido = processado ? XMLUtility.Deserializar<NFGasProc>(gerado).NFGas : XMLUtility.Deserializar<NFGasXml>(gerado);
+            Assert.Null(relido.InfNFGas.Total.IBSCBSTot.GTribSN);
+            Validar(gerado, processado ? "procNFGas_v1.00.xsd" : "nfgas_v1.00.xsd");
+        }
+
+        [Theory]
+        [Trait("DFe", "NFGas")]
+        [InlineData("fiscal+teste@contato.example.com", true)]
+        [InlineData("fiscal teste@example.com", false)]
+        [InlineData("fiscal@contato example.com", false)]
+        [InlineData("fiscal@example.c", false)]
+        [InlineData("fiscal@example.com@outro.com", false)]
+        public void DeveAplicarNovoFormatoDeEmailNosGruposQueUsamTEmail(string email, bool valido)
+        {
+            foreach (var processado in new[] { false, true })
+            {
+                var modelo = LerModelo();
+                modelo.InfNFGas.Emit.EnderEmit.Email = email;
+                modelo.InfNFGas.Dest.EnderDest.Email = email;
+                modelo.InfNFGas.GFat.EnderCorresp.Email = email;
+                modelo.InfNFGas.GRespTec.Email = email;
+
+                var gerado = GerarDocumento(modelo, processado);
+                var schema = processado ? "procNFGas_v1.00.xsd" : "nfgas_v1.00.xsd";
+                var emails = gerado.GetElementsByTagName("email", NamespaceNFGas).Cast<XmlElement>().ToArray();
+                Assert.Equal(new[] { "enderEmit", "enderDest", "enderCorresp", "gRespTec" },
+                    emails.Select(x => x.ParentNode.LocalName));
+
+                // Valida um e-mail por vez para identificar qual grupo aceitou ou rejeitou o valor.
+                foreach (var elemento in emails)
+                {
+                    Assert.Equal(email, elemento.InnerText);
+                    elemento.InnerText = "teste@example.com";
+                }
+
+                foreach (var elemento in emails)
+                {
+                    elemento.InnerText = email;
+                    var validador = CriarValidador(gerado, schema);
+                    Assert.True(validador.Success == valido, elemento.ParentNode.LocalName + ": " + validador.ErrorMessage);
+                    if (!valido)
+                    {
+                        Assert.Contains("email", validador.ErrorMessage);
+                    }
+
+                    elemento.InnerText = "teste@example.com";
+                }
+            }
+        }
+
+        [Theory]
+        [Trait("DFe", "NFGas")]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("0.00")]
@@ -310,6 +372,8 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             Assert.Equal("8.1234567890", normal.Prod.VItemLiq);
             Assert.Equal("81.2345678900", normal.Prod.VProdLiq);
             Assert.Equal("81.23", modelo.InfNFGas.Total.VProdLiq);
+            Assert.Equal("0.00", modelo.InfNFGas.Total.IBSCBSTot.GTribSN.VIBSSN);
+            Assert.Equal("3.45", modelo.InfNFGas.Total.IBSCBSTot.GTribSN.VCBSSN);
             Assert.Equal("18.25", normal.Imposto.GICMSPrevistoPagtoAntecip.VICMSPrevisto);
             Assert.Equal("100.12", normal.GProcRef.GIBSCBS.VBC);
             Assert.Equal("1.23", normal.GProcRef.GIBSCBS.VIBSUF);
@@ -336,6 +400,13 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             var total = xml.SelectSingleNode("/n:NFGas/n:infNFGas/n:total", ns);
             Assert.Equal("vProdLiq", total["vProd"].NextSibling.LocalName);
             Assert.Equal("ICMSTot", total["vProdLiq"].NextSibling.LocalName);
+            var totalRtc = total["IBSCBSTot"];
+            Assert.Equal(new[] { "vBCIBSCBS", "gIBS", "gCBS", "gTribSN", "gEstornoCred" },
+                totalRtc.ChildNodes.Cast<XmlNode>().Select(x => x.LocalName));
+            var tribSN = totalRtc["gTribSN"];
+            Assert.Equal(NamespaceNFGas, tribSN.NamespaceURI);
+            Assert.Equal(new[] { "vIBSSN", "vCBSSN" }, tribSN.ChildNodes.Cast<XmlNode>().Select(x => x.LocalName));
+            Assert.All(tribSN.ChildNodes.Cast<XmlNode>(), x => Assert.Equal(NamespaceNFGas, x.NamespaceURI));
             Assert.All(processo["gIBSCBS"].ChildNodes.Cast<XmlNode>(), x => Assert.Equal(NamespaceNFGas, x.NamespaceURI));
         }
 
