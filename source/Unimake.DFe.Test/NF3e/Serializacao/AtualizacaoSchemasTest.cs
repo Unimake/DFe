@@ -18,6 +18,7 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
         private const string NamespaceNF3e = "http://www.portalfiscal.inf.br/nf3e";
         private const string ArquivoModelo = @"..\..\..\NF3e\Resources\NF3e_AtualizacaoSchemas.xml";
         private const string CaminhoItem = "/n:NF3e/n:infNF3e/n:NFdet/n:det/n:detItem";
+        private const string CaminhoTotalIBSCBS = "/n:NF3e/n:infNF3e/n:total/n:IBSCBSTot";
 
         private static ModeloNF3e LerModelo() => XMLUtility.Deserializar<ModeloNF3e>(File.ReadAllText(ArquivoModelo));
 
@@ -258,9 +259,66 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
 
         [Fact]
         [Trait("DFe", "NF3e")]
+        public void TotaisDoSimplesNacionalPreservamValoresEOrdem()
+        {
+            var modelo = LerModelo();
+            var total = modelo.InfNF3e.Total.IBSCBSTot;
+            Assert.Null(total.GTribSN);
+            Assert.Null(Selecionar(modelo.GerarXML(), CaminhoTotalIBSCBS + "/n:gTribSN"));
+
+            total.GTribSN = new GTribSNTot { VIBSSN = 0d, VCBSSN = 32.45d };
+            total.GEstornoCred = new GEstornoCred();
+            var xml = modelo.GerarXML();
+            var grupo = Selecionar(xml, CaminhoTotalIBSCBS + "/n:gTribSN");
+            Assert.NotNull(grupo);
+            Assert.Equal("gCBS", grupo.PreviousSibling.LocalName);
+            Assert.Equal("gEstornoCred", grupo.NextSibling.LocalName);
+            Assert.Equal(new[] { "vIBSSN", "vCBSSN" }, grupo.ChildNodes.Cast<XmlNode>().Select(n => n.LocalName));
+            Assert.Equal("0.00", Selecionar(xml, CaminhoTotalIBSCBS + "/n:gTribSN/n:vIBSSN").InnerText);
+            Assert.Equal("32.45", Selecionar(xml, CaminhoTotalIBSCBS + "/n:gTribSN/n:vCBSSN").InnerText);
+            Assert.Null(Selecionar(xml, CaminhoItem + "/n:imposto/n:IBSCBS/n:gTribSN"));
+            Validar(xml);
+
+            var lido = XMLUtility.Deserializar<ModeloNF3e>(xml).InfNF3e.Total.IBSCBSTot.GTribSN;
+            Assert.Equal(0d, lido.VIBSSN);
+            Assert.Equal(32.45d, lido.VCBSSN);
+        }
+
+        [Theory]
+        [Trait("DFe", "NF3e")]
+        [InlineData("fiscal+nf3e@sub.example.com", true)]
+        [InlineData("f iscal@example.com", false)]
+        [InlineData("fiscal@sub@example.com", false)]
+        [InlineData("fiscal@example.c", false)]
+        public void SchemaAplicaNovoFormatoAosQuatroEmails(string email, bool valido)
+        {
+            var modelo = LerModelo();
+            modelo.InfNF3e.Emit.EnderEmit.Email = email;
+            modelo.InfNF3e.Dest.EnderDest.Email = email;
+            modelo.InfNF3e.GFat.EnderCorresp.Email = email;
+            modelo.InfNF3e.GRespTec.Email = email;
+            var xml = modelo.GerarXML();
+            var namespaces = new XmlNamespaceManager(xml.NameTable);
+            namespaces.AddNamespace("n", NamespaceNF3e);
+            var campos = xml.SelectNodes("//n:email", namespaces).Cast<XmlNode>().ToArray();
+            Assert.Equal(new[] { "enderEmit", "enderDest", "enderCorresp", "gRespTec" }, campos.Select(n => n.ParentNode.LocalName));
+            Assert.All(campos, n => Assert.Equal(email, n.InnerText));
+
+            var validador = new ValidarSchema();
+            validador.Validar(xml, "NF3e.nf3e_v1.00.xsd", NamespaceNF3e);
+            Assert.True(validador.Success == valido, validador.ErrorMessage);
+            if (!valido)
+            {
+                Assert.Contains("email", validador.ErrorMessage);
+            }
+        }
+
+        [Fact]
+        [Trait("DFe", "NF3e")]
         public void DocumentoProcessadoPreservaNovosCamposEValidaSchemaRaiz()
         {
             var nf3e = LerModelo();
+            nf3e.InfNF3e.Total.IBSCBSTot.GTribSN = new GTribSNTot { VIBSSN = 12.34d, VCBSSN = 56.78d };
             var processado = new NF3eProc
             {
                 Versao = "1.00",
@@ -294,6 +352,8 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
             Assert.Equal(80.1234567891m, Item(lido.NF3e).Prod.VItemLiq);
             Assert.Equal(18.25d, Item(lido.NF3e).Imposto.GICMSPrevistoPagtoAntecip.VICMSPrevisto);
             Assert.Equal(0.90d, Item(lido.NF3e).GProcRef.GIBSCBS.VCBS);
+            Assert.Equal(12.34d, lido.NF3e.InfNF3e.Total.IBSCBSTot.GTribSN.VIBSSN);
+            Assert.Equal(56.78d, lido.NF3e.InfNF3e.Total.IBSCBSTot.GTribSN.VCBSSN);
             Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
         }
     }
