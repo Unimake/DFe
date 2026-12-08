@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if INTEROP
+using System.Reflection;
+using System.Runtime.InteropServices;
+#endif
 using System.Xml;
 using Unimake.Business.DFe;
 using Unimake.Business.DFe.Servicos;
@@ -18,6 +22,199 @@ namespace Unimake.DFe.Test.NFSe.Serializacao
 
         private static DPS LerDPS() => XMLUtility.Deserializar<DPS>(File.ReadAllText(
             @"..\..\..\NFSe\Resources\NACIONAL\1.01\DPS-AjusteBC.xml"));
+
+        [Fact]
+        [Trait("DFe", "NFSe")]
+        public void DeveValidarOrdemDoDescontoConformeVersaoDaDps()
+        {
+            var nfse = LerNFSe();
+            var dps = nfse.InfNFSe.DPS;
+            dps.InfDPS.IBSCBS.Condominios = new Condominios
+            {
+#if INTEROP
+                DVencOrig = new DateTime(2026, 12, 8),
+#else
+                DVencOrig = new DateTimeOffset(2026, 12, 8, 0, 0, 0, TimeSpan.FromHours(-3)),
+#endif
+                GCobranca = new List<CobrancaCondominio>
+                {
+                    new CobrancaCondominio { TpCobranca = TipoCobrancaCondominioNFSe.FundoReserva, VCobranca = 20 }
+                },
+                GDesconto = new List<DescontoCondominio>
+                {
+                    new DescontoCondominio { TpDesconto = TipoDescontoCondominioNFSe.Condicionado, VDesconto = 10, XTpDesconto = "PONTUALIDADE" }
+                }
+            };
+
+            var legado = dps.GerarXML();
+            Validar(legado, "DPS_v1.01.xsd");
+            Assert.Equal("vDesconto", Selecionar(legado, "//n:gDesconto")?.ChildNodes[1]?.LocalName);
+
+            dps.Versao = "1.02";
+            nfse.Versao = "1.02";
+            dps.InfDPS.Valores.Trib = null;
+            dps.InfDPS.IndDestSpecified = false;
+#pragma warning disable CS0618 // Clientes legados podem atribuir o destinatário pelo grupo IBS/CBS.
+            dps.InfDPS.IBSCBS.IndDest = IndicadorDestinatarioNFSeRTC.ProprioTomadorAdquirente;
+#pragma warning restore CS0618
+            nfse.InfNFSe.EmitRepres = new EmitRepres { IndRepresentacao = IndicadorRepresentacaoNFSe.Procurador, CPF = "12345678909" };
+            var xml = dps.GerarXML();
+            Validar(xml, "1.02.DPS_v1.02.xsd");
+            var xmlNfse = nfse.GerarXML();
+            Validar(xmlNfse, "1.02.NFSe_v1.02.xsd");
+            Assert.Equal("0", Selecionar(xml, "/n:DPS/n:infDPS/n:indDest")?.InnerText);
+            Assert.Null(Selecionar(xml, "/n:DPS/n:infDPS/n:IBSCBS/n:indDest"));
+            Assert.Null(Selecionar(xml, "/n:DPS/n:infDPS/n:valores/n:trib"));
+            Assert.Equal("xTpDesconto", Selecionar(xml, "//n:gDesconto")?.ChildNodes[1]?.LocalName);
+            Assert.Equal("xTpDesconto", Selecionar(xmlNfse, "//n:DPS//n:gDesconto")?.ChildNodes[1]?.LocalName);
+
+            var relida = new NacionalNFSe.NFSe().LerXML<NacionalNFSe.NFSe>(xmlNfse);
+            Assert.Equal(IndicadorRepresentacaoNFSe.Procurador, relida.InfNFSe.EmitRepres.IndRepresentacao);
+            Assert.Equal("12345678909", relida.InfNFSe.EmitRepres.CPF);
+            Assert.Equal("PONTUALIDADE", relida.InfNFSe.DPS.InfDPS.IBSCBS.Condominios.GDesconto[0].XTpDesconto);
+            Assert.Equal(xmlNfse.InnerText, relida.GerarXML().InnerText);
+        }
+
+        [Fact]
+        [Trait("DFe", "NFSe")]
+        public void DeveManterApenasDestinatarioDaPosicaoAtualNaVersao102()
+        {
+            var nfse = LerNFSe();
+            var dps = nfse.InfNFSe.DPS;
+            var infDps = dps.InfDPS;
+            infDps.IndDest = IndicadorDestinatarioNFSeRTC.ProprioTomadorAdquirente;
+            infDps.Dest = new Dest { CNPJ = "12345678000195", XNome = "DESTINATARIO ATUAL TESTE" };
+#pragma warning disable CS0618 // O mesmo objeto pode ter recebido dados pelos membros da versão 1.01.
+            infDps.IBSCBS.IndDest = infDps.IndDest;
+            infDps.IBSCBS.Dest = new Dest { CNPJ = "12345678000195", XNome = "DESTINATARIO LEGADO TESTE" };
+#pragma warning restore CS0618
+
+            const string grupo = "//n:infDPS";
+            var xml101 = dps.GerarXML();
+            Assert.NotNull(Selecionar(xml101, grupo + "/n:IBSCBS/n:indDest"));
+            Assert.Equal("DESTINATARIO LEGADO TESTE", Selecionar(xml101, grupo + "/n:IBSCBS/n:dest/n:xNome")?.InnerText);
+
+            nfse.Versao = dps.Versao = "1.02";
+            infDps.Valores.Trib = null;
+            var xml102 = nfse.GerarXML();
+            Validar(xml102, "1.02.NFSe_v1.02.xsd");
+            Assert.Equal("0", Selecionar(xml102, grupo + "/n:indDest")?.InnerText);
+            Assert.Equal("DESTINATARIO ATUAL TESTE", Selecionar(xml102, grupo + "/n:dest/n:xNome")?.InnerText);
+            Assert.Null(Selecionar(xml102, grupo + "/n:IBSCBS/n:indDest"));
+            Assert.Null(Selecionar(xml102, grupo + "/n:IBSCBS/n:dest"));
+        }
+
+        [Fact]
+        [Trait("DFe", "NFSe")]
+        public void DeveGerarChave102ComSerieDaDpsECodigoAlfanumerico()
+        {
+            var modelo = LerNFSe();
+            modelo.Versao = "1.02";
+            modelo.InfNFSe.DPS.Versao = "1.02";
+            modelo.InfNFSe.Emit.CNPJ = "12345678000195";
+            modelo.InfNFSe.Id = null;
+            modelo.InfNFSe.CNum = "ab7k";
+            var id = modelo.InfNFSe.Id;
+
+            Assert.Equal(53, id.Length);
+            Assert.Equal("00001AB7K", id.Substring(43, 9));
+            Assert.Equal(XMLUtility.CalcularDVChaveNFSe(id.Substring(0, 52)).ToString(), id.Substring(52));
+            Assert.Equal(id, modelo.GerarXML().DocumentElement["infNFSe", Ns].GetAttribute("Id"));
+        }
+
+        [Theory]
+        [Trait("DFe", "NFSe")]
+        [InlineData(false, "1234567890123")]
+        [InlineData(true, "42")]
+        public void DeveLerRepresentanteENumeroNoEvento102(bool usarPropriedadeLegada, string numero)
+        {
+            var modelo = XMLUtility.Deserializar<Evento>(File.ReadAllText(
+                @"..\..\..\NFSe\Resources\NACIONAL\1.01\Retorno Serialização\RetornoPositivoCancelamento.xml"));
+            var legado = modelo.GerarXML();
+            Assert.Equal("0", Selecionar(legado, "//n:nDFe")?.InnerText);
+            Assert.Equal("001", Selecionar(legado, "//n:nPedRegEvento")?.InnerText);
+
+            const string chave = "410690221234567800019500000000000001261000001A1Z20";
+            modelo.Versao = "1.02";
+            modelo.InfEvento.PedRegEvento.Versao = "1.02";
+            var pedido = modelo.InfEvento.PedRegEvento.InfPedReg;
+            pedido.ChNFSe = chave;
+            pedido.Id = null;
+#pragma warning disable CS0618 // O pedido legado inclui o número que o schema atual omite.
+            pedido.NPedRegEvento = null;
+#pragma warning restore CS0618
+            modelo.InfEvento.Id = "EVT" + chave + "101101001";
+            if (usarPropriedadeLegada)
+            {
+                modelo.InfEvento.NDFe = int.Parse(numero);
+            }
+            else
+            {
+                modelo.InfEvento.NDFSe = numero;
+            }
+            modelo.InfEvento.EmitRepres = new EmitRepres
+            {
+                IndRepresentacao = IndicadorRepresentacaoNFSe.CNPJRaiz,
+                CNPJ = "12345678000195"
+            };
+
+            var xml = modelo.GerarXML();
+            Validar(xml, "1.02.evento_v1.02.xsd");
+            Assert.Null(Selecionar(xml, "//n:nDFe"));
+            Assert.Equal("PRE" + chave + "101101", ((XmlElement)Selecionar(xml, "//n:infPedReg")).GetAttribute("Id"));
+            var relido = new Evento().LerXML<Evento>(xml);
+            Assert.Equal(numero, relido.InfEvento.NDFSe);
+            Assert.Equal(IndicadorRepresentacaoNFSe.CNPJRaiz, relido.InfEvento.EmitRepres.IndRepresentacao);
+            Assert.Equal("12345678000195", relido.InfEvento.EmitRepres.CNPJ);
+        }
+
+        [Theory]
+        [Trait("DFe", "NFSe")]
+        [InlineData("nDFe", "11")]
+        [InlineData("nDFSe", "11")]
+        [InlineData("nDFSe", "1234567890123")]
+        public void DeveAtualizarNumeroDoEventoPreservandoATagOriginal(string tag, string numero)
+        {
+            var xmlOriginal = new XmlDocument();
+            xmlOriginal.Load(@"..\..\..\NFSe\Resources\NACIONAL\1.01\Retorno Serialização\RetornoPositivoCancelamento.xml");
+            var numeroOriginal = Selecionar(xmlOriginal, "//n:nDFe");
+            var elementoNumero = xmlOriginal.CreateElement(tag, Ns);
+            elementoNumero.InnerText = numero;
+            numeroOriginal.ParentNode.ReplaceChild(elementoNumero, numeroOriginal);
+
+            var evento = new Evento().LerXML<Evento>(xmlOriginal);
+            evento.InfEvento.NDFe = 12;
+            var xmlGerado = evento.GerarXML();
+
+            Assert.Equal(12, evento.InfEvento.NDFe);
+            Assert.Equal("12", Selecionar(xmlGerado, "//n:" + tag)?.InnerText);
+            Assert.Null(Selecionar(xmlGerado, tag == "nDFSe" ? "//n:nDFe" : "//n:nDFSe"));
+        }
+
+#if INTEROP
+        [Theory]
+        [Trait("DFe", "NFSe")]
+        [InlineData(typeof(NacionalNFSe.InfNFSe), nameof(NacionalNFSe.InfNFSe.EmitRepres))]
+        [InlineData(typeof(InfEvento), nameof(InfEvento.EmitRepres))]
+        [InlineData(typeof(InfEvento), nameof(InfEvento.NDFSeField))]
+        public void DeveOcultarPropriedades102DasInterfacesComLegadas(Type tipo, string propriedade)
+        {
+            Assert.Equal(ClassInterfaceType.AutoDual, tipo.GetCustomAttribute<ClassInterfaceAttribute>().Value);
+            Assert.False(tipo.GetProperty(propriedade).GetCustomAttribute<ComVisibleAttribute>().Value);
+        }
+
+        [Fact]
+        [Trait("DFe", "NFSe")]
+        public void DeveExporNumeroTextualDoEventoAoCom()
+        {
+            var tipo = typeof(InfEvento);
+            Assert.True(tipo.GetCustomAttribute<ComVisibleAttribute>().Value);
+            Assert.Equal(typeof(int), tipo.GetProperty(nameof(InfEvento.NDFe)).PropertyType);
+            var campoTextual = tipo.GetProperty(nameof(InfEvento.NDFSe));
+            Assert.Equal(typeof(string), campoTextual.PropertyType);
+            Assert.NotEqual(false, campoTextual.GetCustomAttribute<ComVisibleAttribute>()?.Value);
+        }
+#endif
 
         private static XmlNode Selecionar(XmlDocument xml, string caminho)
         {

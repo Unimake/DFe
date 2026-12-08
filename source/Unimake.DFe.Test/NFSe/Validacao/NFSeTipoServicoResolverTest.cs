@@ -23,6 +23,13 @@ namespace Unimake.DFe.Test.NFSe.Validacao
         [InlineData(PadraoNFSe.PRODATA, "<EnviarLoteRpsEnvio xmlns=\"http://www.abrasf.org.br/nfse.xsd\"><LoteRps /></EnviarLoteRpsEnvio>", "2.01", Servico.NFSeRecepcionarLoteRps)]
         [InlineData(PadraoNFSe.ISSNET, "<ConsultarNfseDpsEnvio xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><IM>123</IM></ConsultarNfseDpsEnvio>", "1.01", Servico.NFSeConsultarNfsePorRps)]
         [InlineData(PadraoNFSe.ISSNET, "<EnviarLoteDpsSincronoEnvio xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><LoteDps /></EnviarLoteDpsSincronoEnvio>", "1.01", Servico.NFSeRecepcionarLoteRpsSincrono)]
+        [InlineData(PadraoNFSe.NACIONAL, "<DPS versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infDPS Id=\"DPS123\" /></DPS>", "1.01", Servico.NFSeConsultarNfsePorRps)]
+        [InlineData(PadraoNFSe.NACIONAL, "<DPS versao=\"1.02\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infDPS Id=\"DPS123\" /></DPS>", "1.02", Servico.NFSeConsultarNfsePorRps)]
+        [InlineData(PadraoNFSe.NACIONAL, "<DPS versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infDPS><tpAmb>2</tpAmb></infDPS></DPS>", "1.01", Servico.NFSeGerarNfse)]
+        [InlineData(PadraoNFSe.NACIONAL, "<n:DPS versao=\"1.02\" xmlns:n=\"http://www.sped.fazenda.gov.br/nfse\"><n:infDPS><n:tpAmb>2</n:tpAmb></n:infDPS></n:DPS>", "1.02", Servico.NFSeGerarNfse)]
+        [InlineData(PadraoNFSe.NACIONAL, "<NFSe versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infNFSe Id=\"NFS123\" /></NFSe>", "1.01", Servico.NFSeConsultarNfse)]
+        [InlineData(PadraoNFSe.NACIONAL, "<n:NFSe versao=\"1.02\" xmlns:n=\"http://www.sped.fazenda.gov.br/nfse\"><n:infNFSe Id=\"NFS123\" /></n:NFSe>", "1.02", Servico.NFSeConsultarNfse)]
+        [InlineData(PadraoNFSe.NACIONAL, "<n:NFSe versao=\"1.02\" xmlns:n=\"http://www.sped.fazenda.gov.br/nfse\"><n:infNFSe><n:nNFSe>123</n:nNFSe></n:infNFSe></n:NFSe>", "1.02", Servico.NFSeGerarNfseIndicativoDecisaoJudicial)]
         [InlineData(PadraoNFSe.DSF, "<DPS versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infDPS><tpAmb>2</tpAmb></infDPS></DPS>", "1.01", Servico.NFSeGerarNfse)]
         [InlineData(PadraoNFSe.DSF, "<DPS versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infDPS Id=\"DPS123\" /></DPS>", "1.01", Servico.NFSeConsultarNfsePorRps)]
         [InlineData(PadraoNFSe.DSF, "<NFSe versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infNFSe Id=\"NFS123\" /></NFSe>", "1.01", Servico.NFSeConsultarNfse)]
@@ -55,6 +62,53 @@ namespace Unimake.DFe.Test.NFSe.Validacao
             var tipoServico = ValidarEstruturaXML.DefinirTipoServicoNFSe(conteudoXML, padraoNFSe, versao);
 
             Assert.Equal(tipoServicoEsperado, tipoServico);
+        }
+
+        [Theory]
+        [InlineData("<infDPS><tpAmb xmlns=\"urn:outro\">2</tpAmb></infDPS>")]
+        [InlineData("<infDPS Id=\"DPS123\"><grupo><tpAmb>2</tpAmb></grupo></infDPS>")]
+        [InlineData("<infDPS Id=\"\" />")]
+        public void DeveRejeitarDpsNacional102SemIndicadorDeEmissao(string infDps)
+        {
+            var xml = $"<DPS versao=\"1.02\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\">{infDps}</DPS>";
+
+            var erro = Assert.Throws<InvalidOperationException>(() =>
+                ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.02"));
+
+            Assert.Contains("tpAmb", erro.Message);
+            Assert.Contains("somente o atributo Id para consulta", erro.Message);
+        }
+
+        [Theory]
+        [InlineData("<infNFSe><nNFSe xmlns=\"urn:outro\">123</nNFSe></infNFSe>")]
+        [InlineData("<infNFSe Id=\"NFS123\"><grupo><nNFSe>123</nNFSe></grupo></infNFSe>")]
+        [InlineData("<infNFSe Id=\"\" />")]
+        public void DeveRejeitarNfseNacional102SemIdentificacaoDaOperacao(string infNfse)
+        {
+            var xml = $"<NFSe versao=\"1.02\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\">{infNfse}</NFSe>";
+
+            var erro = Assert.Throws<InvalidOperationException>(() =>
+                ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.02"));
+
+            Assert.Contains("nNFSe", erro.Message);
+            Assert.Contains("somente o atributo Id para consulta", erro.Message);
+        }
+
+        [Theory]
+        [InlineData("e101101", Servico.NFSeCancelarNfse)]
+        [InlineData("e202201", Servico.NFSeRecepcionarEventosDiversos)]
+        public void DeveSinalizarEventoNacional102DisponivelSomenteParaValidacao(string evento, Servico servico101)
+        {
+            var xml = CriarXml($"<pedRegEvento versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infPedReg><{evento} /></infPedReg></pedRegEvento>");
+            Assert.Equal(servico101, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.01"));
+            Assert.Equal(servico101, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, null));
+
+            xml.DocumentElement.SetAttribute("versao", "1.02");
+            var erro = Assert.Throws<InvalidOperationException>(() =>
+                ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.02"));
+
+            Assert.Contains("disponível para validação", erro.Message);
+            Assert.Contains("serviço de envio", erro.Message);
         }
 
         [Fact]

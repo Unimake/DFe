@@ -29,13 +29,10 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         [MemberData(nameof(Parametros))]
         public void GerarNfseIndicativoDecisaoJudicial(TipoAmbiente tipoAmbiente, PadraoNFSe padraoNFSe, string versaoSchema, int codMunicipio)
         {
-            var nomeXMLEnvio = "GerarNfseEnvio_IndicativoDecisaoJudicial-env-loterps.xml";
-            var arqXML = "..\\..\\..\\NFSe\\Resources\\" + padraoNFSe.ToString() + "\\" + versaoSchema + "\\" + nomeXMLEnvio;
-
-            Assert.True(File.Exists(arqXML), "Arquivo " + arqXML + " não foi localizado.");
-
-            var conteudoXML = new XmlDocument();
-            conteudoXML.Load(arqXML);
+            var nacional102 = padraoNFSe == PadraoNFSe.NACIONAL && versaoSchema == "1.02";
+            var conteudoXML = nacional102
+                ? GerarNfseTest.CarregarXml102ParaIntegracao(tipoAmbiente, judicial: true)
+                : CarregarXmlEnvio(padraoNFSe, versaoSchema);
 
             var configuracao = new Configuracao
             {
@@ -50,8 +47,25 @@ namespace Unimake.DFe.Test.NFSe.Servicos
                 MunicipioUsuario = "01001001000113"
             };
 
-            var gerarNfseIndicativoDecisaoJudicial = new GerarNfse(conteudoXML, configuracao);
-            Assert.Multiple(() => TestUtility.AnalisaResultado(gerarNfseIndicativoDecisaoJudicial));
-        }        
+            using var servico = new GerarNfse(conteudoXML, configuracao);
+            if (nacional102)
+            {
+                servico.Executar();
+                GerarNfseTest.VerificarAutorizacao102(servico.HttpStatusCode, servico.RetornoWSXML, servico.ResultErro?.Erro?.Codigo);
+                return;
+            }
+
+            Assert.Multiple(() => TestUtility.AnalisaResultado(servico));
+        }
+
+        private static XmlDocument CarregarXmlEnvio(PadraoNFSe padrao, string versao)
+        {
+            var arquivo = Path.Combine(@"..\..\..\NFSe\Resources", padrao.ToString(), versao,
+                "GerarNfseEnvio_IndicativoDecisaoJudicial-env-loterps.xml");
+            Assert.True(File.Exists(arquivo), $"Arquivo {arquivo} não foi localizado.");
+            var xml = new XmlDocument();
+            xml.Load(arquivo);
+            return xml;
+        }
     }
 }
