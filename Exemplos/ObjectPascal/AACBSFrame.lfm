@@ -16,7 +16,7 @@ object AACBSFrame: TAACBSFrame
     Top = 12
     Width = 1176
     AutoSize = False
-    Caption = 'AACBS — Apuração Assistida da CBS | Produção Beta (ambiente 1). Consultas incrementais: retorno vazio pode ser válido. Cada botão executa uma etapa, sem polling.'
+    Caption = 'AACBS — Apuração Assistida da CBS | Produção Beta (ambiente 1). Consultas e DARFs RAD/PCONT assíncronos: cada botão executa somente uma etapa, sem polling.'
     Anchors = [akTop, akLeft, akRight]
     WordWrap = True
   end
@@ -89,7 +89,7 @@ object AACBSFrame: TAACBSFrame
     Top = 230
     Width = 1176
     Anchors = [akTop, akLeft, akRight]
-    Caption = 'Contexto da solicitação — preserve a base, a família e o tíquete de origem'
+    Caption = 'Solicitação — preserve a base, a família e o tíquete para continuar'
     TabOrder = 1
     object LblCnpj: TLabel
       Left = 16
@@ -120,120 +120,300 @@ object AACBSFrame: TAACBSFrame
       Left = 550
       Height = 28
       Top = 20
-      Width = 250
+      Width = 360
       Style = csDropDownList
       ItemIndex = 0
-      Items.Strings = ('Débitos' 'Créditos')
+      Items.Strings = ('Débitos' 'Créditos' 'DARF adquirente (RAD)' 'DARF contribuinte (PCONT)')
       TabOrder = 1
       Text = 'Débitos'
       OnChange = ContextoAlterado
     end
-    object LblTiquete: TLabel
-      Left = 16
-      Height = 24
-      Top = 59
-      Width = 152
-      AutoSize = False
-      Caption = 'Tíquete:'
-    end
-    object EdtTiquete: TEdit
-      Left = 175
-      Height = 28
+    object PgAbertura: TPageControl
+      Left = 12
+      Height = 196
       Top = 56
-      Width = 980
-      MaxLength = 0
+      Width = 1152
+      ActivePage = TabConsultas
+      Anchors = [akTop, akLeft, akRight]
+      TabIndex = 0
       TabOrder = 2
-      Anchors = [akTop, akLeft, akRight]
-      OnChange = ContextoAlterado
-    end
-    object LblUrl: TLabel
-      Left = 16
-      Height = 24
-      Top = 95
-      Width = 152
-      AutoSize = False
-      Caption = 'URL assinada:'
-    end
-    object EdtUrl: TEdit
-      Left = 175
-      Height = 28
-      Top = 92
-      Width = 980
-      MaxLength = 0
-      TabOrder = 3
-      Anchors = [akTop, akLeft, akRight]
-    end
-    object LblExpiracao: TLabel
-      Left = 16
-      Height = 24
-      Top = 131
-      Width = 157
-      AutoSize = False
-      Caption = 'Expiração (opcional):'
-    end
-    object EdtExpiracao: TEdit
-      Left = 175
-      Height = 28
-      Top = 128
-      Width = 980
-      MaxLength = 0
-      TabOrder = 4
-      Anchors = [akTop, akLeft, akRight]
-    end
-    object BtnDebitos: TButton
-      Left = 16
-      Height = 32
-      Top = 168
-      Width = 220
-      Caption = '1. Solicitar débitos'
-      TabOrder = 5
-      OnClick = BtnDebitosClick
-    end
-    object BtnCreditos: TButton
-      Left = 248
-      Height = 32
-      Top = 168
-      Width = 220
-      Caption = '1. Solicitar créditos'
-      TabOrder = 6
-      OnClick = BtnCreditosClick
-    end
-    object BtnSituacao: TButton
-      Left = 480
-      Height = 32
-      Top = 168
-      Width = 220
-      Caption = '2. Consultar situação'
-      TabOrder = 7
-      OnClick = BtnSituacaoClick
-    end
-    object BtnLink: TButton
-      Left = 16
-      Height = 32
-      Top = 210
-      Width = 220
-      Caption = '3. Consultar link'
-      TabOrder = 8
-      OnClick = BtnLinkClick
-    end
-    object BtnBaixar: TButton
-      Left = 248
-      Height = 32
-      Top = 210
-      Width = 220
-      Caption = '4. Baixar arquivo'
-      TabOrder = 9
-      OnClick = BtnBaixarClick
-    end
-    object LblDownload: TLabel
-      Left = 480
-      Height = 46
-      Top = 209
-      Width = 675
-      AutoSize = False
-      Caption = 'Copie a expiração quando vier no retorno do link. O download usa a URL assinada, sem credenciais OAuth.'
-      Anchors = [akTop, akLeft, akRight]
-      WordWrap = True
+      object TabConsultas: TTabSheet
+        Caption = '1. Débitos / créditos'
+        object BtnDebitos: TButton
+          Left = 12
+          Height = 32
+          Top = 12
+          Width = 240
+          Caption = '1. Solicitar débitos'
+          TabOrder = 0
+          OnClick = BtnDebitosClick
+        end
+        object BtnCreditos: TButton
+          Left = 268
+          Height = 32
+          Top = 12
+          Width = 240
+          Caption = '1. Solicitar créditos'
+          TabOrder = 1
+          OnClick = BtnCreditosClick
+        end
+        object LblConsultas: TLabel
+          Left = 12
+          Height = 86
+          Top = 58
+          Width = 1116
+          AutoSize = False
+          Caption = 'A abertura devolve um tíquete. Guarde-o e continue na aba Situação / link / download. Uma consulta incremental pode retornar lista vazia. Abrir uma nova solicitação limpa o tíquete e o link anteriores, mesmo se falhar.'
+          Anchors = [akTop, akLeft, akRight]
+          WordWrap = True
+        end
+      end
+      object TabDarfAdquirente: TTabSheet
+        Caption = '1. DARF RAD'
+        object LblOpcaoPagamento: TLabel
+          Left = 12
+          Height = 24
+          Top = 9
+          Width = 180
+          AutoSize = False
+          Caption = 'Recolhimento:'
+        end
+        object CmbOpcaoPagamento: TComboBox
+          Left = 200
+          Height = 28
+          Top = 6
+          Width = 160
+          Style = csDropDownList
+          ItemIndex = 0
+          Items.Strings = ('Total' 'Parcial')
+          TabOrder = 0
+          Text = 'Total'
+          OnChange = OpcaoPagamentoAlterada
+        end
+        object BtnDarfAdquirente: TButton
+          Left = 382
+          Height = 32
+          Top = 4
+          Width = 310
+          Caption = '1. Solicitar DARF adquirente'
+          TabOrder = 3
+          OnClick = BtnDarfAdquirenteClick
+        end
+        object LblChavesDFE: TLabel
+          Left = 12
+          Height = 24
+          Top = 42
+          Width = 610
+          AutoSize = False
+          Caption = 'Chaves DFe — uma por linha:'
+          Anchors = [akTop, akLeft, akRight]
+        end
+        object MemoChavesDFE: TMemo
+          Left = 12
+          Height = 84
+          Top = 68
+          Width = 610
+          Anchors = [akTop, akLeft, akRight]
+          Font.Height = -14
+          Font.Name = 'Consolas'
+          ParentFont = False
+          ScrollBars = ssBoth
+          TabOrder = 1
+          WantReturns = True
+          WordWrap = False
+        end
+        object LblValoresParciais: TLabel
+          Left = 638
+          Height = 24
+          Top = 42
+          Width = 490
+          AutoSize = False
+          Caption = 'Valores parciais — mesma linha; ex.: 123.45:'
+          Anchors = [akTop, akRight]
+        end
+        object MemoValoresParciais: TMemo
+          Left = 638
+          Height = 84
+          Top = 68
+          Width = 490
+          Anchors = [akTop, akRight]
+          Enabled = False
+          Font.Height = -14
+          Font.Name = 'Consolas'
+          ParentFont = False
+          ScrollBars = ssBoth
+          TabOrder = 2
+          WantReturns = True
+          WordWrap = False
+        end
+      end
+      object TabDarfContribuinte: TTabSheet
+        Caption = '1. DARF PCONT'
+        object LblPa: TLabel
+          Left = 12
+          Height = 24
+          Top = 11
+          Width = 150
+          AutoSize = False
+          Caption = 'PA (MM/AAAA):'
+        end
+        object EdtPa: TEdit
+          Left = 175
+          Height = 28
+          Top = 8
+          Width = 160
+          MaxLength = 0
+          TabOrder = 0
+        end
+        object LblOpcaoPagamentoContribuinte: TLabel
+          Left = 366
+          Height = 24
+          Top = 11
+          Width = 180
+          AutoSize = False
+          Caption = 'Recolhimento:'
+        end
+        object CmbOpcaoPagamentoContribuinte: TComboBox
+          Left = 654
+          Height = 28
+          Top = 8
+          Width = 230
+          Style = csDropDownList
+          ItemIndex = 0
+          Items.Strings = ('Total' 'Parcial')
+          TabOrder = 1
+          Text = 'Total'
+          OnChange = OpcaoPagamentoAlterada
+        end
+        object LblValorParcial: TLabel
+          Left = 12
+          Height = 24
+          Top = 47
+          Width = 300
+          AutoSize = False
+          Caption = 'Valor parcial (ex.: 123.45):'
+        end
+        object EdtValorParcial: TEdit
+          Left = 335
+          Height = 28
+          Top = 44
+          Width = 230
+          Enabled = False
+          MaxLength = 0
+          TabOrder = 2
+        end
+        object BtnDarfContribuinte: TButton
+          Left = 600
+          Height = 32
+          Top = 42
+          Width = 310
+          Caption = '1. Solicitar DARF contribuinte'
+          TabOrder = 3
+          OnClick = BtnDarfContribuinteClick
+        end
+        object LblDarfContribuinte: TLabel
+          Left = 12
+          Height = 64
+          Top = 88
+          Width = 1116
+          AutoSize = False
+          Caption = 'Selecione Total ou Parcial. No parcial, informe o valor com ponto decimal, sem separador de milhar. A resposta contém um tíquete; consulte situação, link e arquivo na próxima aba.'
+          Anchors = [akTop, akLeft, akRight]
+          WordWrap = True
+        end
+      end
+      object TabContinuacao: TTabSheet
+        Caption = '2–4. Situação / link / download'
+        object LblTiquete: TLabel
+          Left = 12
+          Height = 24
+          Top = 7
+          Width = 152
+          AutoSize = False
+          Caption = 'Tíquete:'
+        end
+        object EdtTiquete: TEdit
+          Left = 175
+          Height = 28
+          Top = 4
+          Width = 953
+          MaxLength = 0
+          TabOrder = 0
+          Anchors = [akTop, akLeft, akRight]
+          OnChange = ContextoAlterado
+        end
+        object LblUrl: TLabel
+          Left = 12
+          Height = 24
+          Top = 39
+          Width = 152
+          AutoSize = False
+          Caption = 'URL assinada:'
+        end
+        object EdtUrl: TEdit
+          Left = 175
+          Height = 28
+          Top = 36
+          Width = 953
+          MaxLength = 0
+          TabOrder = 1
+          Anchors = [akTop, akLeft, akRight]
+        end
+        object LblExpiracao: TLabel
+          Left = 12
+          Height = 24
+          Top = 71
+          Width = 157
+          AutoSize = False
+          Caption = 'Expiração (opcional):'
+        end
+        object EdtExpiracao: TEdit
+          Left = 175
+          Height = 28
+          Top = 68
+          Width = 953
+          MaxLength = 0
+          TabOrder = 2
+          Anchors = [akTop, akLeft, akRight]
+        end
+        object BtnSituacao: TButton
+          Left = 12
+          Height = 32
+          Top = 100
+          Width = 240
+          Caption = '2. Consultar situação'
+          TabOrder = 3
+          OnClick = BtnSituacaoClick
+        end
+        object BtnLink: TButton
+          Left = 268
+          Height = 32
+          Top = 100
+          Width = 240
+          Caption = '3. Consultar link'
+          TabOrder = 4
+          OnClick = BtnLinkClick
+        end
+        object BtnBaixar: TButton
+          Left = 524
+          Height = 32
+          Top = 100
+          Width = 240
+          Caption = '4. Baixar arquivo'
+          TabOrder = 5
+          OnClick = BtnBaixarClick
+        end
+        object LblDownload: TLabel
+          Left = 12
+          Height = 24
+          Top = 136
+          Width = 1116
+          AutoSize = False
+          Caption = 'Consulte o link após CONCLUIDA. Preserve a expiração retornada; o download usa somente a URL assinada.'
+          Anchors = [akTop, akLeft, akRight]
+          WordWrap = True
+        end
+      end
     end
   end
   object LblRetorno: TLabel

@@ -6,11 +6,11 @@ unit AACBSFrame;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Dialogs, StdCtrls, AACBSComum;
+  Classes, SysUtils, Forms, Controls, Dialogs, StdCtrls, ComCtrls, AACBSComum;
 
 type
-  TOperacaoExemploAACBS = (aoAutenticar, aoDebitos, aoCreditos, aoSituacao,
-    aoLink, aoBaixar);
+  TOperacaoExemploAACBS = (aoAutenticar, aoDebitos, aoCreditos,
+    aoDarfAdquirente, aoDarfContribuinte, aoSituacao, aoLink, aoBaixar);
 
   { TAACBSFrame }
 
@@ -18,17 +18,23 @@ type
     BtnAutenticar: TButton;
     BtnDebitos: TButton;
     BtnCreditos: TButton;
+    BtnDarfAdquirente: TButton;
+    BtnDarfContribuinte: TButton;
     BtnSituacao: TButton;
     BtnLink: TButton;
     BtnBaixar: TButton;
     BtnSalvar: TButton;
     CmbTipoConsulta: TComboBox;
+    CmbOpcaoPagamento: TComboBox;
+    CmbOpcaoPagamentoContribuinte: TComboBox;
     EdtClientID: TEdit;
     EdtClientSecret: TEdit;
     EdtCnpj: TEdit;
     EdtTiquete: TEdit;
     EdtUrl: TEdit;
     EdtExpiracao: TEdit;
+    EdtPa: TEdit;
+    EdtValorParcial: TEdit;
     GrpCredenciais: TGroupBox;
     GrpConsulta: TGroupBox;
     LblAmbiente: TLabel;
@@ -42,20 +48,38 @@ type
     LblExpiracao: TLabel;
     LblDownload: TLabel;
     LblRetorno: TLabel;
+    LblConsultas: TLabel;
+    LblOpcaoPagamento: TLabel;
+    LblOpcaoPagamentoContribuinte: TLabel;
+    LblChavesDFE: TLabel;
+    LblValoresParciais: TLabel;
+    LblPa: TLabel;
+    LblValorParcial: TLabel;
+    LblDarfContribuinte: TLabel;
+    MemoChavesDFE: TMemo;
+    MemoValoresParciais: TMemo;
     MemoRetorno: TMemo;
+    PgAbertura: TPageControl;
+    TabConsultas: TTabSheet;
+    TabDarfAdquirente: TTabSheet;
+    TabDarfContribuinte: TTabSheet;
+    TabContinuacao: TTabSheet;
     SalvarXML: TSaveDialog;
     procedure BtnAutenticarClick(Sender: TObject);
     procedure BtnDebitosClick(Sender: TObject);
     procedure BtnCreditosClick(Sender: TObject);
+    procedure BtnDarfAdquirenteClick(Sender: TObject);
+    procedure BtnDarfContribuinteClick(Sender: TObject);
     procedure BtnSituacaoClick(Sender: TObject);
     procedure BtnLinkClick(Sender: TObject);
     procedure BtnBaixarClick(Sender: TObject);
     procedure BtnSalvarClick(Sender: TObject);
     procedure ContextoAlterado(Sender: TObject);
+    procedure OpcaoPagamentoAlterada(Sender: TObject);
   private
     FUltimoXML: WideString;
     FExecutando: Boolean;
-    function LerContexto: TContextoAACBS;
+    function LerContexto(Operacao: TOperacaoExemploAACBS): TContextoAACBS;
     procedure ExecutarOperacao(Servico: TAACBSExemploBase;
       Operacao: TOperacaoExemploAACBS);
     procedure MostrarResultado(const Retorno: TResultadoAACBS;
@@ -67,12 +91,16 @@ implementation
 
 uses
   AACBSAutenticar, AACBSConsultarDebitos, AACBSConsultarCreditos,
+  AACBSGerarDarfAdquirente, AACBSGerarDarfContribuinte,
   AACBSConsultarSituacao, AACBSConsultarLink, AACBSBaixarArquivo;
 
 {$R *.lfm}
 
-function TAACBSFrame.LerContexto: TContextoAACBS;
+function TAACBSFrame.LerContexto(Operacao: TOperacaoExemploAACBS): TContextoAACBS;
+var
+  I, Opcao: Integer;
 begin
+  Result := Default(TContextoAACBS);
   // A LCL usa UTF-8. BSTR/COM usa texto Unicode, sem aparar a URL ou credenciais.
   Result.ClientID := UTF8Decode(EdtClientID.Text);
   Result.ClientSecret := UTF8Decode(EdtClientSecret.Text);
@@ -80,7 +108,29 @@ begin
   Result.Tiquete := UTF8Decode(EdtTiquete.Text);
   Result.UrlAssinada := UTF8Decode(EdtUrl.Text);
   Result.UrlAssinadaExpiraEm := UTF8Decode(EdtExpiracao.Text);
-  Result.TipoConsulta := CmbTipoConsulta.ItemIndex + 1;
+  case CmbTipoConsulta.ItemIndex of
+    0: Result.TipoConsulta := AACBSTipoDebitos;
+    1: Result.TipoConsulta := AACBSTipoCreditos;
+    2: Result.TipoConsulta := AACBSTipoDarfAdquirente;
+    3: Result.TipoConsulta := AACBSTipoDarfContribuinte;
+  end;
+  if Operacao = aoDarfContribuinte then
+    Opcao := CmbOpcaoPagamentoContribuinte.ItemIndex
+  else
+    Opcao := CmbOpcaoPagamento.ItemIndex;
+  case Opcao of
+    0: Result.OpcaoPagamento := 'PAGAMENTO_TOTAL';
+    1: Result.OpcaoPagamento := 'PAGAMENTO_PARCIAL';
+  end;
+  // Preservar a posicao de cada linha, inclusive vazias, para validar os pares RAD.
+  SetLength(Result.ChavesDFE, MemoChavesDFE.Lines.Count);
+  for I := 0 to MemoChavesDFE.Lines.Count - 1 do
+    Result.ChavesDFE[I] := UTF8Decode(MemoChavesDFE.Lines[I]);
+  SetLength(Result.ValoresParciais, MemoValoresParciais.Lines.Count);
+  for I := 0 to MemoValoresParciais.Lines.Count - 1 do
+    Result.ValoresParciais[I] := UTF8Decode(MemoValoresParciais.Lines[I]);
+  Result.Pa := UTF8Decode(EdtPa.Text);
+  Result.ValorParcial := UTF8Decode(EdtValorParcial.Text);
 end;
 
 procedure TAACBSFrame.HabilitarControles(Habilitar: Boolean);
@@ -99,6 +149,11 @@ var
 begin
   try
     if FExecutando then Exit;
+    if (Operacao in [aoDarfAdquirente, aoDarfContribuinte]) and
+      (MessageDlg('Abrir solicitação de DARF',
+        'Esta ação abre uma nova solicitação de DARF no ambiente de Produção Beta. ' +
+        'Guarde o tíquete atual para retomá-lo sem repetir a abertura. Confirma a solicitação?',
+        mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
     FExecutando := True;
     CursorAnterior := Screen.Cursor;
     try
@@ -108,7 +163,14 @@ begin
       MemoRetorno.Text := 'Executando somente a operação solicitada...';
       Update;
       try
-        Contexto := LerContexto;
+        if Operacao in [aoDebitos, aoCreditos, aoDarfAdquirente, aoDarfContribuinte] then
+        begin
+          // Uma falha na nova abertura nao pode deixar o contexto da anterior disponivel.
+          EdtTiquete.Clear;
+          EdtUrl.Clear;
+          EdtExpiracao.Clear;
+        end;
+        Contexto := LerContexto(Operacao);
         if Operacao = aoLink then
         begin
           EdtUrl.Clear;
@@ -118,11 +180,16 @@ begin
         Retorno := Servico.Executar(Contexto);
         MostrarResultado(Retorno, Operacao);
       except
+        on E: EAACBSEntrada do
+          // Somente esta excecao local possui mensagem controlada pelo exemplo.
+          MemoRetorno.Text := E.Message;
         on E: Exception do
           // Não imprimir E.Message, ThrowHelper ou detalhes remotos que possam conter segredo/URL.
           MemoRetorno.Text := 'Não foi possível concluir a operação. Confira os campos, a instalação COM, ' +
             'o ambiente e o acesso à rede. Nenhuma repetição automática foi realizada. ' +
-            'Uma falha técnica não confirma credencial inválida. Confira o tíquete existente antes de abrir outra solicitação.';
+            'Uma falha técnica não confirma credencial inválida. Se a falha ocorreu na abertura, ' +
+            'o resultado pode ser indeterminado: concilie essa tentativa antes de reenviar. ' +
+            'O tíquete de outra solicitação não comprova o resultado dessa abertura.';
       end;
     finally
       Screen.Cursor := CursorAnterior;
@@ -157,13 +224,19 @@ begin
     Exit;
   end;
 
-  if (Operacao in [aoDebitos, aoCreditos]) and (Retorno.Tiquete <> '') then
+  if (Operacao in [aoDebitos, aoCreditos, aoDarfAdquirente, aoDarfContribuinte]) and
+    (Retorno.Tiquete <> '') then
   begin
     EdtTiquete.Text := UTF8Encode(Retorno.Tiquete);
-    if Operacao = aoDebitos then CmbTipoConsulta.ItemIndex := 0
-    else CmbTipoConsulta.ItemIndex := 1;
+    case Operacao of
+      aoDebitos: CmbTipoConsulta.ItemIndex := 0;
+      aoCreditos: CmbTipoConsulta.ItemIndex := 1;
+      aoDarfAdquirente: CmbTipoConsulta.ItemIndex := 2;
+      aoDarfContribuinte: CmbTipoConsulta.ItemIndex := 3;
+    end;
     EdtUrl.Clear;
     EdtExpiracao.Clear;
+    PgAbertura.ActivePage := TabContinuacao;
   end;
   if Operacao = aoLink then
   begin
@@ -198,6 +271,16 @@ begin
   EdtExpiracao.Clear;
 end;
 
+procedure TAACBSFrame.OpcaoPagamentoAlterada(Sender: TObject);
+begin
+  // OnChange pode ocorrer durante a leitura do LFM, antes dos controles seguintes.
+  if Assigned(CmbOpcaoPagamento) and Assigned(MemoValoresParciais) then
+    MemoValoresParciais.Enabled := CmbOpcaoPagamento.ItemIndex = 1;
+  if Assigned(CmbOpcaoPagamentoContribuinte) and Assigned(EdtValorParcial) then
+    EdtValorParcial.Enabled := CmbOpcaoPagamentoContribuinte.ItemIndex = 1;
+  // Alternar para total preserva o texto anterior; o servico ignora os valores nesse modo.
+end;
+
 procedure TAACBSFrame.BtnAutenticarClick(Sender: TObject);
 begin
   ExecutarOperacao(TAACBSAutenticar.Create, aoAutenticar);
@@ -211,6 +294,16 @@ end;
 procedure TAACBSFrame.BtnCreditosClick(Sender: TObject);
 begin
   ExecutarOperacao(TAACBSConsultarCreditos.Create, aoCreditos);
+end;
+
+procedure TAACBSFrame.BtnDarfAdquirenteClick(Sender: TObject);
+begin
+  ExecutarOperacao(TAACBSGerarDarfAdquirente.Create, aoDarfAdquirente);
+end;
+
+procedure TAACBSFrame.BtnDarfContribuinteClick(Sender: TObject);
+begin
+  ExecutarOperacao(TAACBSGerarDarfContribuinte.Create, aoDarfContribuinte);
 end;
 
 procedure TAACBSFrame.BtnSituacaoClick(Sender: TObject);
