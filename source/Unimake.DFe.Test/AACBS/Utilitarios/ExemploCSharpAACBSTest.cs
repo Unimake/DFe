@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -9,7 +11,9 @@ using Unimake.Business.DFe.Servicos;
 using Unimake.DFe.Test.AACBS.Servicos;
 using Xunit;
 using ServicosAACBS = Unimake.Business.DFe.Servicos.AACBS;
+using XmlAACBS = Unimake.Business.DFe.Xml.AACBS;
 using static Unimake.DFe.Test.AACBS.Servicos.AACBSFluxoDebitosTest;
+using static Unimake.DFe.Test.AACBS.Parsing.AACBSArquivoDarfTest;
 using static Unimake.DFe.Test.AACBS.Parsing.AACBSArquivosConsultasTest;
 
 namespace Unimake.DFe.Test.AACBS.Utilitarios
@@ -18,6 +22,304 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
     [Trait("DFe", "AACBS")]
     public class ExemploCSharpAACBSTest
     {
+        private const string PagamentoTotal = "PAGAMENTO_TOTAL";
+        private const string PagamentoParcial = "PAGAMENTO_PARCIAL";
+
+        [Theory]
+        [InlineData(PagamentoTotal)]
+        [InlineData(PagamentoParcial)]
+        public void ExemploRadPreservaLoteEValoresEDevolveSomenteORecibo(string opcao)
+        {
+            var chaves = new[] { " " + new string('0', 42) + " ", new string('0', 43) + "1" };
+            var valores = new[] { 0m, 12.34m };
+            var transporte = TransporteComAberturaDarf();
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var retorno = ExemploAACBS.GerarDarfAdquirente(Cnpj, chaves.Select(chave => chave), opcao,
+                valores.Select(valor => valor), NovaConfiguracao());
+
+            Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
+            Assert.Equal(TiqueteArquivo, retorno.Result.TiqueteSolicitacao);
+            Assert.Equal(-1, retorno.Result.TEASegundos);
+            Assert.Null(retorno.Result.ErroLocal);
+            Assert.Contains("retGerarDarfAdquirente", retorno.Xml);
+            Assert.DoesNotContain("<darf>", retorno.Xml);
+            var post = ConferirPostDarf(transporte, "rad");
+            using var json = JsonDocument.Parse(post.Corpo);
+            var corpo = json.RootElement;
+            Assert.Equal(string.Empty, corpo.GetProperty("urlRetorno").GetString());
+            Assert.Equal(opcao, corpo.GetProperty("opcaoPagamento").GetString());
+            Assert.Equal(chaves, corpo.GetProperty("chaveDFE").EnumerateArray().Select(item => item.GetString()).ToArray());
+            if (opcao == PagamentoParcial)
+                Assert.Equal(valores, corpo.GetProperty("valorDarfParcial").EnumerateArray().Select(item => item.GetDecimal()).ToArray());
+            else
+                Assert.False(corpo.TryGetProperty("valorDarfParcial", out _));
+            Assert.Equal(opcao == PagamentoParcial ? 4 : 3, corpo.EnumerateObject().Count());
+        }
+
+        [Theory]
+        [InlineData(PagamentoTotal, null)]
+        [InlineData(PagamentoTotal, "12.34")]
+        [InlineData(PagamentoParcial, "0")]
+        [InlineData(PagamentoParcial, "12.34")]
+        public void ExemploPcontPreservaPeriodoEValorParcialOpcional(string opcao, string valor)
+        {
+            var transporte = TransporteComAberturaDarf();
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            decimal? parcela = valor == null ? null : decimal.Parse(valor, CultureInfo.InvariantCulture);
+
+            var retorno = ExemploAACBS.GerarDarfContribuinte(Cnpj, "02/2028", opcao, parcela, NovaConfiguracao());
+
+            Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
+            Assert.Equal(TiqueteArquivo, retorno.Result.TiqueteSolicitacao);
+            Assert.Equal(-1, retorno.Result.TEASegundos);
+            Assert.Null(retorno.Result.ErroLocal);
+            Assert.Contains("retGerarDarfContribuinte", retorno.Xml);
+            Assert.DoesNotContain("<darf>", retorno.Xml);
+            var post = ConferirPostDarf(transporte, "pcont");
+            using var json = JsonDocument.Parse(post.Corpo);
+            var corpo = json.RootElement;
+            Assert.Equal(string.Empty, corpo.GetProperty("urlRetorno").GetString());
+            Assert.Equal("02/2028", corpo.GetProperty("pa").GetString());
+            Assert.Equal(opcao, corpo.GetProperty("opcaoPagamento").GetString());
+            if (opcao == PagamentoParcial)
+                Assert.Equal(parcela.Value, corpo.GetProperty("valorDarfParcial").GetDecimal());
+            else
+                Assert.False(corpo.TryGetProperty("valorDarfParcial", out _));
+            Assert.Equal(opcao == PagamentoParcial ? 4 : 3, corpo.EnumerateObject().Count());
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.DarfAdquirente, null)]
+        [InlineData(TipoConsultaAACBS.DarfContribuinte, UrlExpiraEm)]
+        public void ExemploDarfAvancaPorChamadasExplicitasEPreservaFamiliaETiquete(
+            TipoConsultaAACBS familia, string expiracao)
+        {
+            var adquirente = familia == TipoConsultaAACBS.DarfAdquirente;
+            var transporte = TransporteComAberturaDarf();
+            transporte.Enfileirar(HttpStatusCode.OK, """{"situacao":"EM_PROCESSAMENTO"}""");
+            transporte.Enfileirar(HttpStatusCode.OK, """{"situacao":"CONCLUIDA"}""");
+            var dadosLink = new Dictionary<string, string> { ["urlAssinada"] = UrlAssinada };
+            if (expiracao != null)
+                dadosLink.Add("urlAssinadaExpiraEm", expiracao);
+            transporte.Enfileirar(HttpStatusCode.OK, JsonSerializer.Serialize(dadosLink));
+            transporte.Enfileirar(HttpStatusCode.OK, JsonDarf(adquirente, adquirente ? DataMaxima : Vencimento));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var configuracao = NovaConfiguracao();
+
+            var tiquete = adquirente
+                ? ExemploAACBS.GerarDarfAdquirente(Cnpj, new[] { new string('0', 44) }, PagamentoTotal,
+                    null, configuracao).Result.TiqueteSolicitacao
+                : ExemploAACBS.GerarDarfContribuinte(Cnpj, "02/2028", PagamentoTotal,
+                    null, configuracao).Result.TiqueteSolicitacao;
+            Assert.Equal(TiqueteArquivo, tiquete);
+            Assert.Equal(2, transporte.Requisicoes.Count);
+
+            var emProcessamento = ExemploAACBS.ConsultarSituacao(tiquete, configuracao);
+            Assert.Equal(SituacaoSolicitacaoAACBS.EmProcessamento, emProcessamento.Result.Situacao);
+            Assert.Equal(3, transporte.Requisicoes.Count);
+            var concluida = ExemploAACBS.ConsultarSituacao(tiquete, configuracao);
+            Assert.Equal(SituacaoSolicitacaoAACBS.Concluida, concluida.Result.Situacao);
+            Assert.Equal(4, transporte.Requisicoes.Count);
+
+            var link = ExemploAACBS.ConsultarLink(tiquete, configuracao);
+            Assert.Equal(UrlAssinada, link.Result.UrlAssinada);
+            Assert.Equal(expiracao, link.Result.UrlAssinadaExpiraEmField);
+            Assert.Equal(5, transporte.Requisicoes.Count);
+            var arquivo = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete,
+                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField);
+
+            Assert.Equal(HttpStatusCode.OK, arquivo.HttpStatusCode);
+            Assert.Null(arquivo.Result.ErroLocal);
+            Assert.Contains("retArquivo" + familia, arquivo.Xml);
+            Assert.Null(arquivo.Result.ArquivoDebitos);
+            Assert.Null(arquivo.Result.ArquivoCreditos);
+            Assert.Null(arquivo.Result.ArquivoPagamentos);
+            Assert.Null(arquivo.Result.ArquivoRecolhimentos);
+            if (adquirente)
+            {
+                Assert.Null(arquivo.Result.ArquivoDarfContribuinte);
+                var rad = Assert.IsType<XmlAACBS.RetArquivoDarfAdquirente>(arquivo.Result.ArquivoDarfAdquirente);
+                Assert.Equal(tiquete, rad.TiqueteSolicitacao);
+                Assert.Equal("DARF_GERADO", rad.CdRetorno);
+                Assert.Equal("PIX-SINTETICO", rad.Darf.ChavePIX);
+                Assert.Equal("00000000000000000001", rad.Darf.CodigoBarras);
+                Assert.Equal("https://example.com/a%2Fb?teste=a%2Bb&v=2", rad.Darf.LinkDarfPDF);
+                Assert.Equal("2028-02-29", rad.InformacoesPagamento.DataMaximaPagamento);
+                Assert.Equal(0m, rad.InformacoesPagamento.ValorDarfTotal);
+            }
+            else
+            {
+                Assert.Null(arquivo.Result.ArquivoDarfAdquirente);
+                var pcont = Assert.IsType<XmlAACBS.RetArquivoDarfContribuinte>(arquivo.Result.ArquivoDarfContribuinte);
+                Assert.Equal(tiquete, pcont.TiqueteSolicitacao);
+                Assert.Equal("DARF_GERADO", pcont.CdRetorno);
+                Assert.Equal("PIX-SINTETICO", pcont.Darf.ChavePIX);
+                Assert.Equal("00000000000000000001", pcont.Darf.CodigoBarras);
+                Assert.Equal("https://example.com/a%2Fb?teste=a%2Bb&v=2", pcont.Darf.LinkDarfPDF);
+                Assert.Equal("2028-02-29", pcont.InformacoesPagamento.DataVencimento);
+                Assert.Equal(0m, pcont.InformacoesPagamento.ValorDarfMulta);
+                Assert.Equal(0.01m, pcont.InformacoesPagamento.ValorDarfJuros);
+                Assert.Equal(45.67m, pcont.InformacoesPagamento.ValorDarfTotal);
+            }
+            Assert.Equal(6, transporte.Requisicoes.Count);
+            Assert.Single(transporte.Requisicoes, request => request.Transporte.RequestUri == EndpointToken);
+            Assert.Equal(BaseNegocio + (adquirente ? "/rad/" : "/pcont/") + Cnpj,
+                transporte.Requisicoes[1].Transporte.RequestUri);
+            for (var indice = 2; indice <= 4; indice++)
+            {
+                var get = transporte.Requisicoes[indice];
+                Assert.Equal("GET", get.Transporte.Method);
+                Assert.Equal(BaseNegocio + (indice == 4 ? "/download/" : "/situacao/") +
+                    Uri.EscapeDataString(tiquete), get.Transporte.RequestUri);
+                Assert.Equal("Bearer " + Token, get.Headers["Authorization"]);
+            }
+            ConferirGetStorage(transporte.Requisicoes[5], UrlAssinada);
+            var download = transporte.Requisicoes[5].Transporte;
+            Assert.False(download.UseDefaultCredentials);
+            Assert.False(download.UseProxy);
+            Assert.Null(download.Proxy);
+            Assert.True(download.DisableAutomaticClientCertificateSelection);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ExemploDarfPreservaErroEstruturadoDaAberturaSemContinuar(bool adquirente)
+        {
+            const string erroJson = """
+                {"codigoErro":"DADOS_DE_ENTRADA_INVALIDOS","mensagemErro":"Falha sintética",
+                 "dadosInvalidos":{"campo[0]":" 0001 ","valorDarfParcial":-0.00e+02}}
+                """;
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.Enfileirar(HttpStatusCode.BadRequest, erroJson);
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var configuracao = NovaConfiguracao();
+            if (adquirente)
+            {
+                var retorno = ExemploAACBS.GerarDarfAdquirente(Cnpj, new[] { new string('0', 44) },
+                    PagamentoTotal, null, configuracao);
+                Assert.Equal(HttpStatusCode.BadRequest, retorno.HttpStatusCode);
+                Assert.Equal("DADOS_DE_ENTRADA_INVALIDOS", retorno.Result.CodigoErro);
+                Assert.Equal("Falha sintética", retorno.Result.MensagemErro);
+                Assert.Null(retorno.Result.TiqueteSolicitacao);
+                ConferirDadosInvalidos(retorno.Result.DadosInvalidos);
+                Assert.Contains("retGerarDarfAdquirente", retorno.Xml);
+            }
+            else
+            {
+                var retorno = ExemploAACBS.GerarDarfContribuinte(Cnpj, "02/2028", PagamentoTotal, null, configuracao);
+                Assert.Equal(HttpStatusCode.BadRequest, retorno.HttpStatusCode);
+                Assert.Equal("DADOS_DE_ENTRADA_INVALIDOS", retorno.Result.CodigoErro);
+                Assert.Equal("Falha sintética", retorno.Result.MensagemErro);
+                Assert.Null(retorno.Result.TiqueteSolicitacao);
+                ConferirDadosInvalidos(retorno.Result.DadosInvalidos);
+                Assert.Contains("retGerarDarfContribuinte", retorno.Xml);
+            }
+            ConferirPostDarf(transporte, adquirente ? "rad" : "pcont");
+        }
+
+        [Theory]
+        [InlineData("ERRO", SituacaoSolicitacaoAACBS.Erro)]
+        [InlineData("EXPIRADA", SituacaoSolicitacaoAACBS.Expirada)]
+        public void ExemploSituacaoDarfPreservaErroSemObterLinkOuArquivo(string situacao, SituacaoSolicitacaoAACBS esperada)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.Enfileirar(HttpStatusCode.OK, $$$"""
+                {"situacao":"{{{situacao}}}","codigoErro":"DADOS_PAGAMENTO_RAD_INVALIDOS",
+                 "mensagemErro":"Falha sintética","dadosInvalidos":{"campo[0]":" 0001 ","valorDarfParcial":-0.00e+02}}
+                """);
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var retorno = ExemploAACBS.ConsultarSituacao(TiqueteArquivo, NovaConfiguracao());
+
+            Assert.Equal(HttpStatusCode.OK, retorno.HttpStatusCode);
+            Assert.Equal(esperada, retorno.Result.Situacao);
+            Assert.Equal("DADOS_PAGAMENTO_RAD_INVALIDOS", retorno.Result.CodigoErro);
+            Assert.Equal("Falha sintética", retorno.Result.MensagemErro);
+            ConferirDadosInvalidos(retorno.Result.DadosInvalidos);
+            Assert.Equal(2, transporte.Requisicoes.Count);
+            Assert.Equal(BaseNegocio + "/situacao/" + Uri.EscapeDataString(TiqueteArquivo),
+                transporte.Requisicoes[1].Transporte.RequestUri);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.DarfAdquirente)]
+        [InlineData(TipoConsultaAACBS.DarfContribuinte)]
+        public void ExemploDarfPreservaErroFinalHttp200SemTratarComoGuia(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonSerializer.Serialize(new
+            {
+                tiqueteSolicitacao = TiqueteArquivo,
+                cdRetorno = "DADOS_DE_ENTRADA_INVALIDOS",
+                mensagem = "Erro final sintético",
+                dadosInvalidos = new[] { "campo", "valorDarfParcial", "campo" }
+            }));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var retorno = ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null);
+
+            Assert.Equal(HttpStatusCode.OK, retorno.HttpStatusCode);
+            Assert.Null(retorno.Result.ErroLocal);
+            var dados = familia == TipoConsultaAACBS.DarfAdquirente
+                ? (retorno.Result.ArquivoDarfAdquirente.TiqueteSolicitacao, retorno.Result.ArquivoDarfAdquirente.CdRetorno,
+                    retorno.Result.ArquivoDarfAdquirente.Mensagem, retorno.Result.ArquivoDarfAdquirente.DadosInvalidos,
+                    retorno.Result.ArquivoDarfAdquirente.Darf == null, retorno.Result.ArquivoDarfAdquirente.InformacoesPagamento == null)
+                : (retorno.Result.ArquivoDarfContribuinte.TiqueteSolicitacao, retorno.Result.ArquivoDarfContribuinte.CdRetorno,
+                    retorno.Result.ArquivoDarfContribuinte.Mensagem, retorno.Result.ArquivoDarfContribuinte.DadosInvalidos,
+                    retorno.Result.ArquivoDarfContribuinte.Darf == null, retorno.Result.ArquivoDarfContribuinte.InformacoesPagamento == null);
+            Assert.Equal(TiqueteArquivo, dados.TiqueteSolicitacao);
+            Assert.Equal("DADOS_DE_ENTRADA_INVALIDOS", dados.CdRetorno);
+            Assert.Equal("Erro final sintético", dados.Mensagem);
+            Assert.Equal(new[] { "campo", "valorDarfParcial", "campo" }, dados.DadosInvalidos);
+            Assert.True(dados.Item5);
+            Assert.True(dados.Item6);
+            Assert.Contains("retArquivo" + familia, retorno.Xml);
+            ConferirGetStorage(Assert.Single(transporte.Requisicoes), UrlAssinada);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.DarfAdquirente, true)]
+        [InlineData(TipoConsultaAACBS.DarfContribuinte, true)]
+        [InlineData(TipoConsultaAACBS.DarfAdquirente, false)]
+        [InlineData(TipoConsultaAACBS.DarfContribuinte, false)]
+        public void ExemploDownloadDarfRecusaTiqueteDivergenteOuArquivoDeConsultaSemRepetir(
+            TipoConsultaAACBS familia, bool tiqueteDivergente)
+        {
+            var json = tiqueteDivergente
+                ? JsonDarf(familia == TipoConsultaAACBS.DarfAdquirente, Vencimento)
+                    .Replace(TiqueteArquivo, "SENTINELA-TIQUETE-DIVERGENTE", StringComparison.Ordinal)
+                : ArquivoJson(TipoConsultaAACBS.Creditos);
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, json);
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var erro = Assert.Throws<FormatException>(() =>
+                ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null));
+
+            Assert.DoesNotContain("SENTINELA", erro.ToString());
+            Assert.DoesNotContain(UrlAssinada, erro.ToString());
+            ConferirGetStorage(Assert.Single(transporte.Requisicoes), UrlAssinada);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.DarfAdquirente)]
+        [InlineData(TipoConsultaAACBS.DarfContribuinte)]
+        public void ExemploDownloadDarfExpiradoNaoEnviaRequisicao(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var erro = Assert.Throws<InvalidOperationException>(() => ExemploAACBS.BaixarArquivo(
+                familia, Cnpj, TiqueteArquivo, UrlAssinada, "2000-01-01T00:00:00Z"));
+
+            Assert.DoesNotContain(UrlAssinada, erro.ToString());
+            Assert.Empty(transporte.Requisicoes);
+        }
+
         [Theory]
         [InlineData(TipoConsultaAACBS.Debitos)]
         [InlineData(TipoConsultaAACBS.Creditos)]
@@ -248,6 +550,45 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
 
         private static Configuracao NovaConfiguracao() =>
             ExemploAACBS.CriarConfiguracao("CLIENTE-EXEMPLO-" + Guid.NewGuid().ToString("N"), "SEGREDO-SINTETICO");
+
+        private static AACBSTransporteControlado TransporteComAberturaDarf()
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.Enfileirar(HttpStatusCode.Created, JsonSerializer.Serialize(new
+            {
+                tiqueteSolicitacao = TiqueteArquivo,
+                tEASegundos = -1
+            }));
+            return transporte;
+        }
+
+        private static AACBSTransporteControlado.Requisicao ConferirPostDarf(AACBSTransporteControlado transporte, string rota)
+        {
+            Assert.Equal(2, transporte.Requisicoes.Count);
+            Assert.Equal(EndpointToken, transporte.Requisicoes[0].Transporte.RequestUri);
+            var post = transporte.Requisicoes[1];
+            Assert.Equal("POST", post.Transporte.Method);
+            Assert.Equal(BaseNegocio + "/" + rota + "/" + Cnpj, post.Transporte.RequestUri);
+            Assert.Equal("Bearer " + Token, post.Headers["Authorization"]);
+            Assert.Equal("application/json", post.TipoMidia);
+            return post;
+        }
+
+        private static void ConferirDadosInvalidos(IEnumerable<XmlAACBS.DadoInvalidoAACBS> dados) =>
+            Assert.Collection(dados,
+                primeiro =>
+                {
+                    Assert.Equal("campo[0]", primeiro.Campo);
+                    Assert.Equal(" 0001 ", primeiro.Valor);
+                    Assert.Equal(TipoValorDadoInvalidoAACBS.Texto, primeiro.Tipo);
+                },
+                segundo =>
+                {
+                    Assert.Equal("valorDarfParcial", segundo.Campo);
+                    Assert.Equal("-0.00e+02", segundo.Valor);
+                    Assert.Equal(TipoValorDadoInvalidoAACBS.Numero, segundo.Tipo);
+                });
 
         private static string TextoResumo(object resumo) => JsonSerializer.Serialize(
             resumo.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
