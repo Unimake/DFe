@@ -188,7 +188,7 @@ function Get-ReleaseNotes {
         }
 
         $subject = ([string]$item.commit.message -split "`r?`n", 2)[0].Trim()
-        if ($subject -notmatch '^(?i:feat|fix|config)(\([^)]+\))?:\s+.+') {
+        if ($subject -notmatch '^(?i:feat|fix|config)(\([^)]+\))?!?:\s+.+') {
             continue
         }
 
