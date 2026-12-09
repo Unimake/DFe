@@ -14459,20 +14459,7 @@ namespace Unimake.Business.DFe.Servicos
     #region TpJornada
 
     /// <summary>
-    /// Tipo de jornada.
-    /// Valores válidos:
-    /// 2 - Jornada 12 x 36 (12 horas de trabalho seguidas de 36
-    /// horas ininterruptas de descanso)
-    /// 3 - Jornada com horário diário fixo e folga variável
-    /// 4 - Jornada com horário diário fixo e folga fixa(no
-    /// domingo)
-    /// 5 - Jornada com horário diário fixo e folga fixa(exceto no
-    /// domingo)
-    /// 6 - Jornada com horário diário fixo e folga fixa(em outro
-    /// dia da semana), com folga adicional periódica no
-    /// domingo
-    /// 7 - Turno ininterrupto de revezamento
-    /// 9 - Demais tipos de jornada
+    /// Tipo de jornada dos eventos S-2200 e S-2206 do eSocial.
     /// </summary>
     public enum TpJornada
     {
@@ -14516,6 +14503,48 @@ namespace Unimake.Business.DFe.Servicos
         /// </summary>
         [XmlEnum("9")]
         DemaisTipos = 9,
+
+        /// <summary>
+        /// 13 - Jornada com um DSR sempre no domingo e o outro em dia fixo da semana
+        /// </summary>
+        [XmlEnum("13")]
+        JornadaDSRDomingoEDiaFixo = 13,
+
+        /// <summary>
+        /// 14 - Jornada com um DSR sempre no domingo e o outro em dia variável
+        /// </summary>
+        [XmlEnum("14")]
+        JornadaDSRDomingoEDiaVariavel = 14,
+
+        /// <summary>
+        /// 15 - Jornada com dois DSR em dias variáveis, com coincidência periódica com o domingo
+        /// </summary>
+        [XmlEnum("15")]
+        JornadaDSRVariavelComDomingoPeriodico = 15,
+
+        /// <summary>
+        /// 16 - Jornada com dois DSR em dias fixos da semana, distintos do domingo, acrescidos de folga extra periódica no domingo
+        /// </summary>
+        [XmlEnum("16")]
+        JornadaDSRFixoComFolgaExtraDomingoPeriodica = 16,
+
+        /// <summary>
+        /// 17 - Jornada com dois DSR em dias variáveis, nunca coincidentes com o domingo
+        /// </summary>
+        [XmlEnum("17")]
+        JornadaDSRVariavelSemDomingo = 17,
+
+        /// <summary>
+        /// 18 - Jornada com dois DSR em dias fixos da semana, nunca coincidentes com o domingo
+        /// </summary>
+        [XmlEnum("18")]
+        JornadaDSRFixoSemDomingo = 18,
+
+        /// <summary>
+        /// 19 - Regime compensatório diferente do 5x2, previsto em convenção coletiva, acordo coletivo ou portaria, com média mínima de duas folgas semanais
+        /// </summary>
+        [XmlEnum("19")]
+        RegimeCompensatorioDiferenteDe5x2 = 19,
     }
     #endregion TpJornada
 
@@ -16519,9 +16548,7 @@ namespace Unimake.Business.DFe.Servicos
         [XmlEnum("13")]
         TransfParaEmpresaConsorciadaAssumindoEncargosSucessao = 13,
         /// <summary>
-        /// Declaração de nulidade do contrato de trabalho por
-        /// infringência ao inciso II do art. 37 da Constituição Federal,
-        /// quando mantido o direito ao salário
+        /// Declaração de nulidade do contrato de trabalho, quando mantido o direito ao salário.
         /// </summary>
         [XmlEnum("16")]
         DeclaracaoNulidadePorInfringencia = 16,

@@ -549,7 +549,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         public LocalTrabalho LocalTrabalho { get; set; }
 
         /// <summary>
-        /// Informações do horário contratual do trabalhador
+        /// Informações do horário de trabalho.
         /// </summary>
         [XmlElement("horContratual")]
         public HorContratual HorContratual { get; set; }
@@ -855,7 +855,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
     public class LocalTempDom : Brasil { }
 
     /// <summary>
-    /// Informações do horário contratual do trabalhador.
+    /// Informações do horário de trabalho.
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -880,20 +880,9 @@ namespace Unimake.Business.DFe.Xml.ESocial
         }
 
         /// <summary>
-        /// Tipo de jornada
-        /// Valores válidos:
-        /// 2 - Jornada 12 x 36 (12 horas de trabalho seguidas de 36
-        /// horas ininterruptas de descanso)
-        /// 3 - Jornada com horário diário fixo e folga variável
-        /// 4 - Jornada com horário diário fixo e folga fixa(no
-        /// domingo)
-        /// 5 - Jornada com horário diário fixo e folga fixa(exceto no
-        /// domingo)
-        /// 6 - Jornada com horário diário fixo e folga fixa(em outro
-        /// dia da semana), com folga adicional periódica no
-        /// domingo
-        /// 7 - Turno ininterrupto de revezamento
-        /// 9 - Demais tipos de jornada
+        /// Tipo de jornada conforme a NT S-1.3 nº 08/2026. Consulte <see cref="Unimake.Business.DFe.Servicos.TpJornada"/> para os códigos.
+        /// Os códigos 13 a 19 se aplicam a partir de 01/12/2026. Os códigos 3 a 6 se aplicam até 15/12/2026.
+        /// A regra considera a data de alteração contratual.
         /// </summary>
         [XmlElement("tpJornada")]
         public TpJornada TpJornada { get; set; }

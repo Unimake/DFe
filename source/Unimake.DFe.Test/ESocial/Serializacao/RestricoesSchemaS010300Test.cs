@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -357,6 +358,87 @@ namespace Unimake.DFe.Test.ESocial.Serializacao
             var retorno = modelo.LerXML<ESocial5011>(xml);
             Assert.Equal(valor, retorno.EvtCS.InfoCS.IdeEstab[0].IdeLotacao[0].BasesRemun[0].BasesCp.VrSalPat);
         }
+
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        [InlineData(7)]
+        [InlineData(9)]
+        [InlineData(13)]
+        [InlineData(14)]
+        [InlineData(15)]
+        [InlineData(16)]
+        [InlineData(17)]
+        [InlineData(18)]
+        [InlineData(19)]
+        public void JornadaPreservadaNosEventosDeAdmissaoEAlteracaoDentroEForaDoLote(int codigo)
+        {
+            var texto = codigo.ToString(CultureInfo.InvariantCulture);
+            var admissao = LerEventoComJornada<ESocial2200>("2200_evtAdmissao-esocial-evt.xml", "dtAdm", texto, codigo);
+            var alteracao = LerEventoComJornada<ESocial2206>("2206_evtAltContratual-esocial-evt.xml", "dtAlteracao", texto, codigo);
+            alteracao.EvtAltContratual.ID = "ID1000000000000002017102608080800002";
+            admissao.Signature = AssinaturaEstrutural();
+            alteracao.Signature = AssinaturaEstrutural();
+
+            Assert.Equal((TpJornada)codigo, admissao.EvtAdmissao.Vinculo.InfoContrato.HorContratual.TpJornada);
+            Assert.Equal((TpJornada)codigo, alteracao.EvtAltContratual.AltContratual.Vinculo.InfoContrato.HorContratual.TpJornada);
+
+            var xmlAdmissao = admissao.GerarXML();
+            var xmlAlteracao = alteracao.GerarXML();
+            Assert.Equal(texto, ElementoDoEvento(xmlAdmissao, "tpJornada").InnerText);
+            Assert.Equal(texto, ElementoDoEvento(xmlAlteracao, "tpJornada").InnerText);
+            Validar(xmlAdmissao, "evtAdmissao");
+            Validar(xmlAlteracao, "evtAltContratual");
+
+            var empregador = admissao.EvtAdmissao.IdeEmpregador;
+            var lote = new ESocialEnvioLoteEventos
+            {
+                EnvioLoteEventos = new EnvioLoteEventosESocial
+                {
+                    Grupo = "2",
+                    IdeEmpregador = empregador,
+                    IdeTransmissor = new IdeTransmissor { TpInsc = empregador.TpInsc, NrInsc = empregador.NrInsc },
+                    Eventos = new EventosESocial
+                    {
+                        Evento =
+                        [
+                            new EventoESocial { ID = admissao.EvtAdmissao.ID, ESocial2200 = admissao },
+                            new EventoESocial { ID = alteracao.EvtAltContratual.ID, ESocial2206 = alteracao }
+                        ]
+                    }
+                }
+            };
+            var xmlLote = lote.GerarXML();
+            var validador = new ValidarSchema();
+            validador.Validar(xmlLote, "ESocial.EnvioLoteEventos-v1_1_1.xsd", xmlLote.DocumentElement.NamespaceURI);
+            Assert.True(validador.Success, validador.ErrorMessage);
+
+            var eventos = lote.LerXML<ESocialEnvioLoteEventos>(xmlLote).EnvioLoteEventos.Eventos.Evento;
+            Assert.Collection(eventos,
+                evento => Assert.Equal((TpJornada)codigo, evento.ESocial2200.EvtAdmissao.Vinculo.InfoContrato.HorContratual.TpJornada),
+                evento => Assert.Equal((TpJornada)codigo, evento.ESocial2206.EvtAltContratual.AltContratual.Vinculo.InfoContrato.HorContratual.TpJornada));
+        }
+
+        private static T LerEventoComJornada<T>(string arquivo, string campoData, string jornada, int codigo)
+            where T : XMLBaseESocial, new()
+        {
+            var xml = new XmlDocument();
+            xml.Load(Path.Combine(@"..\..\..\ESocial\Resources\S_01_03_00", arquivo));
+            ElementoDoEvento(xml, "tpJornada").InnerText = jornada;
+            if (codigo >= 13)
+            {
+                ElementoDoEvento(xml, campoData).InnerText = "2026-12-01";
+            }
+
+            return new T().LerXML<T>(xml);
+        }
+
+        private static XmlElement ElementoDoEvento(XmlDocument xml, string nome) =>
+            Assert.Single(xml.GetElementsByTagName(nome, xml.DocumentElement.NamespaceURI).OfType<XmlElement>());
 
         private static T Ler<T>(string arquivo) where T : XMLBaseESocial, new()
         {

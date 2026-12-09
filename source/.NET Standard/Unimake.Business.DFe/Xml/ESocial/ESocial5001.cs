@@ -896,6 +896,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         /// 1 - 13° salário(codIncCP em S-1010 = [12, 14, 16, 22, 26,
         /// 32, 92, 94, 96, 98])
         /// Validação: Se indApuracao = [2], preencher com[1].
+        /// A partir da implantação de 14/12/2026, o indicador 1 também abrange codIncCP 24 e 28 do S-1010.
         /// </summary>
         [XmlElement("ind13")]
         public IndicativoDecimoTerceiro Ind13 { get; set; }
@@ -910,6 +911,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         /// Valor da base de cálculo, dedução ou desconto da contribuição
         /// social devida à Previdência Social ou a Outras Entidades e Fundos, 
         /// conforme definido no campo TpValor.
+        /// A partir da implantação de 14/12/2026, tpValor igual a 19 também abrange codIncCP 23 e 24 do S-1010.
         /// </summary>
         [XmlIgnore]
         public double Valor { get; set; }
@@ -1233,6 +1235,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         /// 1 - 13° salário(codIncCP em S-1010 = [12, 14, 16, 22, 26,
         /// 32, 92, 94, 96, 98])
         /// Validação: Se indApuracao = [2], preencher com[1].
+        /// A partir da implantação de 14/12/2026, o indicador 1 também abrange codIncCP 24 e 28 do S-1010.
         /// </summary>
         [XmlElement("ind13")]
         public IndicativoDecimoTerceiro Ind13 { get; set; }
@@ -1246,6 +1249,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         /// <summary>
         /// Valor da base de cálculo, dedução ou desconto da contribuição
         /// social, conforme definido no campo tpVrPerRef.
+        /// A partir da implantação de 14/12/2026, tpVrPerRef igual a 19 também abrange codIncCP 23 e 24 do S-1010.
         /// </summary>
         [XmlIgnore]
         public double VrPerRef { get; set; }

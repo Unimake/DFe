@@ -759,7 +759,13 @@
                     <xs:documentation>c) Se {tmpParc}(./tmpParc) = [3], deve ser menor ou igual a [26].</xs:documentation>
                 </xs:annotation>
             </xs:element>
-            <xs:element name="tpJornada" type="TS_tpJornada" />
+            <xs:element name="tpJornada" type="TS_tpJornada">
+                <xs:annotation>
+                    <xs:documentation>Tipo de jornada.</xs:documentation>
+                    <xs:documentation>Validação: Se {dtAlteracao}(2206_altContratual_dtAlteracao) for igual ou posterior a [2026-12-16], somente podem ser informados os valores [2, 7, 9, 13, 14, 15, 16, 17, 18, 19].</xs:documentation>
+                    <xs:documentation>Caso {dtAlteracao}(2206_altContratual_dtAlteracao) seja anterior a [2026-12-01], não podem ser informados os valores [13, 14, 15, 16, 17, 18, 19].</xs:documentation>
+                </xs:annotation>
+            </xs:element>
             <xs:element name="tmpParc" type="TS_tmpParc">
                 <xs:annotation>
                     <xs:documentation>Preencher com o código relativo ao tipo de contrato em tempo parcial.</xs:documentation>
@@ -3942,6 +3948,8 @@
     <xs:simpleType name="TS_tpJornada">
         <xs:annotation>
             <xs:documentation>Tipo de jornada.</xs:documentation>
+            <xs:documentation>Validação: Se {dtAdm}(2200_vinculo_infoRegimeTrab_infoCeletista_dtAdm), {sucessaoVinc/dtTransf}(2200_vinculo_sucessaoVinc_dtTransf), {transfDom/dtTransf}(2200_vinculo_transfDom_dtTransf) ou {dtAltCPF}(2200_vinculo_mudancaCPF_dtAltCPF) (maior data entre elas) for igual ou posterior a [2026-12-16], somente podem ser informados os valores [2, 7, 9, 13, 14, 15, 16, 17, 18, 19].</xs:documentation>
+            <xs:documentation>Caso {dtAdm}(2200_vinculo_infoRegimeTrab_infoCeletista_dtAdm), {sucessaoVinc/dtTransf}(2200_vinculo_sucessaoVinc_dtTransf), {transfDom/dtTransf}(2200_vinculo_transfDom_dtTransf) ou {dtAltCPF}(2200_vinculo_mudancaCPF_dtAltCPF) (maior data entre elas) seja anterior a [2026-12-01], não podem ser informados os valores [13, 14, 15, 16, 17, 18, 19].</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:byte">
             <xs:enumeration value="2">
@@ -3977,6 +3985,41 @@
             <xs:enumeration value="9">
                 <xs:annotation>
                     <xs:documentation>Demais tipos de jornada</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="13">
+                <xs:annotation>
+                    <xs:documentation>Jornada com um DSR sempre no domingo e o outro em dia fixo da semana</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="14">
+                <xs:annotation>
+                    <xs:documentation>Jornada com um DSR sempre no domingo e o outro em dia variável</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="15">
+                <xs:annotation>
+                    <xs:documentation>Jornada com dois DSR em dias variáveis, com coincidência periódica com o domingo</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="16">
+                <xs:annotation>
+                    <xs:documentation>Jornada com dois DSR em dias fixos da semana, distintos do domingo, acrescidos de folga extra periódica no domingo</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="17">
+                <xs:annotation>
+                    <xs:documentation>Jornada com dois DSR em dias variáveis, nunca coincidentes com o domingo</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="18">
+                <xs:annotation>
+                    <xs:documentation>Jornada com dois DSR em dias fixos da semana, nunca coincidentes com o domingo</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="19">
+                <xs:annotation>
+                    <xs:documentation>Regime compensatório diferente do 5x2, previsto em convenção coletiva, acordo coletivo ou portaria, com média mínima de duas folgas semanais</xs:documentation>
                 </xs:annotation>
             </xs:enumeration>
         </xs:restriction>
@@ -4355,7 +4398,7 @@
             </xs:enumeration>
             <xs:enumeration value="1">
                 <xs:annotation>
-                    <xs:documentation>13° salário ({codIncCP}(1010_infoRubrica_inclusao_dadosRubrica_codIncCP) em S-1010 = [12, 14, 16, 22, 26, 32, 92, 94, 96, 98])</xs:documentation>
+                    <xs:documentation>13° salário ({codIncCP}(1010_infoRubrica_inclusao_dadosRubrica_codIncCP) em S-1010 = [12, 14, 16, 22, 24, 26, 28, 32, 92, 94, 96, 98])</xs:documentation>
                 </xs:annotation>
             </xs:enumeration>
         </xs:restriction>

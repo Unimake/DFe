@@ -971,7 +971,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
         public LocalTrabalho2200 LocalTrabalho { get; set; }
 
         /// <summary>
-        /// Informações do horário contratual do trabalhador
+        /// Informações do horário de trabalho.
         /// </summary>
         [XmlElement("horContratual")]
         public HorContratual2200 HorContratual { get; set; }
@@ -1276,7 +1276,7 @@ namespace Unimake.Business.DFe.Xml.ESocial
     public class LocalTempDom2200 : Brasil { }
 
     /// <summary>
-    /// Informações do horário contratual do trabalhador
+    /// Informações do horário de trabalho.
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -1299,7 +1299,10 @@ namespace Unimake.Business.DFe.Xml.ESocial
         }
 
         /// <summary>
-        /// Tipo de jornada
+        /// Tipo de jornada conforme a NT S-1.3 nº 08/2026. Consulte <see cref="Unimake.Business.DFe.Servicos.TpJornada"/> para os códigos.
+        /// Os códigos 13 a 19 se aplicam a partir de 01/12/2026. Os códigos 3 a 6 se aplicam até 15/12/2026.
+        /// A regra considera a maior data entre admissão, transferência de sucessão de vínculo,
+        /// transferência de titularidade do empregador doméstico e alteração de CPF.
         /// </summary>
         [XmlElement("tpJornada")]
         public TpJornada TpJornada { get; set; }
