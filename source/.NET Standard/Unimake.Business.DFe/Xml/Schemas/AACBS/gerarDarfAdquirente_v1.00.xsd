@@ -9,36 +9,33 @@
 
   <xs:complexType name="GerarDarfAdquirenteTipo">
     <xs:sequence>
-      <xs:element name="cnpj" type="aacbs:Identificacao14" />
-      <xs:element name="solicitacoes">
+      <xs:element name="cnpj" type="aacbs:Identificacao8" />
+      <xs:element name="urlRetorno" minOccurs="0" type="aacbs:UrlRetornoDarf" />
+      <xs:element name="chaveDFE">
         <xs:complexType>
           <xs:sequence>
-            <xs:element name="item" maxOccurs="unbounded" type="aacbs:SolicitacaoDarfAdquirenteTipo" />
+            <xs:element name="item" maxOccurs="99">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <!-- O validador XSD do .NET conta unidades UTF-16. A regra
+                       de 44 caracteres Unicode exatos é aplicada no validator. -->
+                  <xs:minLength value="44" />
+                  <xs:maxLength value="88" />
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="opcaoPagamento" type="aacbs:OpcaoPagamentoDarf" />
+      <xs:element name="valorDarfParcial" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="item" maxOccurs="99" type="aacbs:ValorMonetario18_2" />
           </xs:sequence>
         </xs:complexType>
       </xs:element>
     </xs:sequence>
     <xs:attribute name="versao" type="aacbs:VersaoXML" use="required" fixed="1.00" />
-  </xs:complexType>
-
-  <xs:complexType name="SolicitacaoDarfAdquirenteTipo">
-    <xs:sequence>
-      <xs:element name="chaveDFE">
-        <xs:simpleType>
-          <xs:restriction base="aacbs:TextoNaoVazio">
-            <xs:maxLength value="200" />
-          </xs:restriction>
-        </xs:simpleType>
-      </xs:element>
-      <xs:element name="opcaoPagamento">
-        <xs:simpleType>
-          <xs:restriction base="xs:string">
-            <xs:enumeration value="PAGAMENTO_PARCIAL" />
-            <xs:enumeration value="PAGAMENTO_TOTAL" />
-          </xs:restriction>
-        </xs:simpleType>
-      </xs:element>
-      <xs:element name="valorDarfParcial" minOccurs="0" type="aacbs:ValorMonetario18_2" />
-    </xs:sequence>
   </xs:complexType>
 </xs:schema>

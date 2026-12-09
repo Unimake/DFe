@@ -12,4 +12,47 @@
        Calendário, fuso e projeção truncada são verificados por AACBSValidator. -->
   <xs:simpleType name="InstanteComFuso"><xs:restriction base="xs:string"><xs:pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})"/></xs:restriction></xs:simpleType>
   <xs:complexType name="ErroLocalTipo"><xs:sequence><xs:element name="codigo"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="SEM_RETORNO"/></xs:restriction></xs:simpleType></xs:element><xs:element name="mensagem" type="TextoNaoVazio"/></xs:sequence></xs:complexType>
+  <xs:simpleType name="OpcaoPagamentoDarf">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="PAGAMENTO_PARCIAL" />
+      <xs:enumeration value="PAGAMENTO_TOTAL" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="UrlRetornoDarf">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="([hH][tT][tT][pP][sS]://[^/?#\s]+[^\s]*)?" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CodigoRetornoDarf">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="DARF_GERADO" />
+      <xs:enumeration value="DFE_NAO_ENCONTRADO" />
+      <xs:enumeration value="VALOR_PARCIAL_SUPERIOR_DFE" />
+      <xs:enumeration value="CNPJ_NAO_ADQUIRENTE" />
+      <xs:enumeration value="DADOS_DE_ENTRADA_INVALIDOS" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TipoValorDadoInvalidoAACBS">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="texto" />
+      <xs:enumeration value="numero" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="DadoInvalidoAACBSTipo">
+    <xs:sequence>
+      <xs:element name="campo" type="xs:string" />
+      <xs:element name="valor" type="xs:string" />
+    </xs:sequence>
+    <xs:attribute name="tipo" type="TipoValorDadoInvalidoAACBS" use="required" />
+  </xs:complexType>
+  <xs:complexType name="DadosInvalidosEstruturadosTipo">
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0" maxOccurs="unbounded" type="DadoInvalidoAACBSTipo" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DadosInvalidosTextuaisTipo">
+    <xs:sequence>
+      <xs:element name="item" maxOccurs="unbounded" type="TextoNaoVazio" />
+    </xs:sequence>
+  </xs:complexType>
 </xs:schema>

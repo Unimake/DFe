@@ -16,6 +16,8 @@
             <xs:enumeration value="CREDITOS" />
             <xs:enumeration value="PAGAMENTOS" />
             <xs:enumeration value="RECOLHIMENTOS" />
+            <xs:enumeration value="DARF_ADQUIRENTE" />
+            <xs:enumeration value="DARF_CONTRIBUINTE" />
           </xs:restriction>
         </xs:simpleType>
       </xs:element>

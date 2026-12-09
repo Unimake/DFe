@@ -12528,6 +12528,22 @@
             <TipoServico>AACBSBaixarArquivoRetorno</TipoServico>
             <UsaCertificadoDigital>false</UsaCertificadoDigital>
         </Servico>
+        <Servico tagRaiz="retArquivoDarfAdquirente" versao="1.00">
+            <Descricao>AACBS - RetArquivoDarfAdquirente</Descricao>
+            <SchemaArquivo>retArquivoDarfAdquirente_v1.00.xsd</SchemaArquivo>
+            <TagVersao>retArquivoDarfAdquirente</TagVersao>
+            <TargetNS>http://www.unimake.com.br/dfe/aacbs</TargetNS>
+            <TipoServico>AACBSBaixarArquivoRetorno</TipoServico>
+            <UsaCertificadoDigital>false</UsaCertificadoDigital>
+        </Servico>
+        <Servico tagRaiz="retArquivoDarfContribuinte" versao="1.00">
+            <Descricao>AACBS - RetArquivoDarfContribuinte</Descricao>
+            <SchemaArquivo>retArquivoDarfContribuinte_v1.00.xsd</SchemaArquivo>
+            <TagVersao>retArquivoDarfContribuinte</TagVersao>
+            <TargetNS>http://www.unimake.com.br/dfe/aacbs</TargetNS>
+            <TipoServico>AACBSBaixarArquivoRetorno</TipoServico>
+            <UsaCertificadoDigital>false</UsaCertificadoDigital>
+        </Servico>
         <Servico tagRaiz="gerarDarfAdquirente" versao="1.00">
             <Descricao>AACBS - GerarDarfAdquirente</Descricao>
             <SchemaArquivo>gerarDarfAdquirente_v1.00.xsd</SchemaArquivo>

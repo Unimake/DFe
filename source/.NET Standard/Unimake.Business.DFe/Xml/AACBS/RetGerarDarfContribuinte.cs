@@ -3,13 +3,13 @@ using System.Collections.Generic;
 #if INTEROP
 using System.Runtime.InteropServices;
 #endif
-using System.Xml.Serialization;
 using System.Xml;
+using System.Xml.Serialization;
 
 namespace Unimake.Business.DFe.Xml.AACBS
 {
     /// <summary>
-    /// Resultado da geração de DARF pelo contribuinte.
+    /// Recibo da abertura da solicitação de DARF pelo contribuinte.
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -21,8 +21,10 @@ namespace Unimake.Business.DFe.Xml.AACBS
     [XmlRoot("retGerarDarfContribuinte", Namespace = AACBSFormat.Namespace, IsNullable = false)]
     public class RetGerarDarfContribuinte : RetornoAACBSBase
     {
-        /// <summary>Preserva a ausência da coleção opcional, que o XmlSerializer pode inicializar vazia.</summary>
-        /// <param name="document">XML original já validado.</param>
+        /// <summary>
+        /// Preserva a ausência da coleção opcional na leitura do XML.
+        /// </summary>
+        /// <param name="document">XML original.</param>
         public override void ReadXml(XmlDocument document)
         {
             base.ReadXml(document);
@@ -33,45 +35,58 @@ namespace Unimake.Business.DFe.Xml.AACBS
         }
 
         /// <summary>
-        /// Código de retorno da geração de DARF.
+        /// Tíquete que identifica a solicitação.
         /// </summary>
-        [XmlElement("cdRetorno")]
-        public string CdRetorno { get; set; }
+        [XmlElement("tiqueteSolicitacao")]
+        public string TiqueteSolicitacao { get; set; }
 
         /// <summary>
-        /// Dados do DARF gerado.
+        /// Estimativa de atendimento em segundos. O valor -1 indica estimativa indisponível.
         /// </summary>
-        [XmlElement("darf")]
-        public GerarDarfContribuinteDadosDarf Darf { get; set; }
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlIgnore]
+        public int? TEASegundos { get; set; }
 
         /// <summary>
-        /// Informações de pagamento fornecidas pela Receita Federal.
+        /// Representação inteira em XML. Ausência é representada por null, inclusive no INTEROP.
         /// </summary>
-        [XmlElement("informacoesPagamento")]
-        public GerarDarfContribuinteInformacoesPagamento InformacoesPagamento { get; set; }
+        [XmlElement("tEASegundos")]
+        public string TEASegundosField
+        {
+            get => TEASegundos.HasValue ? XmlConvert.ToString(TEASegundos.Value) : null;
+            set => TEASegundos = value == null ? (int?)null : XmlConvert.ToInt32(value);
+        }
 
         /// <summary>
-        /// Mensagem de erro da geração de DARF.
+        /// Código de erro informado na abertura pela Receita Federal.
         /// </summary>
-        [XmlElement("mensagem")]
-        public string Mensagem { get; set; }
+        [XmlElement("codigoErro")]
+        public string CodigoErro { get; set; }
 
         /// <summary>
-        /// Campos inválidos informados na resposta.
+        /// Mensagem de erro informada na abertura pela Receita Federal.
+        /// </summary>
+        [XmlElement("mensagemErro")]
+        public string MensagemErro { get; set; }
+
+        /// <summary>
+        /// Dados inválidos identificados na abertura da solicitação.
         /// </summary>
 #if INTEROP
         [ComVisible(false)]
 #endif
         [XmlArray("dadosInvalidos")]
         [XmlArrayItem("item", IsNullable = true)]
-        public List<string> DadosInvalidos { get; set; }
+        public List<DadoInvalidoAACBS> DadosInvalidos { get; set; }
 
 #if INTEROP
         /// <summary>
         /// Adiciona um item à coleção DadosInvalidos.
         /// </summary>
         /// <param name="item">Item a adicionar.</param>
-        public void AddDadosInvalidos(string item)
+        public void AddDadosInvalidos(DadoInvalidoAACBS item)
         {
             if (item == null)
             {
@@ -80,7 +95,7 @@ namespace Unimake.Business.DFe.Xml.AACBS
 
             if (DadosInvalidos == null)
             {
-                DadosInvalidos = new List<string>();
+                DadosInvalidos = new List<DadoInvalidoAACBS>();
             }
 
             DadosInvalidos.Add(item);
@@ -90,7 +105,7 @@ namespace Unimake.Business.DFe.Xml.AACBS
         /// Obtém um item da coleção DadosInvalidos.
         /// </summary>
         /// <param name="index">Índice do item, começando em zero.</param>
-        public string GetDadosInvalidos(int index) => DadosInvalidos?[index];
+        public DadoInvalidoAACBS GetDadosInvalidos(int index) => DadosInvalidos?[index];
 
         /// <summary>
         /// Obtém a quantidade de itens da coleção DadosInvalidos.

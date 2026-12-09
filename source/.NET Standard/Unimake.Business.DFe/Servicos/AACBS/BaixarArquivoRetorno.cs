@@ -7,7 +7,7 @@ using Modelo = Unimake.Business.DFe.Xml.AACBS.BaixarArquivoRetorno;
 
 namespace Unimake.Business.DFe.Servicos.AACBS
 {
-    /// <summary>Baixa o arquivo de débitos a partir da URL assinada.</summary>
+    /// <summary>Baixa o arquivo final da família de consulta ou DARF informada, a partir da URL assinada.</summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
     [ProgId("Unimake.Business.DFe.Servicos.AACBS.BaixarArquivoRetorno")]

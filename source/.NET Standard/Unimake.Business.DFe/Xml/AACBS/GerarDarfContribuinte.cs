@@ -7,7 +7,7 @@ using System.Xml.Serialization;
 namespace Unimake.Business.DFe.Xml.AACBS
 {
     /// <summary>
-    /// Solicitação de geração de DARF pelo contribuinte.
+    /// Abertura da solicitação de geração de DARF pelo contribuinte.
     /// </summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
@@ -20,10 +20,16 @@ namespace Unimake.Business.DFe.Xml.AACBS
     public class GerarDarfContribuinte : AACBSBase
     {
         /// <summary>
-        /// CNPJ completo, com quatorze dígitos.
+        /// CNPJ base, com oito dígitos.
         /// </summary>
         [XmlElement("cnpj")]
         public string Cnpj { get; set; }
+
+        /// <summary>
+        /// URL HTTPS opcional para receber a notificação de conclusão.
+        /// </summary>
+        [XmlElement("urlRetorno")]
+        public string UrlRetorno { get; set; }
 
         /// <summary>
         /// Período de apuração no formato MM/yyyy.

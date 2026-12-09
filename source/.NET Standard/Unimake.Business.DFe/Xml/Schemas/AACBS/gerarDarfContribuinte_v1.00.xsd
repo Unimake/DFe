@@ -9,16 +9,10 @@
 
   <xs:complexType name="GerarDarfContribuinteTipo">
     <xs:sequence>
-      <xs:element name="cnpj" type="aacbs:Identificacao14" />
+      <xs:element name="cnpj" type="aacbs:Identificacao8" />
+      <xs:element name="urlRetorno" minOccurs="0" type="aacbs:UrlRetornoDarf" />
       <xs:element name="pa" type="aacbs:PeriodoApuracao" />
-      <xs:element name="opcaoPagamento">
-        <xs:simpleType>
-          <xs:restriction base="xs:string">
-            <xs:enumeration value="PAGAMENTO_PARCIAL" />
-            <xs:enumeration value="PAGAMENTO_TOTAL" />
-          </xs:restriction>
-        </xs:simpleType>
-      </xs:element>
+      <xs:element name="opcaoPagamento" type="aacbs:OpcaoPagamentoDarf" />
       <xs:element name="valorDarfParcial" minOccurs="0" type="aacbs:ValorMonetario18_2" />
     </xs:sequence>
     <xs:attribute name="versao" type="aacbs:VersaoXML" use="required" fixed="1.00" />

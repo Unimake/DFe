@@ -7,50 +7,6 @@ using System.Xml.Serialization;
 namespace Unimake.Business.DFe.Xml.AACBS
 {
     /// <summary>
-    /// Dados de um documento para o DARF do adquirente.
-    /// </summary>
-#if INTEROP
-    [ClassInterface(ClassInterfaceType.AutoDual)]
-    [ProgId("Unimake.Business.DFe.Xml.AACBS.SolicitacaoDarfAdquirente")]
-    [ComVisible(true)]
-#endif
-    [Serializable]
-    [XmlType(TypeName = "SolicitacaoDarfAdquirenteTipo", Namespace = AACBSFormat.Namespace)]
-    public class SolicitacaoDarfAdquirente
-    {
-        /// <summary>
-        /// Chave do documento fiscal eletrônico.
-        /// </summary>
-        [XmlElement("chaveDFE")]
-        public string ChaveDFE { get; set; }
-
-        /// <summary>
-        /// Opção de pagamento parcial ou total.
-        /// </summary>
-        [XmlElement("opcaoPagamento")]
-        public string OpcaoPagamento { get; set; }
-
-        /// <summary>
-        /// Valor informado para pagamento parcial do DARF.
-        /// </summary>
-#if INTEROP
-        [ComVisible(false)]
-#endif
-        [XmlIgnore]
-        public decimal? ValorDarfParcial { get; set; }
-
-        /// <summary>
-        /// Valor monetário no formato XML. Ausência é representada por null, inclusive no INTEROP.
-        /// </summary>
-        [XmlElement("valorDarfParcial")]
-        public string ValorDarfParcialField
-        {
-            get => ValorDarfParcial.HasValue ? AACBSFormat.FormatDecimal(ValorDarfParcial.Value) : null;
-            set => ValorDarfParcial = value == null ? (decimal?)null : AACBSFormat.ParseDecimal(value);
-        }
-    }
-
-    /// <summary>
     /// Dados do DARF gerado para o adquirente.
     /// </summary>
 #if INTEROP

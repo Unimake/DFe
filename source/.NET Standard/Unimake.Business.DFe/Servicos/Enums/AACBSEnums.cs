@@ -80,6 +80,31 @@ namespace Unimake.Business.DFe.Servicos
         /// Consulta de recolhimentos.
         /// </summary>
         [XmlEnum("RECOLHIMENTOS")]
-        Recolhimentos = 4
+        Recolhimentos = 4,
+
+        /// <summary>Arquivo final da geração de DARF como adquirente.</summary>
+        [XmlEnum("DARF_ADQUIRENTE")]
+        DarfAdquirente = 5,
+
+        /// <summary>Arquivo final da geração de DARF como contribuinte.</summary>
+        [XmlEnum("DARF_CONTRIBUINTE")]
+        DarfContribuinte = 6
+    }
+
+    /// <summary>Tipo do valor escalar de um dado inválido estruturado da AACBS.</summary>
+#if INTEROP
+    [ComVisible(true)]
+#endif
+    [Serializable]
+    [XmlType(Namespace = AACBSFormat.Namespace)]
+    public enum TipoValorDadoInvalidoAACBS
+    {
+        /// <summary>Valor JSON textual, preservado integralmente.</summary>
+        [XmlEnum("texto")]
+        Texto = 1,
+
+        /// <summary>Valor JSON numérico, com sua representação textual preservada.</summary>
+        [XmlEnum("numero")]
+        Numero = 2
     }
 }

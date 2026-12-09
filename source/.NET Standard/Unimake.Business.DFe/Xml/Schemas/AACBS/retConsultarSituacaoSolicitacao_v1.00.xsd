@@ -25,6 +25,7 @@
         <xs:sequence minOccurs="0">
           <xs:element name="codigoErro" type="aacbs:TextoNaoVazio" />
           <xs:element name="mensagemErro" type="aacbs:TextoNaoVazio" />
+          <xs:element name="dadosInvalidos" minOccurs="0" type="aacbs:DadosInvalidosEstruturadosTipo" />
         </xs:sequence>
       </xs:sequence>
     </xs:choice>

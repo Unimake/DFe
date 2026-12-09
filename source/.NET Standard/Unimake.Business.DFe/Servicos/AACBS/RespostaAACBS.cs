@@ -97,6 +97,41 @@ namespace Unimake.Business.DFe.Servicos.AACBS
                 return itens;
             }
 
+            internal List<DadoInvalidoAACBS> DadosInvalidosEstruturados()
+            {
+                const string nome = "dadosInvalidos";
+                if (!Tem(nome)) return null;
+
+                var itens = new List<DadoInvalidoAACBS>();
+                var nomes = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var propriedade in Campo(nome, JsonValueKind.Object).EnumerateObject())
+                {
+                    try
+                    {
+                        var campo = XmlConvert.VerifyXmlChars(propriedade.Name);
+                        if (!nomes.Add(campo)) throw Invalido(nome);
+
+                        var valor = propriedade.Value;
+                        switch (valor.ValueKind)
+                        {
+                            case JsonValueKind.String:
+                                itens.Add(new DadoInvalidoAACBS { Campo = campo, Valor = XmlConvert.VerifyXmlChars(valor.GetString()),
+                                    Tipo = TipoValorDadoInvalidoAACBS.Texto });
+                                break;
+                            case JsonValueKind.Number:
+                                itens.Add(new DadoInvalidoAACBS { Campo = campo, Valor = valor.GetRawText(),
+                                    Tipo = TipoValorDadoInvalidoAACBS.Numero });
+                                break;
+                            default:
+                                throw Invalido(nome);
+                        }
+                    }
+                    catch (XmlException) { throw Invalido(nome); }
+                    catch (InvalidOperationException) { throw Invalido(nome); }
+                }
+                return itens;
+            }
+
             internal decimal Valor(string nome) => NumeroExato(nome, 16, 2);
 
             private decimal NumeroExato(string nome, int maxInteiras, int maxDecimais)
@@ -195,9 +230,10 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             if (resultado.Situacao == SituacaoSolicitacaoAACBS.Erro || resultado.Situacao == SituacaoSolicitacaoAACBS.Expirada)
             {
                 if (status != HttpStatusCode.OK && !FalhaHttp(status)) throw obj.Invalido("situacao");
-                obj.Aceitar("situacao", "codigoErro", "mensagemErro");
+                obj.Aceitar("situacao", "codigoErro", "mensagemErro", "dadosInvalidos");
                 resultado.CodigoErro = obj.Texto("codigoErro");
                 resultado.MensagemErro = obj.Texto("mensagemErro");
+                resultado.DadosInvalidos = obj.DadosInvalidosEstruturados();
             }
             else
             {
@@ -232,6 +268,10 @@ namespace Unimake.Business.DFe.Servicos.AACBS
                 case TipoConsultaAACBS.Creditos: return ArquivoCreditos(json, status, envio);
                 case TipoConsultaAACBS.Pagamentos: return ArquivoPagamentos(json, status, envio);
                 case TipoConsultaAACBS.Recolhimentos: return ArquivoRecolhimentos(json, status, envio);
+                case TipoConsultaAACBS.DarfAdquirente:
+                    return new RetBaixarArquivoRetorno { ArquivoDarfAdquirente = ArquivoDarfAdquirente(json, status, envio.TiqueteSolicitacao) };
+                case TipoConsultaAACBS.DarfContribuinte:
+                    return new RetBaixarArquivoRetorno { ArquivoDarfContribuinte = ArquivoDarfContribuinte(json, status, envio.TiqueteSolicitacao) };
                 case TipoConsultaAACBS.Debitos: break;
                 default: throw new CampoInvalidoException("$");
             }

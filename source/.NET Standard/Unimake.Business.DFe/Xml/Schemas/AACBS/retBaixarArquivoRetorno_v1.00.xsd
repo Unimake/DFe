@@ -7,6 +7,8 @@
   <xs:include schemaLocation="retArquivoCreditos_v1.00.xsd" />
   <xs:include schemaLocation="retArquivoPagamentos_v1.00.xsd" />
   <xs:include schemaLocation="retArquivoRecolhimentos_v1.00.xsd" />
+  <xs:include schemaLocation="retArquivoDarfAdquirente_v1.00.xsd" />
+  <xs:include schemaLocation="retArquivoDarfContribuinte_v1.00.xsd" />
 
   <xs:element name="retBaixarArquivoRetorno" type="aacbs:RetBaixarArquivoRetornoTipo" />
 
@@ -17,6 +19,8 @@
       <xs:element name="retArquivoCreditos" type="aacbs:RetArquivoCreditosTipo" />
       <xs:element name="retArquivoPagamentos" type="aacbs:RetArquivoPagamentosTipo" />
       <xs:element name="retArquivoRecolhimentos" type="aacbs:RetArquivoRecolhimentosTipo" />
+      <xs:element name="retArquivoDarfAdquirente" type="aacbs:RetArquivoDarfAdquirenteTipo" />
+      <xs:element name="retArquivoDarfContribuinte" type="aacbs:RetArquivoDarfContribuinteTipo" />
     </xs:choice>
     <xs:attribute name="versao" type="aacbs:VersaoXML" use="required" fixed="1.00" />
   </xs:complexType>

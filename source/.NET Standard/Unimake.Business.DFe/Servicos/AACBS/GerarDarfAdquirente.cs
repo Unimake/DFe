@@ -9,7 +9,7 @@ using Modelo = Unimake.Business.DFe.Xml.AACBS.GerarDarfAdquirente;
 
 namespace Unimake.Business.DFe.Servicos.AACBS
 {
-    /// <summary>Solicita a geração de DARF pelo adquirente para um ou mais DF-e.</summary>
+    /// <summary>Abre uma solicitação assíncrona de DARF pelo adquirente para um ou mais DF-e.</summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
     [ProgId("Unimake.Business.DFe.Servicos.AACBS.GerarDarfAdquirente")]
@@ -20,7 +20,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         /// <summary>Objeto correspondente ao XML de envio.</summary>
         public Modelo Envio => LerEnvio<Modelo>();
 
-        /// <summary>Resultado global da operação ou erro local quando não há retorno disponível.</summary>
+        /// <summary>Recibo de abertura com tíquete e estimativa, ou erro da operação.</summary>
         public RetGerarDarfAdquirente Result => LerResultado<RetGerarDarfAdquirente>();
 
         internal override Servico Operacao => Servico.AACBSGerarDarfAdquirente;
@@ -28,19 +28,15 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         internal override RetornoAACBSBase ExecutarOperacao()
         {
             var envio = Envio;
-            var corpo = new JArray();
-            foreach (var solicitacao in envio.Solicitacoes)
+            var corpo = new JObject
             {
-                var item = new JObject
-                {
-                    ["chaveDFE"] = solicitacao.ChaveDFE,
-                    ["opcaoPagamento"] = solicitacao.OpcaoPagamento
-                };
-                if (solicitacao.OpcaoPagamento == "PAGAMENTO_PARCIAL")
-                    item["valorDarfParcial"] = solicitacao.ValorDarfParcial.Value;
+                ["urlRetorno"] = envio.UrlRetorno ?? string.Empty,
+                ["chaveDFE"] = new JArray(envio.ChaveDFE),
+                ["opcaoPagamento"] = envio.OpcaoPagamento
+            };
+            if (envio.OpcaoPagamento == "PAGAMENTO_PARCIAL")
+                corpo["valorDarfParcial"] = new JArray(envio.ValorDarfParcial);
 
-                corpo.Add(item);
-            }
             return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None),
                 RespostaAACBS.DarfAdquirente);
         }

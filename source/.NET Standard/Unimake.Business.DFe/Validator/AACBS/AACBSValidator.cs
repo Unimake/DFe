@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using Unimake.Business.DFe.Validator.Abstractions;
@@ -13,6 +14,7 @@ namespace Unimake.Business.DFe.Validator.AACBS
     public class AACBSValidator : XmlValidatorBase
     {
         private static readonly XNamespace NS = AACBSFormat.Namespace;
+        private static readonly Regex NumeroJson = new Regex(@"\A-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant);
 
         /// <summary>Registra as regras de conteúdo do domínio.</summary>
         public AACBSValidator() => ValidateTag(CanValidate, ValidateContent);
@@ -40,6 +42,8 @@ namespace Unimake.Business.DFe.Validator.AACBS
 
         private static void ValidateContent(XElement root)
         {
+            if (root.Name.LocalName == "gerarDarfAdquirente") ValidateRad(root);
+            ValidateStructuredErrors(root);
             foreach (var element in root.Descendants().Where(e => e.Name.Namespace == NS))
             {
                 var name = element.Name.LocalName;
@@ -82,8 +86,8 @@ namespace Unimake.Business.DFe.Validator.AACBS
                             Fail(element, "PAGAMENTO_PARCIAL exige <valorDarfParcial>, inclusive quando zero.");
                         break;
                     case "chaveDFE":
-                        if (root.Name.LocalName == "gerarDarfAdquirente" && string.IsNullOrWhiteSpace(element.Value))
-                            Fail(element, "informe uma chave DF-e que não seja apenas espaço em branco.");
+                        // No RAD assíncrono este elemento é a coleção, validada por item.
+                        if (root.Name.LocalName == "gerarDarfAdquirente" && element.Parent == root) break;
                         ValidateKeyLength(element);
                         break;
                     case "chave":
@@ -93,8 +97,9 @@ namespace Unimake.Business.DFe.Validator.AACBS
                         var needsError = element.Value == "ERRO" || element.Value == "EXPIRADA";
                         var code = element.Parent.Element(NS + "codigoErro");
                         var message = element.Parent.Element(NS + "mensagemErro");
-                        if (needsError != (code != null && message != null) || (!needsError && (code != null || message != null)))
-                            Fail(element, "codigoErro e mensagemErro devem aparecer juntos, somente em ERRO ou EXPIRADA.");
+                        if (needsError != (code != null && message != null) ||
+                            (!needsError && (code != null || message != null || element.Parent.Element(NS + "dadosInvalidos") != null)))
+                            Fail(element, "codigoErro e mensagemErro devem aparecer juntos, e dadosInvalidos somente em ERRO ou EXPIRADA.");
                         break;
                     case "cdRetorno":
                         ValidateDarfResult(element);
@@ -118,6 +123,44 @@ namespace Unimake.Business.DFe.Validator.AACBS
                     if (pcont && (part.Element(NS + "niContribuinte") != null || part.Element(NS + "chaveDFE") != null))
                         Fail(part, "a composição PCONT não admite niContribuinte nem chaveDFE.");
                     if (pcont && part.Element(NS + "vencimento") is XElement due) ValidateDate(due);
+                }
+            }
+        }
+
+        private static void ValidateRad(XElement root)
+        {
+            var keys = root.Element(NS + "chaveDFE");
+            var items = keys?.Elements(NS + "item").ToList();
+            if (items == null || items.Count < 1 || items.Count > 99)
+                Fail(keys ?? root, "chaveDFE deve conter de uma a 99 chaves.");
+            foreach (var key in items)
+            {
+                var characters = key.Value.Count(c => !char.IsLowSurrogate(c));
+                if (characters != 44 || string.IsNullOrWhiteSpace(key.Value))
+                    Fail(key, "informe uma chave DF-e com exatamente 44 caracteres, que não seja apenas espaço em branco.");
+            }
+            if (items.Select(i => i.Value).Distinct(StringComparer.Ordinal).Count() != items.Count)
+                Fail(keys, "a lista de chaves DF-e não pode conter duplicadas.");
+            if (root.Element(NS + "opcaoPagamento")?.Value == "PAGAMENTO_PARCIAL")
+            {
+                var values = root.Element(NS + "valorDarfParcial");
+                if (values == null || values.Elements(NS + "item").Count() != items.Count)
+                    Fail(values ?? root, "PAGAMENTO_PARCIAL exige um valorDarfParcial/item para cada chaveDFE/item, na mesma ordem.");
+            }
+        }
+
+        private static void ValidateStructuredErrors(XElement root)
+        {
+            foreach (var group in root.Descendants(NS + "dadosInvalidos"))
+            {
+                var items = group.Elements(NS + "item").Where(i => i.Attribute("tipo") != null).ToList();
+                if (items.Select(i => i.Element(NS + "campo")?.Value).Distinct(StringComparer.Ordinal).Count() != items.Count)
+                    Fail(group, "o objeto de dados inválidos não pode repetir o mesmo campo.");
+                foreach (var item in items)
+                {
+                    if (item.Attribute("tipo").Value == "numero" &&
+                        !NumeroJson.IsMatch(item.Element(NS + "valor")?.Value ?? string.Empty))
+                        Fail(item, "o valor de tipo numero deve preservar um número JSON válido, sem conversão ou arredondamento.");
                 }
             }
         }
@@ -150,7 +193,8 @@ namespace Unimake.Business.DFe.Validator.AACBS
             var payment = parent.Element(NS + "informacoesPagamento");
             var message = parent.Element(NS + "mensagem");
             var invalid = parent.Element(NS + "dadosInvalidos");
-            if (success ? (darf == null || payment == null || message != null || invalid != null) :
+            var requiresGroups = parent.Name.LocalName == "retArquivoDarfContribuinte";
+            if (success ? ((requiresGroups && (darf == null || payment == null)) || message != null || invalid != null) :
                 (darf != null || payment != null || message == null))
                 Fail(code, "o código de retorno deve corresponder exclusivamente aos grupos de sucesso ou erro do DARF.");
             if (code.Value == "DADOS_DE_ENTRADA_INVALIDOS" && invalid == null)

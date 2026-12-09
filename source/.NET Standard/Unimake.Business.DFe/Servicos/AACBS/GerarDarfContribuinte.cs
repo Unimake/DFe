@@ -9,7 +9,7 @@ using Modelo = Unimake.Business.DFe.Xml.AACBS.GerarDarfContribuinte;
 
 namespace Unimake.Business.DFe.Servicos.AACBS
 {
-    /// <summary>Solicita a geração de DARF do contribuinte para um período de apuração.</summary>
+    /// <summary>Abre uma solicitação assíncrona de DARF do contribuinte para um período de apuração.</summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
     [ProgId("Unimake.Business.DFe.Servicos.AACBS.GerarDarfContribuinte")]
@@ -20,7 +20,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         /// <summary>Objeto correspondente ao XML de envio.</summary>
         public Modelo Envio => LerEnvio<Modelo>();
 
-        /// <summary>Resultado da operação ou erro local quando não há retorno disponível.</summary>
+        /// <summary>Recibo de abertura com tíquete e estimativa, ou erro da operação.</summary>
         public RetGerarDarfContribuinte Result => LerResultado<RetGerarDarfContribuinte>();
 
         internal override Servico Operacao => Servico.AACBSGerarDarfContribuinte;
@@ -30,10 +30,11 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             var envio = Envio;
             var corpo = new JObject
             {
+                ["urlRetorno"] = envio.UrlRetorno ?? string.Empty,
                 ["pa"] = envio.Pa,
                 ["opcaoPagamento"] = envio.OpcaoPagamento
             };
-            if (envio.OpcaoPagamento == "PAGAMENTO_PARCIAL")
+            if (envio.OpcaoPagamento == "PAGAMENTO_PARCIAL" && envio.ValorDarfParcial.HasValue)
                 corpo["valorDarfParcial"] = envio.ValorDarfParcial.Value;
 
             return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None),

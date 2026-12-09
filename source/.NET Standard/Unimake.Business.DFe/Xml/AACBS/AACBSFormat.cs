@@ -17,7 +17,8 @@ namespace Unimake.Business.DFe.Xml.AACBS
             "consultarRecolhimentos", "retConsultarRecolhimentos", "consultarSituacaoSolicitacao", "retConsultarSituacaoSolicitacao",
             "consultarLinkDownload", "retConsultarLinkDownload", "baixarArquivoRetorno", "retBaixarArquivoRetorno",
             "retArquivoDebitos", "retArquivoCreditos", "retArquivoPagamentos", "retArquivoRecolhimentos",
-            "gerarDarfAdquirente", "retGerarDarfAdquirente", "gerarDarfContribuinte", "retGerarDarfContribuinte"
+            "gerarDarfAdquirente", "retGerarDarfAdquirente", "gerarDarfContribuinte", "retGerarDarfContribuinte",
+            "retArquivoDarfAdquirente", "retArquivoDarfContribuinte"
         };
 
         internal static bool IsDocument(XmlElement root) => root != null && root.NamespaceURI == Namespace && Roots.Contains(root.LocalName);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Xml;
@@ -15,47 +14,94 @@ namespace Unimake.Business.DFe.Servicos.AACBS
 
         internal static RetGerarDarfAdquirente DarfAdquirente(JsonElement json, HttpStatusCode status)
         {
-            var objeto = new Objeto(json, "$");
-            var codigo = CodigoDarf(objeto, status);
-            var retorno = new RetGerarDarfAdquirente { CdRetorno = codigo };
-            if (codigo != DarfGerado)
+            var abertura = AberturaDarf(json, status);
+            return new RetGerarDarfAdquirente
             {
-                var erro = ErroDarf(json, objeto, codigo);
-                retorno.Mensagem = erro.Mensagem;
-                retorno.DadosInvalidos = erro.DadosInvalidos;
-                return retorno;
-            }
-
-            var darf = DadosDarf(objeto);
-            var pagamento = objeto.Grupo("informacoesPagamento");
-            pagamento.Aceitar("dataVencimento", "dataMaximaPagamento", "valorDarfPrincipal", "valorDarfTotal");
-            var data = DataPagamentoDarf(pagamento);
-            retorno.Darf = new GerarDarfAdquirenteDadosDarf
-            {
-                ChavePIX = TextoDarf(darf, "chavePIX"),
-                CodigoBarras = TextoDarf(darf, "codigoBarras"),
-                LinkDarfPDF = LinkDarf(darf)
+                TiqueteSolicitacao = abertura.Tiquete,
+                TEASegundos = abertura.TEA,
+                CodigoErro = abertura.CodigoErro,
+                MensagemErro = abertura.MensagemErro,
+                DadosInvalidos = abertura.DadosInvalidos
             };
-            retorno.InformacoesPagamento = new GerarDarfAdquirenteInformacoesPagamento
-            {
-                DataMaximaPagamento = data.Maxima,
-                DataVencimento = data.Vencimento,
-                ValorDarfPrincipal = pagamento.Valor("valorDarfPrincipal"),
-                ValorDarfTotal = pagamento.Valor("valorDarfTotal")
-            };
-            return retorno;
         }
 
         internal static RetGerarDarfContribuinte DarfContribuinte(JsonElement json, HttpStatusCode status)
         {
+            var abertura = AberturaDarf(json, status);
+            return new RetGerarDarfContribuinte
+            {
+                TiqueteSolicitacao = abertura.Tiquete,
+                TEASegundos = abertura.TEA,
+                CodigoErro = abertura.CodigoErro,
+                MensagemErro = abertura.MensagemErro,
+                DadosInvalidos = abertura.DadosInvalidos
+            };
+        }
+
+        private static (string Tiquete, int? TEA, string CodigoErro, string MensagemErro, List<DadoInvalidoAACBS> DadosInvalidos)
+            AberturaDarf(JsonElement json, HttpStatusCode status)
+        {
             var objeto = new Objeto(json, "$");
-            var codigo = CodigoDarf(objeto, status);
-            var retorno = new RetGerarDarfContribuinte { CdRetorno = codigo };
+            if (status == HttpStatusCode.Created)
+            {
+                objeto.Aceitar("tiqueteSolicitacao", "tEASegundos");
+                var tiquete = TextoDarf(objeto, "tiqueteSolicitacao");
+                var estimativa = objeto.Inteiro("tEASegundos");
+                if (estimativa < -1) throw objeto.Invalido("tEASegundos");
+                return (tiquete, estimativa, null, null, null);
+            }
+
+            if (!FalhaHttp(status)) throw new CampoInvalidoException("$");
+            objeto.Aceitar("codigoErro", "mensagemErro", "dadosInvalidos");
+            return (null, null, TextoDarf(objeto, "codigoErro"), TextoDarf(objeto, "mensagemErro"),
+                objeto.DadosInvalidosEstruturados());
+        }
+
+        private static RetArquivoDarfAdquirente ArquivoDarfAdquirente(JsonElement json, HttpStatusCode status, string tiqueteEnviado)
+        {
+            var (objeto, tiquete, codigo) = CabecalhoArquivoDarf(json, status, tiqueteEnviado);
+            var retorno = new RetArquivoDarfAdquirente { TiqueteSolicitacao = tiquete, CdRetorno = codigo };
+            if (codigo == DarfGerado)
+            {
+                // O JSON Schema do RAD permite a ausência de cada um dos grupos de sucesso.
+                if (objeto.Tem("darf"))
+                {
+                    var darf = DadosDarf(objeto);
+                    retorno.Darf = new GerarDarfAdquirenteDadosDarf
+                    {
+                        ChavePIX = TextoDarf(darf, "chavePIX"),
+                        CodigoBarras = TextoDarf(darf, "codigoBarras"),
+                        LinkDarfPDF = LinkDarf(darf)
+                    };
+                }
+                if (objeto.Tem("informacoesPagamento"))
+                {
+                    var pagamento = objeto.Grupo("informacoesPagamento");
+                    pagamento.Aceitar("dataVencimento", "dataMaximaPagamento", "valorDarfPrincipal", "valorDarfTotal");
+                    var data = DataPagamentoDarf(pagamento);
+                    retorno.InformacoesPagamento = new GerarDarfAdquirenteInformacoesPagamento
+                    {
+                        DataMaximaPagamento = data.Maxima,
+                        DataVencimento = data.Vencimento,
+                        ValorDarfPrincipal = pagamento.Valor("valorDarfPrincipal"),
+                        ValorDarfTotal = pagamento.Valor("valorDarfTotal")
+                    };
+                }
+            }
+            else
+            {
+                (retorno.Mensagem, retorno.DadosInvalidos) = ErroDarf(json, objeto, codigo);
+            }
+            return retorno;
+        }
+
+        private static RetArquivoDarfContribuinte ArquivoDarfContribuinte(JsonElement json, HttpStatusCode status, string tiqueteEnviado)
+        {
+            var (objeto, tiquete, codigo) = CabecalhoArquivoDarf(json, status, tiqueteEnviado);
+            var retorno = new RetArquivoDarfContribuinte { TiqueteSolicitacao = tiquete, CdRetorno = codigo };
             if (codigo != DarfGerado)
             {
-                var erro = ErroDarf(json, objeto, codigo);
-                retorno.Mensagem = erro.Mensagem;
-                retorno.DadosInvalidos = erro.DadosInvalidos;
+                (retorno.Mensagem, retorno.DadosInvalidos) = ErroDarf(json, objeto, codigo);
                 return retorno;
             }
 
@@ -82,31 +128,36 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             return retorno;
         }
 
-        private static string CodigoDarf(Objeto objeto, HttpStatusCode status)
+        private static (Objeto Campos, string Tiquete, string Codigo) CabecalhoArquivoDarf(JsonElement json,
+            HttpStatusCode status, string tiqueteEnviado)
         {
+            if (status != HttpStatusCode.OK) throw new CampoInvalidoException("$");
+            var objeto = new Objeto(json, "$");
             var codigo = objeto.Texto("cdRetorno");
             switch (codigo)
             {
                 case DarfGerado:
-                    if (status != HttpStatusCode.OK) throw objeto.Invalido("cdRetorno");
+                    objeto.Aceitar("tiqueteSolicitacao", "cdRetorno", "darf", "informacoesPagamento");
                     break;
 
                 case "DFE_NAO_ENCONTRADO":
                 case "VALOR_PARCIAL_SUPERIOR_DFE":
                 case "CNPJ_NAO_ADQUIRENTE":
                 case DadosDeEntradaInvalidos:
-                    if (status != HttpStatusCode.OK && !FalhaHttp(status)) throw objeto.Invalido("cdRetorno");
+                    objeto.Aceitar("tiqueteSolicitacao", "cdRetorno", "mensagem", "dadosInvalidos");
                     break;
 
                 default:
                     throw objeto.Invalido("cdRetorno");
             }
-            return codigo;
+            var tiquete = TextoDarf(objeto, "tiqueteSolicitacao");
+            if (!string.Equals(tiquete, tiqueteEnviado, StringComparison.Ordinal))
+                throw objeto.Invalido("tiqueteSolicitacao");
+            return (objeto, tiquete, codigo);
         }
 
         private static Objeto DadosDarf(Objeto objeto)
         {
-            objeto.Aceitar("cdRetorno", "darf", "informacoesPagamento");
             var darf = objeto.Grupo("darf");
             darf.Aceitar("chavePIX", "codigoBarras", "linkDarfPDF");
             return darf;
@@ -135,16 +186,13 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             if (maxima == vencimento) throw pagamento.Invalido("dataVencimento");
 
             var nome = maxima ? "dataMaximaPagamento" : "dataVencimento";
-            var data = pagamento.Texto(nome);
-            if (!DateTime.TryParseExact(data, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                throw pagamento.Invalido(nome);
+            var data = DataCivilArquivo(pagamento, nome);
             if (maxima) return (data, null);
             return (null, data);
         }
 
         private static (string Mensagem, List<string> DadosInvalidos) ErroDarf(JsonElement json, Objeto objeto, string codigo)
         {
-            objeto.Aceitar("cdRetorno", "mensagem", "dadosInvalidos");
             var mensagem = TextoDarf(objeto, "mensagem");
             if (!json.TryGetProperty("dadosInvalidos", out var invalidos))
             {
