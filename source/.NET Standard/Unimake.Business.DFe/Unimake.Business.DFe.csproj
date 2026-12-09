@@ -119,6 +119,7 @@
 		<None Remove="Servicos\Config\DARE\Config.xml" />
 		<None Remove="Servicos\Config\NFSe\AquirazCE.xml" />
 		<None Remove="Servicos\Config\NFSe\ArapongasPR.xml" />
+		<None Remove="Servicos\Config\NFSe\CarambeiPR.xml" />
 		<None Remove="Servicos\Config\NFSe\MarialvaPR.xml" />
 		<None Remove="Servicos\Config\NFSe\PocosDeCaldasMG.xml" />
 		<None Remove="Servicos\Config\NFSe\SIGCORP.xml" />
@@ -1679,6 +1680,7 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="Servicos\Config\NFSe\ArapongasPR.xml" />
+		<EmbeddedResource Include="Servicos\Config\NFSe\CarambeiPR.xml" />
 		<EmbeddedResource Include="Servicos\Config\NFSe\MarialvaPR.xml" />
 		<EmbeddedResource Include="Servicos\Config\NFSe\PocosDeCaldasMG.xml" />
 		<EmbeddedResource Include="Servicos\Config\NFSe\SilvaniaGO.xml" />

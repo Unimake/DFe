@@ -2051,4 +2051,10 @@
 		<ArqConfig>MarialvaPR.xml</ArqConfig>
 		<PadraoNFSe>ELOTECH</PadraoNFSe>
 	</Arquivo>
+	<Arquivo ID="4104659">
+		<Nome>Carambeí - PR</Nome>
+		<UF>PR</UF>
+		<ArqConfig>CarambeiPR.xml</ArqConfig>
+		<PadraoNFSe>IPM</PadraoNFSe>
+	</Arquivo>
 </Configuracoes>
