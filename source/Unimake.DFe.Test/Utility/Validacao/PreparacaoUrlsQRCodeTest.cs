@@ -21,6 +21,37 @@ namespace Unimake.DFe.Test.Utility.Validacao
 
         public void Dispose() => _certificado.Dispose();
 
+        [Theory]
+        [InlineData(55, TipoDFe.NFe)]
+        [InlineData(65, TipoDFe.NFCe)]
+        public void ValidarServico_NotaAvulsa_MantemNamespacePadraoEAssinaturaValida(int modelo, TipoDFe tipoDFe)
+        {
+            const string namespaceNFe = "http://www.portalfiscal.inf.br/nfe";
+            var xml = CriarXml(tipoDFe, @"NFe\Resources\NFe1.xml", TipoAmbiente.Homologacao);
+            Assert.Equal(modelo.ToString(), xml.DocumentElement["infNFe", namespaceNFe]["ide", namespaceNFe]["mod", namespaceNFe].InnerText);
+            Assert.Equal(namespaceNFe, xml.DocumentElement.GetAttribute("xmlns"));
+            Assert.False(xml.DocumentElement.HasAttribute("xmlns:xsi"));
+            Assert.False(xml.DocumentElement.HasAttribute("xmlns:xsd"));
+            var configuracao = CriarConfiguracao(tipoDFe, xml, 3, TipoAmbiente.Homologacao);
+
+            var resultado = new ValidarEstruturaXML().ValidarServico(xml, configuracao);
+
+            Assert.True(resultado.Validado, resultado.MensagemRetorno);
+            Assert.Equal("1", resultado.StatusValidacao);
+            var xmlAssinado = resultado.XmlAssinado;
+            var raiz = xmlAssinado.DocumentElement;
+            Assert.Equal("NFe", raiz.Name);
+            Assert.Equal(namespaceNFe, raiz.NamespaceURI);
+            Assert.Equal(namespaceNFe, raiz.GetAttribute("xmlns"));
+            Assert.False(raiz.HasAttribute("xmlns:xsi"));
+            Assert.False(raiz.HasAttribute("xmlns:xsd"));
+
+            var assinatura = Assert.Single(raiz.GetElementsByTagName("Signature", SignedXml.XmlDsigNamespaceUrl).Cast<XmlElement>());
+            var verificador = new SignedXml(xmlAssinado);
+            verificador.LoadXml(assinatura);
+            Assert.True(verificador.CheckSignature(_certificado, true));
+        }
+
         public static IEnumerable<object[]> Documentos()
         {
             var documentos = new[]
