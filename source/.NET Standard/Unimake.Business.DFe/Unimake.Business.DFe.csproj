@@ -3999,8 +3999,8 @@
 		<PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="System.Text.Json" Version="8.0.6" />
-		<PackageReference Include="System.Net.Http.WinHttpHandler" Version="11.0.0" GeneratePathProperty="true" />
-		<PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+		<PackageReference Include="System.Net.Http.WinHttpHandler" Version="11.0.1" GeneratePathProperty="true" />
+		<PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
 		<PackageReference Include="Unimake.Cryptography" Version="20261111.1051.53" />
 		<PackageReference Include="Unimake.Extensions" Version="20261111.1051.53" />
 		<PackageReference Include="Unimake.Utils" Version="20261111.1051.53" />
