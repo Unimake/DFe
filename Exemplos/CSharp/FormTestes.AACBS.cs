@@ -1,6 +1,9 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TreinamentoDLL.AACBS;
@@ -40,13 +43,14 @@ namespace TreinamentoDLL
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
+            PrepararAberturaAACBS(TipoConsultaAACBS.Debitos);
             await ExecutarAACBS(
                 () => ExemploAACBS.ConsultarDebitos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Debitos);
                     ExibirRetornoAACBS(retorno, "Abertura de débitos. Guarde o tíquete e a base da matriz antes de abrir outra solicitação.");
-                });
+                }, abertura: true);
         }
 
         private async void BtnAACBSConsultarCreditos_Click(object sender, EventArgs e)
@@ -54,13 +58,88 @@ namespace TreinamentoDLL
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
+            PrepararAberturaAACBS(TipoConsultaAACBS.Creditos);
             await ExecutarAACBS(
                 () => ExemploAACBS.ConsultarCreditos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Creditos);
                     ExibirRetornoAACBS(retorno, "Abertura de créditos. Guarde o tíquete e a base da matriz antes de abrir outra solicitação.");
-                });
+                }, abertura: true);
+        }
+
+        private async void BtnAACBSGerarDarfAdquirente_Click(object sender, EventArgs e)
+        {
+            if (executandoAACBS) return;
+            var id = txtAACBSClientID.Text;
+            var segredo = txtAACBSClientSecret.Text;
+            var cnpj = txtAACBSCnpjBase.Text;
+            var chaves = txtAACBSChavesDFE.Text;
+            var valores = txtAACBSValoresParciais.Text;
+            var parcial = cmbAACBSOpcaoPagamento.SelectedIndex == 1;
+            if (!ConfirmarAberturaDarfAACBS("RAD — adquirente", cnpj, parcial)) return;
+            PrepararAberturaAACBS(TipoConsultaAACBS.DarfAdquirente);
+            await ExecutarAACBS(
+                () => ExemploAACBS.GerarDarfAdquirente(cnpj, LerLinhasAACBS(chaves),
+                    parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
+                    parcial ? LerLinhasAACBS(valores).Select(LerValorParcialAACBS) : null,
+                    ExemploAACBS.CriarConfiguracao(id, segredo)),
+                retorno =>
+                {
+                    RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfAdquirente);
+                    ExibirRetornoAACBS(retorno,
+                        "Abertura RAD. HTTP 201 e tíquete confirmam somente a solicitação. Guarde o recibo e acompanhe este tíquete.");
+                }, abertura: true);
+        }
+
+        private async void BtnAACBSGerarDarfContribuinte_Click(object sender, EventArgs e)
+        {
+            if (executandoAACBS) return;
+            var id = txtAACBSClientID.Text;
+            var segredo = txtAACBSClientSecret.Text;
+            var cnpj = txtAACBSCnpjBase.Text;
+            var pa = txtAACBSPa.Text;
+            var valor = txtAACBSValorParcial.Text;
+            var parcial = cmbAACBSOpcaoPagamento.SelectedIndex == 1;
+            if (!ConfirmarAberturaDarfAACBS("PCONT — contribuinte; PA " + pa, cnpj, parcial)) return;
+            PrepararAberturaAACBS(TipoConsultaAACBS.DarfContribuinte);
+            await ExecutarAACBS(
+                () => ExemploAACBS.GerarDarfContribuinte(cnpj, pa,
+                    parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
+                    parcial ? (decimal?)LerValorParcialAACBS(valor) : null,
+                    ExemploAACBS.CriarConfiguracao(id, segredo)),
+                retorno =>
+                {
+                    RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfContribuinte);
+                    ExibirRetornoAACBS(retorno,
+                        "Abertura PCONT. HTTP 201 e tíquete confirmam somente a solicitação. Guarde o recibo e acompanhe este tíquete.");
+                }, abertura: true);
+        }
+
+        private bool ConfirmarAberturaDarfAACBS(string familia, string cnpj, bool parcial) =>
+            MessageBox.Show(this, familia + Environment.NewLine + "CNPJ base: " + cnpj +
+                Environment.NewLine + "Opção: " + (parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL") +
+                Environment.NewLine + Environment.NewLine +
+                "Confira os parâmetros informados na aba. Deseja abrir esta solicitação de DARF em Produção Beta?",
+                "AACBS — confirmar abertura de DARF", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+        private static string[] LerLinhasAACBS(string texto) =>
+            (texto ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd('\n').Split('\n');
+
+        private static decimal LerValorParcialAACBS(string texto)
+        {
+            // Não aceite separador de milhar, vírgula, expoente ou arredondamento silencioso de casas extras.
+            var valor = (texto ?? string.Empty).Trim();
+            if (!Regex.IsMatch(valor, @"\A[0-9]+(?:\.[0-9]{1,2})?\z") ||
+                !decimal.TryParse(valor, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var numero))
+                throw new AACBSEntradaException("Informe cada valor parcial com ponto decimal e até duas casas, sem separador de milhar. Não deixe linhas vazias entre valores.");
+            return numero;
+        }
+
+        private sealed class AACBSEntradaException : ArgumentException
+        {
+            internal AACBSEntradaException(string mensagem) : base(mensagem) { }
         }
 
         private async void BtnAACBSConsultarSituacao_Click(object sender, EventArgs e)
@@ -94,7 +173,7 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSBaixarArquivo_Click(object sender, EventArgs e)
         {
-            var tipo = cmbAACBSTipoConsulta.SelectedIndex == 0 ? TipoConsultaAACBS.Debitos : TipoConsultaAACBS.Creditos;
+            var tipo = TipoConsultaSelecionadoAACBS();
             var cnpj = txtAACBSCnpjBase.Text;
             var tiquete = txtAACBSTiquete.Text;
             var url = txtAACBSUrlAssinada.Text;
@@ -102,14 +181,43 @@ namespace TreinamentoDLL
             await ExecutarAACBS(
                 () => ExemploAACBS.BaixarArquivo(tipo, cnpj, tiquete, url, expiraEm),
                 retorno => ExibirRetornoAACBS(retorno,
-                    "Arquivo convertido pela DLL para XML. Uma lista vazia pode ser um retorno válido de consulta incremental."));
+                    tipo == TipoConsultaAACBS.DarfAdquirente || tipo == TipoConsultaAACBS.DarfContribuinte
+                        ? "Arquivo final DARF. Confira cdRetorno e os grupos presentes; HTTP 200 sozinho não confirma geração. O exemplo não baixa PDF nem efetua pagamento."
+                        : "Arquivo convertido pela DLL para XML. Uma lista vazia pode ser um retorno válido de consulta incremental."));
+        }
+
+        private TipoConsultaAACBS TipoConsultaSelecionadoAACBS()
+        {
+            switch (cmbAACBSTipoConsulta.SelectedIndex)
+            {
+                case 0: return TipoConsultaAACBS.Debitos;
+                case 1: return TipoConsultaAACBS.Creditos;
+                case 2: return TipoConsultaAACBS.DarfAdquirente;
+                case 3: return TipoConsultaAACBS.DarfContribuinte;
+                default: throw new InvalidOperationException("Escolha a família da solicitação.");
+            }
+        }
+
+        private void PrepararAberturaAACBS(TipoConsultaAACBS tipo)
+        {
+            // O tíquete de uma abertura anterior não identifica uma nova tentativa que falhou.
+            txtAACBSTiquete.Clear();
+            switch (tipo)
+            {
+                case TipoConsultaAACBS.Debitos: cmbAACBSTipoConsulta.SelectedIndex = 0; break;
+                case TipoConsultaAACBS.Creditos: cmbAACBSTipoConsulta.SelectedIndex = 1; break;
+                case TipoConsultaAACBS.DarfAdquirente: cmbAACBSTipoConsulta.SelectedIndex = 2; break;
+                case TipoConsultaAACBS.DarfContribuinte: cmbAACBSTipoConsulta.SelectedIndex = 3; break;
+            }
+            txtAACBSUrlAssinada.Clear();
+            txtAACBSExpiracao.Clear();
         }
 
         private void RegistrarAberturaAACBS(string tiquete, TipoConsultaAACBS tipo)
         {
             if (string.IsNullOrEmpty(tiquete)) return; // Erro de negócio continua visível no XML.
+            PrepararAberturaAACBS(tipo);
             txtAACBSTiquete.Text = tiquete;
-            cmbAACBSTipoConsulta.SelectedIndex = tipo == TipoConsultaAACBS.Debitos ? 0 : 1;
             txtAACBSUrlAssinada.Clear();
             txtAACBSExpiracao.Clear();
         }
@@ -122,7 +230,7 @@ namespace TreinamentoDLL
         }
 
         // Cada clique executa somente o serviço escolhido. A tela não consulta situação em loop.
-        private async Task ExecutarAACBS<T>(Func<T> executar, Action<T> exibir)
+        private async Task ExecutarAACBS<T>(Func<T> executar, Action<T> exibir, bool abertura = false)
         {
             if (executandoAACBS) return;
             executandoAACBS = true;
@@ -141,13 +249,19 @@ namespace TreinamentoDLL
                         Environment.NewLine + "Código OAuth: " + (ex.CodigoOAuth ?? "não informado/reconhecido") +
                         Environment.NewLine + "A operação fiscal não foi enviada.";
             }
+            catch (AACBSEntradaException ex)
+            {
+                if (!IsDisposed && !Disposing) txtAACBSRetorno.Text = ex.Message + Environment.NewLine + "Nenhuma solicitação foi enviada.";
+            }
             catch (Exception)
             {
                 // Não use ex.ToString(): exceções técnicas podem conter URLs assinadas ou dados remotos.
                 if (!IsDisposed && !Disposing)
                     txtAACBSRetorno.Text = "Não foi possível concluir a operação. Confira os campos, o ambiente e o acesso à rede. " +
                         "Nenhuma repetição automática foi realizada. A falha técnica não confirma credencial inválida. " +
-                        "Antes de abrir outra solicitação, confira se já existe um tíquete para retomar.";
+                        (abertura
+                            ? "A abertura pode ter sido processada mesmo sem recibo. Reconcilie a tentativa antes de reenviar; um tíquete de outra solicitação não comprova seu resultado."
+                            : "Preserve o tíquete e o contexto da solicitação para retomar.");
             }
             finally
             {
@@ -163,7 +277,19 @@ namespace TreinamentoDLL
             txtAACBSUrlAssinada.Enabled = txtAACBSExpiracao.Enabled = habilitar;
             btnAACBSAutenticar.Enabled = btnAACBSConsultarDebitos.Enabled = btnAACBSConsultarCreditos.Enabled = habilitar;
             btnAACBSConsultarSituacao.Enabled = btnAACBSConsultarLink.Enabled = btnAACBSBaixarArquivo.Enabled = habilitar;
+            cmbAACBSOpcaoPagamento.Enabled = txtAACBSChavesDFE.Enabled = txtAACBSPa.Enabled = habilitar;
+            btnAACBSGerarDarfAdquirente.Enabled = btnAACBSGerarDarfContribuinte.Enabled = habilitar;
+            AtualizarCamposParciaisAACBS(habilitar);
             btnAACBSSalvarRetorno.Enabled = habilitar && !string.IsNullOrEmpty(ultimoXmlAACBS);
+        }
+
+        private void AACBSOpcaoPagamentoAlterada(object sender, EventArgs e) =>
+            AtualizarCamposParciaisAACBS(!executandoAACBS);
+
+        private void AtualizarCamposParciaisAACBS(bool habilitar)
+        {
+            var parcial = cmbAACBSOpcaoPagamento.SelectedIndex == 1;
+            txtAACBSValoresParciais.Enabled = txtAACBSValorParcial.Enabled = habilitar && parcial;
         }
 
         private void BtnAACBSSalvarRetorno_Click(object sender, EventArgs e)

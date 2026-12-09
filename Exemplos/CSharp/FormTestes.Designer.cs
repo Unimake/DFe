@@ -219,6 +219,20 @@ namespace TreinamentoDLL
             this.btnAACBSConsultarSituacao = new System.Windows.Forms.Button();
             this.btnAACBSConsultarLink = new System.Windows.Forms.Button();
             this.btnAACBSBaixarArquivo = new System.Windows.Forms.Button();
+            this.groupAACBSDarf = new System.Windows.Forms.GroupBox();
+            this.lblAACBSOpcaoPagamento = new System.Windows.Forms.Label();
+            this.cmbAACBSOpcaoPagamento = new System.Windows.Forms.ComboBox();
+            this.lblAACBSChavesDFE = new System.Windows.Forms.Label();
+            this.txtAACBSChavesDFE = new System.Windows.Forms.TextBox();
+            this.lblAACBSValoresParciais = new System.Windows.Forms.Label();
+            this.txtAACBSValoresParciais = new System.Windows.Forms.TextBox();
+            this.lblAACBSPa = new System.Windows.Forms.Label();
+            this.txtAACBSPa = new System.Windows.Forms.TextBox();
+            this.lblAACBSValorParcial = new System.Windows.Forms.Label();
+            this.txtAACBSValorParcial = new System.Windows.Forms.TextBox();
+            this.btnAACBSGerarDarfAdquirente = new System.Windows.Forms.Button();
+            this.btnAACBSGerarDarfContribuinte = new System.Windows.Forms.Button();
+            this.lblAACBSDarfOrientacao = new System.Windows.Forms.Label();
             this.lblAACBSRetorno = new System.Windows.Forms.Label();
             this.txtAACBSRetorno = new System.Windows.Forms.TextBox();
             this.btnAACBSSalvarRetorno = new System.Windows.Forms.Button();
@@ -246,6 +260,7 @@ namespace TreinamentoDLL
             this.tabPageAACBS.SuspendLayout();
             this.groupAACBSAutenticacao.SuspendLayout();
             this.groupAACBSConsulta.SuspendLayout();
+            this.groupAACBSDarf.SuspendLayout();
             this.SuspendLayout();
             // 
             // BtnConsultaStatusNFe
@@ -2255,11 +2270,12 @@ namespace TreinamentoDLL
             this.tabPageAACBS.Controls.Add(this.lblAACBSAmbiente);
             this.tabPageAACBS.Controls.Add(this.groupAACBSAutenticacao);
             this.tabPageAACBS.Controls.Add(this.groupAACBSConsulta);
+            this.tabPageAACBS.Controls.Add(this.groupAACBSDarf);
             this.tabPageAACBS.Controls.Add(this.lblAACBSRetorno);
             this.tabPageAACBS.Controls.Add(this.txtAACBSRetorno);
             this.tabPageAACBS.Controls.Add(this.btnAACBSSalvarRetorno);
             this.tabPageAACBS.AutoScroll = true;
-            this.tabPageAACBS.AutoScrollMinSize = new System.Drawing.Size(1000, 720);
+            this.tabPageAACBS.AutoScrollMinSize = new System.Drawing.Size(1280, 1366);
             this.tabPageAACBS.Location = new System.Drawing.Point(4, 29);
             this.tabPageAACBS.Name = "tabPageAACBS";
             this.tabPageAACBS.Padding = new System.Windows.Forms.Padding(3);
@@ -2273,6 +2289,7 @@ namespace TreinamentoDLL
             this.lblAACBSAmbiente.Location = new System.Drawing.Point(20, 18);
             this.lblAACBSAmbiente.Name = "lblAACBSAmbiente";
             this.lblAACBSAmbiente.Size = new System.Drawing.Size(1654, 56);
+            this.lblAACBSAmbiente.MinimumSize = new System.Drawing.Size(1240, 56);
             this.lblAACBSAmbiente.TabIndex = 0;
             this.lblAACBSAmbiente.Text = "AACBS — Apuração Assistida da CBS | Produção Beta\r\nConsultas incrementais: um retorno vazio pode ser válido. Cada botão executa uma etapa, sem consulta automática.";
             this.lblAACBSAmbiente.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
@@ -2281,7 +2298,8 @@ namespace TreinamentoDLL
             //
             this.groupAACBSAutenticacao.Location = new System.Drawing.Point(20, 86);
             this.groupAACBSAutenticacao.Name = "groupAACBSAutenticacao";
-            this.groupAACBSAutenticacao.Size = new System.Drawing.Size(1654, 145);
+            this.groupAACBSAutenticacao.Size = new System.Drawing.Size(1654, 170);
+            this.groupAACBSAutenticacao.MinimumSize = new System.Drawing.Size(1240, 170);
             this.groupAACBSAutenticacao.TabIndex = 1;
             this.groupAACBSAutenticacao.Text = "Autenticação OAuth (sem certificado digital)";
             this.groupAACBSAutenticacao.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
@@ -2340,16 +2358,17 @@ namespace TreinamentoDLL
             //
             this.lblAACBSCredenciais.Location = new System.Drawing.Point(320, 110);
             this.lblAACBSCredenciais.Name = "lblAACBSCredenciais";
-            this.lblAACBSCredenciais.Size = new System.Drawing.Size(1314, 28);
+            this.lblAACBSCredenciais.Size = new System.Drawing.Size(1314, 44);
             this.lblAACBSCredenciais.TabIndex = 5;
             this.lblAACBSCredenciais.Text = "Credenciais somente em memória. As consultas autenticam automaticamente; não é preciso testar antes.";
             this.lblAACBSCredenciais.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             //
             // groupAACBSConsulta
             //
-            this.groupAACBSConsulta.Location = new System.Drawing.Point(20, 246);
+            this.groupAACBSConsulta.Location = new System.Drawing.Point(20, 270);
             this.groupAACBSConsulta.Name = "groupAACBSConsulta";
-            this.groupAACBSConsulta.Size = new System.Drawing.Size(1654, 300);
+            this.groupAACBSConsulta.Size = new System.Drawing.Size(1654, 354);
+            this.groupAACBSConsulta.MinimumSize = new System.Drawing.Size(1240, 354);
             this.groupAACBSConsulta.TabIndex = 2;
             this.groupAACBSConsulta.Text = "Etapas da consulta — preserve os zeros da base CNPJ e guarde o tíquete";
             this.groupAACBSConsulta.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
@@ -2404,7 +2423,7 @@ namespace TreinamentoDLL
             this.cmbAACBSTipoConsulta.TabIndex = 3;
             this.cmbAACBSTipoConsulta.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbAACBSTipoConsulta.FormattingEnabled = true;
-            this.cmbAACBSTipoConsulta.Items.AddRange(new object[] { "Débitos", "Créditos" });
+            this.cmbAACBSTipoConsulta.Items.AddRange(new object[] { "Débitos", "Créditos", "DARF adquirente RAD", "DARF contribuinte PCONT" });
             this.cmbAACBSTipoConsulta.SelectedIndex = 0;
             this.cmbAACBSTipoConsulta.SelectedIndexChanged += new System.EventHandler(this.AACBSContextoAlterado);
             //
@@ -2509,28 +2528,176 @@ namespace TreinamentoDLL
             //
             // lblAACBSOrientacaoDownload
             //
-            this.lblAACBSOrientacaoDownload.Location = new System.Drawing.Point(624, 245);
+            this.lblAACBSOrientacaoDownload.Location = new System.Drawing.Point(16, 296);
             this.lblAACBSOrientacaoDownload.Name = "lblAACBSOrientacaoDownload";
-            this.lblAACBSOrientacaoDownload.Size = new System.Drawing.Size(1010, 45);
+            this.lblAACBSOrientacaoDownload.Size = new System.Drawing.Size(1618, 45);
             this.lblAACBSOrientacaoDownload.TabIndex = 15;
             this.lblAACBSOrientacaoDownload.Text = "Copie a expiração quando informada no retorno do link.\r\nNo download, use a mesma base, família e tíquete da solicitação.";
             this.lblAACBSOrientacaoDownload.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             //
+            // groupAACBSDarf
+            //
+            this.groupAACBSDarf.Location = new System.Drawing.Point(20, 638);
+            this.groupAACBSDarf.Name = "groupAACBSDarf";
+            this.groupAACBSDarf.Size = new System.Drawing.Size(1654, 370);
+            this.groupAACBSDarf.MinimumSize = new System.Drawing.Size(1240, 370);
+            this.groupAACBSDarf.TabIndex = 3;
+            this.groupAACBSDarf.Text = "1. Gerar DARF — use a base CNPJ acima e continue as etapas com o tíquete retornado";
+            this.groupAACBSDarf.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupAACBSDarf.TabStop = false;
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSOpcaoPagamento);
+            this.groupAACBSDarf.Controls.Add(this.cmbAACBSOpcaoPagamento);
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSChavesDFE);
+            this.groupAACBSDarf.Controls.Add(this.txtAACBSChavesDFE);
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSValoresParciais);
+            this.groupAACBSDarf.Controls.Add(this.txtAACBSValoresParciais);
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSPa);
+            this.groupAACBSDarf.Controls.Add(this.txtAACBSPa);
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSValorParcial);
+            this.groupAACBSDarf.Controls.Add(this.txtAACBSValorParcial);
+            this.groupAACBSDarf.Controls.Add(this.btnAACBSGerarDarfAdquirente);
+            this.groupAACBSDarf.Controls.Add(this.btnAACBSGerarDarfContribuinte);
+            this.groupAACBSDarf.Controls.Add(this.lblAACBSDarfOrientacao);
+            //
+            // lblAACBSOpcaoPagamento
+            //
+            this.lblAACBSOpcaoPagamento.Location = new System.Drawing.Point(16, 30);
+            this.lblAACBSOpcaoPagamento.Name = "lblAACBSOpcaoPagamento";
+            this.lblAACBSOpcaoPagamento.Size = new System.Drawing.Size(170, 26);
+            this.lblAACBSOpcaoPagamento.TabIndex = 0;
+            this.lblAACBSOpcaoPagamento.Text = "Pagamento DARF:";
+            //
+            // cmbAACBSOpcaoPagamento
+            //
+            this.cmbAACBSOpcaoPagamento.Location = new System.Drawing.Point(190, 27);
+            this.cmbAACBSOpcaoPagamento.Name = "cmbAACBSOpcaoPagamento";
+            this.cmbAACBSOpcaoPagamento.Size = new System.Drawing.Size(180, 28);
+            this.cmbAACBSOpcaoPagamento.TabIndex = 1;
+            this.cmbAACBSOpcaoPagamento.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbAACBSOpcaoPagamento.FormattingEnabled = true;
+            this.cmbAACBSOpcaoPagamento.Items.AddRange(new object[] { "Total", "Parcial" });
+            this.cmbAACBSOpcaoPagamento.SelectedIndex = 0;
+            this.cmbAACBSOpcaoPagamento.SelectedIndexChanged += new System.EventHandler(this.AACBSOpcaoPagamentoAlterada);
+            //
+            // lblAACBSChavesDFE
+            //
+            this.lblAACBSChavesDFE.Location = new System.Drawing.Point(16, 72);
+            this.lblAACBSChavesDFE.Name = "lblAACBSChavesDFE";
+            this.lblAACBSChavesDFE.Size = new System.Drawing.Size(1234, 26);
+            this.lblAACBSChavesDFE.TabIndex = 2;
+            this.lblAACBSChavesDFE.Text = "RAD — chaves DFe (uma chave por linha):";
+            this.lblAACBSChavesDFE.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // txtAACBSChavesDFE
+            //
+            this.txtAACBSChavesDFE.Location = new System.Drawing.Point(16, 100);
+            this.txtAACBSChavesDFE.Name = "txtAACBSChavesDFE";
+            this.txtAACBSChavesDFE.Size = new System.Drawing.Size(1234, 104);
+            this.txtAACBSChavesDFE.TabIndex = 3;
+            this.txtAACBSChavesDFE.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtAACBSChavesDFE.Multiline = true;
+            this.txtAACBSChavesDFE.ScrollBars = System.Windows.Forms.ScrollBars.Both;
+            this.txtAACBSChavesDFE.WordWrap = false;
+            this.txtAACBSChavesDFE.AcceptsReturn = true;
+            //
+            // lblAACBSValoresParciais
+            //
+            this.lblAACBSValoresParciais.Location = new System.Drawing.Point(1274, 72);
+            this.lblAACBSValoresParciais.Name = "lblAACBSValoresParciais";
+            this.lblAACBSValoresParciais.Size = new System.Drawing.Size(360, 26);
+            this.lblAACBSValoresParciais.TabIndex = 4;
+            this.lblAACBSValoresParciais.Text = "RAD — valor parcial por chave (R$):";
+            this.lblAACBSValoresParciais.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // txtAACBSValoresParciais
+            //
+            this.txtAACBSValoresParciais.Location = new System.Drawing.Point(1274, 100);
+            this.txtAACBSValoresParciais.Name = "txtAACBSValoresParciais";
+            this.txtAACBSValoresParciais.Size = new System.Drawing.Size(360, 104);
+            this.txtAACBSValoresParciais.TabIndex = 5;
+            this.txtAACBSValoresParciais.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtAACBSValoresParciais.Multiline = true;
+            this.txtAACBSValoresParciais.ScrollBars = System.Windows.Forms.ScrollBars.Both;
+            this.txtAACBSValoresParciais.WordWrap = false;
+            this.txtAACBSValoresParciais.AcceptsReturn = true;
+            this.txtAACBSValoresParciais.Enabled = false;
+            //
+            // lblAACBSPa
+            //
+            this.lblAACBSPa.Location = new System.Drawing.Point(16, 224);
+            this.lblAACBSPa.Name = "lblAACBSPa";
+            this.lblAACBSPa.Size = new System.Drawing.Size(220, 26);
+            this.lblAACBSPa.TabIndex = 6;
+            this.lblAACBSPa.Text = "PCONT — PA (MM/AAAA):";
+            //
+            // txtAACBSPa
+            //
+            this.txtAACBSPa.Location = new System.Drawing.Point(240, 221);
+            this.txtAACBSPa.Name = "txtAACBSPa";
+            this.txtAACBSPa.Size = new System.Drawing.Size(160, 26);
+            this.txtAACBSPa.TabIndex = 7;
+            this.txtAACBSPa.MaxLength = 7;
+            //
+            // lblAACBSValorParcial
+            //
+            this.lblAACBSValorParcial.Location = new System.Drawing.Point(440, 224);
+            this.lblAACBSValorParcial.Name = "lblAACBSValorParcial";
+            this.lblAACBSValorParcial.Size = new System.Drawing.Size(240, 26);
+            this.lblAACBSValorParcial.TabIndex = 8;
+            this.lblAACBSValorParcial.Text = "PCONT — valor parcial (R$):";
+            //
+            // txtAACBSValorParcial
+            //
+            this.txtAACBSValorParcial.Location = new System.Drawing.Point(684, 221);
+            this.txtAACBSValorParcial.Name = "txtAACBSValorParcial";
+            this.txtAACBSValorParcial.Size = new System.Drawing.Size(300, 26);
+            this.txtAACBSValorParcial.TabIndex = 9;
+            this.txtAACBSValorParcial.Enabled = false;
+            //
+            // btnAACBSGerarDarfAdquirente
+            //
+            this.btnAACBSGerarDarfAdquirente.Location = new System.Drawing.Point(16, 274);
+            this.btnAACBSGerarDarfAdquirente.Name = "btnAACBSGerarDarfAdquirente";
+            this.btnAACBSGerarDarfAdquirente.Size = new System.Drawing.Size(390, 36);
+            this.btnAACBSGerarDarfAdquirente.TabIndex = 10;
+            this.btnAACBSGerarDarfAdquirente.Text = "1. Gerar DARF adquirente (RAD)";
+            this.btnAACBSGerarDarfAdquirente.UseVisualStyleBackColor = true;
+            this.btnAACBSGerarDarfAdquirente.Click += new System.EventHandler(this.BtnAACBSGerarDarfAdquirente_Click);
+            //
+            // btnAACBSGerarDarfContribuinte
+            //
+            this.btnAACBSGerarDarfContribuinte.Location = new System.Drawing.Point(422, 274);
+            this.btnAACBSGerarDarfContribuinte.Name = "btnAACBSGerarDarfContribuinte";
+            this.btnAACBSGerarDarfContribuinte.Size = new System.Drawing.Size(390, 36);
+            this.btnAACBSGerarDarfContribuinte.TabIndex = 11;
+            this.btnAACBSGerarDarfContribuinte.Text = "1. Gerar DARF contribuinte (PCONT)";
+            this.btnAACBSGerarDarfContribuinte.UseVisualStyleBackColor = true;
+            this.btnAACBSGerarDarfContribuinte.Click += new System.EventHandler(this.BtnAACBSGerarDarfContribuinte_Click);
+            //
+            // lblAACBSDarfOrientacao
+            //
+            this.lblAACBSDarfOrientacao.Location = new System.Drawing.Point(16, 322);
+            this.lblAACBSDarfOrientacao.Name = "lblAACBSDarfOrientacao";
+            this.lblAACBSDarfOrientacao.Size = new System.Drawing.Size(1618, 44);
+            this.lblAACBSDarfOrientacao.TabIndex = 12;
+            this.lblAACBSDarfOrientacao.Text = "Pagamento parcial: no RAD, informe um valor por linha, na mesma ordem das chaves. No PCONT, informe o PA e o valor parcial.\r\nPagamento total: deixe os valores parciais vazios.";
+            this.lblAACBSDarfOrientacao.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
             // lblAACBSRetorno
             //
-            this.lblAACBSRetorno.Location = new System.Drawing.Point(20, 566);
+            this.lblAACBSRetorno.Location = new System.Drawing.Point(20, 1028);
             this.lblAACBSRetorno.Name = "lblAACBSRetorno";
             this.lblAACBSRetorno.Size = new System.Drawing.Size(1320, 26);
-            this.lblAACBSRetorno.TabIndex = 3;
+            this.lblAACBSRetorno.TabIndex = 4;
             this.lblAACBSRetorno.Text = "XML de retorno / resumo seguro de autenticação:";
             this.lblAACBSRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             //
             // btnAACBSSalvarRetorno
             //
-            this.btnAACBSSalvarRetorno.Location = new System.Drawing.Point(1374, 556);
+            this.btnAACBSSalvarRetorno.Location = new System.Drawing.Point(1374, 1018);
             this.btnAACBSSalvarRetorno.Name = "btnAACBSSalvarRetorno";
             this.btnAACBSSalvarRetorno.Size = new System.Drawing.Size(300, 36);
-            this.btnAACBSSalvarRetorno.TabIndex = 4;
+            this.btnAACBSSalvarRetorno.TabIndex = 5;
             this.btnAACBSSalvarRetorno.Text = "Salvar XML de retorno...";
             this.btnAACBSSalvarRetorno.UseVisualStyleBackColor = true;
             this.btnAACBSSalvarRetorno.Click += new System.EventHandler(this.BtnAACBSSalvarRetorno_Click);
@@ -2539,11 +2706,12 @@ namespace TreinamentoDLL
             //
             // txtAACBSRetorno
             //
-            this.txtAACBSRetorno.Location = new System.Drawing.Point(20, 604);
+            this.txtAACBSRetorno.Location = new System.Drawing.Point(20, 1066);
             this.txtAACBSRetorno.Name = "txtAACBSRetorno";
-            this.txtAACBSRetorno.Size = new System.Drawing.Size(1654, 365);
-            this.txtAACBSRetorno.TabIndex = 5;
-            this.txtAACBSRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtAACBSRetorno.Size = new System.Drawing.Size(1654, 280);
+            this.txtAACBSRetorno.MinimumSize = new System.Drawing.Size(1240, 280);
+            this.txtAACBSRetorno.TabIndex = 6;
+            this.txtAACBSRetorno.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.txtAACBSRetorno.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtAACBSRetorno.Multiline = true;
             this.txtAACBSRetorno.ReadOnly = true;
@@ -2587,6 +2755,8 @@ namespace TreinamentoDLL
             this.groupAACBSAutenticacao.PerformLayout();
             this.groupAACBSConsulta.ResumeLayout(false);
             this.groupAACBSConsulta.PerformLayout();
+            this.groupAACBSDarf.ResumeLayout(false);
+            this.groupAACBSDarf.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -2783,6 +2953,20 @@ namespace TreinamentoDLL
         private System.Windows.Forms.Button btnAACBSConsultarSituacao;
         private System.Windows.Forms.Button btnAACBSConsultarLink;
         private System.Windows.Forms.Button btnAACBSBaixarArquivo;
+        private System.Windows.Forms.GroupBox groupAACBSDarf;
+        private System.Windows.Forms.Label lblAACBSOpcaoPagamento;
+        private System.Windows.Forms.ComboBox cmbAACBSOpcaoPagamento;
+        private System.Windows.Forms.Label lblAACBSChavesDFE;
+        private System.Windows.Forms.TextBox txtAACBSChavesDFE;
+        private System.Windows.Forms.Label lblAACBSValoresParciais;
+        private System.Windows.Forms.TextBox txtAACBSValoresParciais;
+        private System.Windows.Forms.Label lblAACBSPa;
+        private System.Windows.Forms.TextBox txtAACBSPa;
+        private System.Windows.Forms.Label lblAACBSValorParcial;
+        private System.Windows.Forms.TextBox txtAACBSValorParcial;
+        private System.Windows.Forms.Button btnAACBSGerarDarfAdquirente;
+        private System.Windows.Forms.Button btnAACBSGerarDarfContribuinte;
+        private System.Windows.Forms.Label lblAACBSDarfOrientacao;
         private System.Windows.Forms.Label lblAACBSRetorno;
         private System.Windows.Forms.TextBox txtAACBSRetorno;
         private System.Windows.Forms.Button btnAACBSSalvarRetorno;

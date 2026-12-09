@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using Unimake.Business.DFe.Servicos;
 using ServicosAACBS = Unimake.Business.DFe.Servicos.AACBS;
@@ -59,6 +60,46 @@ namespace TreinamentoDLL.AACBS
             }
         }
 
+        // RAD: a opção vale para todo o lote. No parcial, cada valor corresponde à chave na mesma posição.
+        internal static ResultadoAACBS<XmlAACBS.RetGerarDarfAdquirente> GerarDarfAdquirente(
+            string cnpj, IEnumerable<string> chaves, string opcaoPagamento,
+            IEnumerable<decimal> valoresParciais, Configuracao configuracao)
+        {
+            var envio = new XmlAACBS.GerarDarfAdquirente
+            {
+                Cnpj = cnpj,
+                UrlRetorno = string.Empty,
+                ChaveDFE = chaves == null ? null : new List<string>(chaves),
+                OpcaoPagamento = opcaoPagamento,
+                ValorDarfParcial = opcaoPagamento == "PAGAMENTO_PARCIAL" && valoresParciais != null
+                    ? new List<decimal>(valoresParciais) : null
+            };
+            using (var servico = new ServicosAACBS.GerarDarfAdquirente(envio, configuracao))
+            {
+                servico.Executar(); // Retorna o recibo com tíquete; o DARF será lido no arquivo final.
+                return new ResultadoAACBS<XmlAACBS.RetGerarDarfAdquirente>(servico.Result, servico.RetornoWSString, servico.HttpStatusCode);
+            }
+        }
+
+        // PCONT: o período pertence ao pedido e o valor parcial é escalar, não uma lista.
+        internal static ResultadoAACBS<XmlAACBS.RetGerarDarfContribuinte> GerarDarfContribuinte(
+            string cnpj, string pa, string opcaoPagamento, decimal? valorParcial, Configuracao configuracao)
+        {
+            var envio = new XmlAACBS.GerarDarfContribuinte
+            {
+                Cnpj = cnpj,
+                UrlRetorno = string.Empty,
+                Pa = pa,
+                OpcaoPagamento = opcaoPagamento,
+                ValorDarfParcial = opcaoPagamento == "PAGAMENTO_PARCIAL" ? valorParcial : null
+            };
+            using (var servico = new ServicosAACBS.GerarDarfContribuinte(envio, configuracao))
+            {
+                servico.Executar(); // HTTP 201 confirma somente a abertura, sem aguardar ou emitir novamente.
+                return new ResultadoAACBS<XmlAACBS.RetGerarDarfContribuinte>(servico.Result, servico.RetornoWSString, servico.HttpStatusCode);
+            }
+        }
+
         internal static ResultadoAACBS<XmlAACBS.RetConsultarSituacaoSolicitacao> ConsultarSituacao(string tiquete, Configuracao configuracao)
         {
             var envio = new XmlAACBS.ConsultarSituacaoSolicitacao { TiqueteSolicitacao = tiquete };
@@ -82,8 +123,9 @@ namespace TreinamentoDLL.AACBS
         internal static ResultadoAACBS<XmlAACBS.RetBaixarArquivoRetorno> BaixarArquivo(
             TipoConsultaAACBS tipo, string cnpj, string tiquete, string url, string expiraEm)
         {
-            if (tipo != TipoConsultaAACBS.Debitos && tipo != TipoConsultaAACBS.Creditos)
-                throw new ArgumentException("Este exemplo contempla arquivos de débitos ou créditos.");
+            if (tipo != TipoConsultaAACBS.Debitos && tipo != TipoConsultaAACBS.Creditos &&
+                tipo != TipoConsultaAACBS.DarfAdquirente && tipo != TipoConsultaAACBS.DarfContribuinte)
+                throw new ArgumentException("Escolha débitos, créditos, DARF RAD ou DARF PCONT.");
 
             var envio = new XmlAACBS.BaixarArquivoRetorno
             {
