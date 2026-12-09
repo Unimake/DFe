@@ -12,6 +12,7 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-003 | Infraestrutura, autenticação, configuração e transporte; débitos com prova offline seguida de ciclo real | APPROVED | Aprovação explícita do DEV em 24/11/2026, liberando AACBS-004 |
 | AACBS-004 | Créditos, pagamentos, recolhimentos e DARF RAD/PCONT; cobertura integral e provas reais incrementais | APPROVED | Aprovação explícita do DEV em 25/11/2026; limitações reais registradas para consolidação na 005 |
 | AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
+| AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | DELIVERED_FOR_REVIEW | Incremento entregue em 09/12/2026: Debug 627 e INTEROP 637 testes aprovados, revisão independente sem pendências, sem chamadas reais. Aguarda revisão humana; não altera os aceites históricos |
 
 ## Estados
 
@@ -170,3 +171,12 @@ A [matriz vigente de fechamento](FECHAMENTO-2026-11-30.md) define o restante: ac
 Aprovação recebida: "Aprovo o encerramento técnico da AACBS-005 e do plano AACBS, com DARFs reais adiados, pagamentos e recolhimentos sem comprovação real devido aos HTTP 404 e débitos reais validados somente com retorno vazio. Preserve as pendências e condições de retomada para tratamento futuro."
 
 **Plano AACBS encerrado tecnicamente com ressalvas aprovadas.** Etapas 000 a 005 APPROVED. Não há sucessora automática nem execução técnica restante no escopo encerrado. Os [registros de fechamento](FECHAMENTO-2026-11-30.md) aguardam somente versionamento quando solicitado. Reconciliação da RAD-01, consultas ambíguas, PCONT elegível, débitos preenchidos e PRR permanecem pendências futuras, sem sucesso presumido, sem remoção dos journals e sem autorização de replay. Publicação e integração de consumidores permanecem fora do escopo.
+
+## Incremento autorizado após o fechamento — 09/12/2026
+
+| Data | Atividade | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-12-09 | AACBS-DARF-ASYNC | — | IN_PROGRESS | DEV autorizou adaptar a DLL ao novo fluxo assíncrono de RAD/PCONT, XMLs, XSDs, serviços e testes offline, preservar RAD-01 e registrar evidências. Esclareceu que a compatibilidade com o formato antigo é dispensável, pois ainda não há consumidores de DARF |
+| 2026-12-09 | AACBS-DARF-ASYNC | IN_PROGRESS | DELIVERED_FOR_REVIEW | Implementação/contratos atualizados, Debug 627 e INTEROP 637 sem falhas ou pulos, builds aprovados, achados corrigidos, revisão independente concluída; sem prova real, credenciais ou alteração da RAD-01 |
+
+Esse incremento não é retomada fiscal automática da AACBS-005. As [evidências e a divisão de trabalho](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) são independentes. O pedido não autoriza chamadas reais, pagamento, alteração da RAD-01, publicação ou commit.

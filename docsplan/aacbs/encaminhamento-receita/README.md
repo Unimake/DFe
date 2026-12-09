@@ -1,6 +1,6 @@
 # Material para encaminhar à Receita
 
-Estado atual: **EM ANÁLISE, SEM RESPOSTA**, conforme atualização fornecida pelo DEV em 02/12/2026. O Codex não consultou o portal para confirmar esse estado, não abriu atendimento nem enviou mensagem e não repetirá o envio.
+Estado atual: **RESPOSTA DE MANUTENÇÃO RECEBIDA; RETOMADA OPERACIONAL NÃO COMPROVADA**. Em 09/12/2026, o DEV forneceu a resposta datada de 04/12. O Codex não consultou o portal, não abriu atendimento nem enviou mensagem. O status formal atual do atendimento não foi informado.
 
 ## Protocolo e consulta do chamado
 
@@ -10,13 +10,16 @@ Estado atual: **EM ANÁLISE, SEM RESPOSTA**, conforme atualização fornecida pe
 | Origem | Receita Atende |
 | Data | 25/11/2026 |
 | Serviço | Apuração Assistida |
-| Status | Em análise, sem resposta |
-| Última atualização informada pelo DEV | 02/12/2026 |
+| Último status formal informado | Em análise, sem resposta, em 02/12/2026 |
+| Retorno recebido | Resposta de 04/12/2026 13:52 fornecida pelo DEV em 09/12/2026; status formal posterior não informado |
+| Última atualização informada pelo DEV | 09/12/2026 |
 | Abertura e consulta | [Portal Tributação sobre Consumo — categoria 146](https://consumo.tributos.gov.br/lista-grupo?categoria=146) |
 
 O DEV confirmou que abriu o chamado nesse endereço e que deve consultá-lo ali. Estes dados foram registrados a partir de sua mensagem; não houve consulta ao portal ou confirmação independente de atualização do status. O horário da abertura não foi informado. O protocolo identifica o atendimento e não é tíquete fiscal ou prova de processamento da RAD-01. Em 30/11/2026, o DEV informou que ainda não recebeu resposta e adiou a validação real dos DARFs para encerrar o plano sem ela. O DEV aprovou o encerramento técnico com ressalvas em 30/11/2026, e a AACBS-005 está APPROVED; os bloqueios operacionais das tentativas ambíguas permanecem. Ver [fechamento revisto](../FECHAMENTO-2026-11-30.md).
 
 Em 02/12/2026, o DEV confirmou que o atendimento está em análise e sem resposta. Determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais de DARF. A RAD-01 permanece indeterminada; nenhuma emissão, reenvio ou pagamento foi autorizado. A retomada seguirá as [condições preservadas](../ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis), incluindo a reconciliação da tentativa original e a confirmação dos parâmetros pelo DEV.
+
+Em 09/12/2026, o DEV solicitou verificar as atualizações e forneceu a [resposta de 04/12](RESPOSTA-2026-12-04.md). Ela informa manutenção desde 02/12 e ausência de verificação da apuração, sem data de restabelecimento ou reconciliação da RAD-01. A [análise atual](../evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md) identificou mudança dos dois DARFs para processamento assíncrono e incompatibilidade da DLL com esse contrato. A atualização documental não confirma a disponibilidade operacional nem libera reemissão.
 
 ## Mensagem
 

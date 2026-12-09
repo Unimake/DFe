@@ -1,0 +1,17 @@
+  Unimake.Business.DFe -> C:\projetos\github\Unimake.DFe\source\Unimake.DFe\Compilacao\INTEROP_Release\netstandard2.0\Unimake.Business.DFe.dll
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(175,21): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(176,21): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(180,13): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFSe\Serializacao\SerializacaoDeserializacaoNACIONALTest.cs(49,9): warning xUnit2002: Do not use Assert.NotNull() on value type 'TpOperacaoGov'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+  Unimake.DFe.Test -> C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\bin\INTEROP_Release\net10.0\Unimake.DFe.Test.dll
+
+Compilação com êxito.
+
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(175,21): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(176,21): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFCom\Serializacao\SimplesNacionalTest.cs(180,13): warning xUnit2002: Do not use Assert.Null() on value type 'double'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\NFSe\Serializacao\SerializacaoDeserializacaoNACIONALTest.cs(49,9): warning xUnit2002: Do not use Assert.NotNull() on value type 'TpOperacaoGov'. Remove this assert. (https://xunit.net/xunit.analyzers/rules/xUnit2002) [C:\projetos\github\Unimake.DFe\source\Unimake.DFe.Test\Unimake.DFe.Test.csproj]
+    4 Aviso(s)
+    0 Erro(s)
+
+Tempo Decorrido 00:00:03.98

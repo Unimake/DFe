@@ -98,3 +98,17 @@ A aprovação encerra o plano técnico com essas limitações aceitas; não comp
 O DEV informou que o atendimento **202601396763** está **em análise, sem resposta**. Após considerar a retomada do DARF, determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais. A decisão mantém o encerramento técnico aprovado e os bloqueios operacionais existentes. Não houve autorização para repetir a RAD-01, emitir outro DARF ou efetuar pagamento.
 
 O [registro do atendimento](encaminhamento-receita/README.md) foi atualizado a partir da informação do DEV, sem consulta ao portal. A [retomada](ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis) continua exigindo a reconciliação da tentativa original e a confirmação específica dos parâmetros antes de eventual emissão. Nenhuma chamada à API, leitura de credenciais ou alteração de estado privado integrou este registro.
+
+## Verificação da atualização dos DARFs — 09/12/2026
+
+O DEV pediu verificar a atualização da Receita e forneceu a resposta de 04/12/2026 13:52. A resposta informa manutenção desde 02/12 e orienta acompanhar o restabelecimento; não confirma liberação em 08/12, causa dos 404 de novembro ou resultado da RAD-01. A [transcrição](encaminhamento-receita/RESPOSTA-2026-12-04.md) preserva o texto fornecido, sem consulta ao portal.
+
+A [análise e as fontes capturadas](evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md) comprovam mudança documental de RAD/PCONT para fluxo assíncrono, com CNPJ8, novos payloads e recibo de abertura. A implementação antiga não está apta a esse fluxo. Este levantamento não altera código, contratos XML aprovados, estado APPROVED do fechamento, credenciais ou journals. Não houve teste fiscal real ou nova autorização de emissão. A adaptação deve ser definida e validada offline antes de eventual cenário real, preservando a reconciliação da RAD-01 e a confirmação prévia dos parâmetros pelo DEV.
+
+## Autorização da adaptação offline, sem contrato legado — 09/12/2026
+
+O DEV autorizou: "Pode adaptar a DLL ao novo fluxo assíncrono de DARF RAD e PCONT, atualizando XMLs, XSDs, serviços e testes offline. Registre as evidências no plano, preserve a RAD-01 e não faça chamadas reais sem minha confirmação."
+
+Em seguida, dispensou a compatibilidade: "Não precisa manter compatibilidade com o que já foi feito, pode mudar sem medo, ninguém está usando ainda." A decisão aplica-se ao contrato DARF substituído. As quatro consultas existentes continuam preservadas. Os formatos XML DARF são atualizados diretamente na versão Unimake 1.00, sem adaptador síncrono, divisão silenciosa de lote ou repetição de requisição. O pedido não autoriza geração real ou pagamento.
+
+O [contrato comum e os responsáveis](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) documentam a implementação. Mínimo RAD depende da elegibilidade calculada pela Receita; os dois nomes documentais da data são preservados como escolha exclusiva. Grupos opcionais no schema RAD permanecem opcionais, sem fabricar documento completo a partir de código isolado. No PCONT parcial, valor é obrigatório por validação condicional. A evidência do incremento é separada do fechamento histórico.

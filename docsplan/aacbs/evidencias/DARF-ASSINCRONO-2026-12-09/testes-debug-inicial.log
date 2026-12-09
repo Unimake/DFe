@@ -1,0 +1,38 @@
+The '-parallel' switch has been deprecated in favor of '-parallelMode' and will be removed in the next major version
+
+  Discovering: Unimake.DFe.Test
+  Discovered:  Unimake.DFe.Test
+  Starting:    Unimake.DFe.Test
+    Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(raiz: "retGerarDarfAdquirente", modelo: typeof(Unimake.Business.DFe.Xml.AACBS.RetGerarDarfAdquirente), caminho: "dadosInvalidos") [FAIL]
+      Assert.Equal() Failure: Values differ
+      Expected: 2
+      Actual:   1
+      Stack Trace:
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(426,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(429,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(79,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(String raiz, Type modelo, String caminho)
+           at InvokeStub_AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(Object, Span`1)
+           at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+    Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(raiz: "retGerarDarfContribuinte", modelo: typeof(Unimake.Business.DFe.Xml.AACBS.RetGerarDarfContribuinte), caminho: "dadosInvalidos") [FAIL]
+      Assert.Equal() Failure: Values differ
+      Expected: 2
+      Actual:   1
+      Stack Trace:
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(426,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(429,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(79,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(String raiz, Type modelo, String caminho)
+           at InvokeStub_AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(Object, Span`1)
+           at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+    Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(raiz: "retConsultarSituacaoSolicitacao", modelo: typeof(Unimake.Business.DFe.Xml.AACBS.RetConsultarSituacaoSolicitacao), caminho: "dadosInvalidos") [FAIL]
+      Assert.Equal() Failure: Values differ
+      Expected: 2
+      Actual:   1
+      Stack Trace:
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(426,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(429,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.CompararEstrutura(XmlElement esperado, XmlElement atual)
+        source\Unimake.DFe.Test\AACBS\Serializacao\AACBSSerializacaoTest.cs(79,0): at Unimake.DFe.Test.AACBS.Serializacao.AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(String raiz, Type modelo, String caminho)
+           at InvokeStub_AACBSSerializacaoTest.ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(Object, Span`1)
+           at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Finished:    Unimake.DFe.Test (ID = '7caa6e2aa8e4a38f2695ce10a29cd5959b12a1ffa2d5e6735aec1a14f0bf63ad')
+=== TEST EXECUTION SUMMARY ===
+   Unimake.DFe.Test  Total: 627, Errors: 0, Failed: 3, Skipped: 0, Not Run: 0, Time: 20,084s

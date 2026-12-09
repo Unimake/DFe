@@ -1,6 +1,6 @@
 # Uso da Apuração Assistida da CBS por XML
 
-A Unimake.DFe recebe XML de envio e entrega XML de retorno para a Apuração Assistida da CBS (AACBS). Para consultas, a aplicação abre uma solicitação, guarda o tíquete e decide quando consultar a situação, obter o link e baixar o arquivo. Para gerar DARF, a resposta vem no próprio POST. A DLL cuida da autenticação das chamadas à Receita e da conversão entre os XMLs públicos e os formatos da API.
+A Unimake.DFe recebe XML de envio e entrega XML de retorno para a Apuração Assistida da CBS (AACBS). As consultas e os pedidos de DARF RAD e PCONT são assíncronos. A aplicação abre a solicitação, guarda o tíquete e decide quando consultar a situação, obter o link e baixar o arquivo final. A DLL cuida da autenticação das chamadas à Receita e da conversão entre os XMLs públicos e os formatos da API.
 
 ## Configuração
 
@@ -26,7 +26,7 @@ As classes de serviço estão em `Unimake.Business.DFe.Servicos.AACBS` e os mode
 | `GerarDarfAdquirente` (RAD) | [gerarDarfAdquirente.xml](exemplos/gerarDarfAdquirente.xml) | [retGerarDarfAdquirente.xml](exemplos/retGerarDarfAdquirente.xml) |
 | `GerarDarfContribuinte` (PCONT) | [gerarDarfContribuinte.xml](exemplos/gerarDarfContribuinte.xml) | [retGerarDarfContribuinte.xml](exemplos/retGerarDarfContribuinte.xml) |
 
-O envelope `RetBaixarArquivoRetorno` contém a propriedade da família selecionada. O exemplo do envelope contém débitos e os quatro filhos também podem ser usados como documentos XML independentes.
+O envelope `RetBaixarArquivoRetorno` contém a propriedade da família selecionada. O exemplo do envelope contém débitos. Os seis tipos de arquivo da tabela também podem ser usados como documentos XML independentes.
 
 | `tipoConsulta` no XML | `TipoConsultaAACBS` em .NET (valor COM) | Propriedade de `Result` | XML independente |
 | --- | --- | --- | --- |
@@ -34,8 +34,10 @@ O envelope `RetBaixarArquivoRetorno` contém a propriedade da família seleciona
 | `CREDITOS` | `Creditos` (2) | `ArquivoCreditos` | [retArquivoCreditos.xml](exemplos/retArquivoCreditos.xml) |
 | `PAGAMENTOS` | `Pagamentos` (3) | `ArquivoPagamentos` | [retArquivoPagamentos.xml](exemplos/retArquivoPagamentos.xml) |
 | `RECOLHIMENTOS` | `Recolhimentos` (4) | `ArquivoRecolhimentos` | [retArquivoRecolhimentos.xml](exemplos/retArquivoRecolhimentos.xml) |
+| `DARF_ADQUIRENTE` | `DarfAdquirente` (5) | `ArquivoDarfAdquirente` | [retArquivoDarfAdquirente.xml](exemplos/retArquivoDarfAdquirente.xml) |
+| `DARF_CONTRIBUINTE` | `DarfContribuinte` (6) | `ArquivoDarfContribuinte` | [retArquivoDarfContribuinte.xml](exemplos/retArquivoDarfContribuinte.xml) |
 
-Os 24 XMLs são massas sintéticas para leitura, validação e serialização offline. Use-os para conhecer a estrutura. Em operação, forneça os dados autorizados e use o tíquete e a URL devolvidos pelo serviço para a própria solicitação. Nunca envie os exemplos à Receita nem use seus tokens ou links fictícios em chamadas. Os arquivos de retorno servem como referência do resultado de cada etapa. [Catálogo XML e XSDs](../contratos/CATALOGO-XML.csv)
+Os 26 XMLs são massas sintéticas para leitura, validação e serialização offline. Use-os para conhecer a estrutura. Em operação, forneça os dados autorizados e use o tíquete e a URL devolvidos pelo serviço para a própria solicitação. Nunca envie os exemplos à Receita nem use seus tokens ou links fictícios em chamadas. Os arquivos de retorno servem como referência do resultado de cada etapa. [Catálogo XML e XSDs](../contratos/CATALOGO-XML.csv)
 
 ## Consultas da abertura ao arquivo final
 
@@ -145,24 +147,27 @@ End Function
 
 Trate erros COM na aplicação chamadora e persista o tíquete retornado pela função. Para retomar, crie os modelos `ConsultarSituacaoSolicitacao` e `ConsultarLinkDownload` com `TiqueteSolicitacao` e chame os serviços correspondentes separadamente. A situação COM vale 1 para pendente, 2 para em processamento, 3 para concluída, 4 para erro e 5 para expirada. No modelo `BaixarArquivoRetorno`, preencha `TipoConsulta` com o valor COM da família da tabela, `Cnpj`, `TiqueteSolicitacao`, `UrlAssinada` e `UrlAssinadaExpiraEmField` quando houver expiração. Leia o ramo tipado em `servico.Result` ou todo o envelope em `servico.RetornoWSString`.
 
-As coleções usam os métodos COM dos próprios modelos. Por exemplo, no RAD, crie `Unimake.Business.DFe.Xml.AACBS.SolicitacaoDarfAdquirente` para cada item e use `AddSolicitacoes(item)`, `GetSolicitacoes(indice)` e `GetSolicitacoesCount()`. Os índices começam em zero. Para valores decimais ou datas com fuso, use as propriedades textuais quando o modelo expuser o sufixo `Field`. [Contratos XML](../contratos/ESPECIFICACAO.md)
+Para abrir um DARF RAD em COM, crie o modelo `Unimake.Business.DFe.Xml.AACBS.GerarDarfAdquirente` e o serviço correspondente. Preencha `Cnpj` com oito dígitos, `UrlRetorno` e a opção global `OpcaoPagamento`. Adicione as chaves com `AddChaveDFE(chave)` e, no parcial, os valores correspondentes com `AddValorDarfParcial(valorTexto)`, usando ponto como separador decimal. As coleções expõem `GetChaveDFE(indice)`, `GetChaveDFECount()`, `GetValorDarfParcial(indice)` e `GetValorDarfParcialCount()`. Para PCONT, use a classe `GerarDarfContribuinte` e informe `Pa` e, no parcial, `ValorDarfParcialField`.
 
-## Emissão de DARF RAD e PCONT
+Após `servico.Executar(modelo, configuracao)`, leia `TiqueteSolicitacao` e `TEASegundosField` no recibo HTTP 201. Em erro de abertura ou de situação, leia a coleção estruturada com `GetDadosInvalidosCount()` e `GetDadosInvalidos(indice)`. Cada item expõe `Campo`, `Valor` e `Tipo` (1 para texto e 2 para número). No arquivo final, os mesmos métodos de acesso retornam strings para os itens da lista de erro. Os índices sempre começam em zero. [Contrato DARF](../contratos/DARF.md)
 
-Antes de qualquer **POST real de teste**, prepare o cenário com o CNPJ completo de 14 dígitos, a opção total ou parcial e o valor, quando parcial. Para RAD, inclua as chaves de DF-e habilitadas. Para PCONT, inclua o período no formato `MM/yyyy`. Apresente os parâmetros e obtenha confirmação específica do DEV para a operação e o cenário antes de emitir.
+## DARF RAD e PCONT da abertura ao arquivo final
 
-- **RAD** recebe uma ou mais entradas em `solicitacoes/item`, na ordem informada. A resposta é global e pode trazer um único grupo `darf`. Trate `DARF_GERADO` como o resultado declarado da operação. A resposta não permite correlacionar um DARF ou um desfecho a cada item.
-- **PCONT** recebe um período em `pa` e os campos de opção e valor na raiz. O retorno inclui principal, multa, juros e total. Os dois serviços preservam a variante recebida da data, `dataMaximaPagamento` ou `dataVencimento`.
-- Para `PAGAMENTO_PARCIAL`, informe `valorDarfParcial` em cada item RAD ou no objeto PCONT. Para `PAGAMENTO_TOTAL`, o campo parcial fica fora do envio à API.
+Para uma futura verificação real, obtenha confirmação específica do DEV para a família, o CNPJ base de oito dígitos, o período ou as chaves habilitadas, a opção de pagamento e o orçamento. Use os XMLs de exemplo em leitura e em testes com transporte simulado.
 
-Com um cenário confirmado e um arquivo XML próprio para ele, crie `new Servico.GerarDarfAdquirente(File.ReadAllText(caminhoXml), configuracao)` ou `new Servico.GerarDarfContribuinte(File.ReadAllText(caminhoXml), configuracao)`, execute `Executar()` uma vez e verifique `HttpStatusCode`, `Result.ErroLocal` e `Result.CdRetorno`. Os erros de aplicação reconhecidos podem trazer `Mensagem` e `DadosInvalidos`. Em `DARF_GERADO`, os grupos `Darf` e `InformacoesPagamento` contêm os dados do documento. O fluxo termina na geração e leitura da resposta. PIX, código de barras e `linkDarfPDF` são dados retornados. A DLL não efetua pagamento, não aciona PIX e não baixa o PDF. [Contratos RAD e PCONT](../contratos/DARF.md)
+1. **Abra a solicitação.** Para RAD, preencha `chaveDFE/item` com 1 a 99 chaves textuais de 44 caracteres, em ordem e sem duplicadas. `opcaoPagamento` vale para o lote inteiro. Em `PAGAMENTO_PARCIAL`, envie `valorDarfParcial/item` para cada chave, na mesma ordem. Para PCONT, use `pa` em `MM/yyyy` e, no parcial, um `valorDarfParcial` na raiz. O JSON da opção `PAGAMENTO_TOTAL` omite o campo parcial. Sem webhook, a DLL envia `urlRetorno` como string vazia. Crie `new Servico.GerarDarfAdquirente(File.ReadAllText(caminhoXml), configuracao)` ou `new Servico.GerarDarfContribuinte(File.ReadAllText(caminhoXml), configuracao)` e chame `Executar()` uma vez.
+2. **Guarde o recibo.** Confirme HTTP 201, tíquete e ausência de erros em `Result`. Persista `TiqueteSolicitacao` com o CNPJ base, o ambiente, o contexto de credencial e a família. `TEASegundos = -1` representa estimativa indisponível. O recibo confirma o início do processamento.
+3. **Acompanhe o tíquete.** Use `ConsultarSituacaoSolicitacao` e chame `ConsultarLinkDownload` em `CONCLUIDA`. Em `ERRO` ou `EXPIRADA`, trate `CodigoErro`, `MensagemErro` e `DadosInvalidos` quando presentes. Por exemplo, o mínimo agregado de R$ 10,00 do RAD é avaliado pela Receita e pode resultar em `DADOS_PAGAMENTO_RAD_INVALIDOS` na situação.
+4. **Baixe e confira o resultado final.** No método `Baixar` do exemplo .NET, use `TipoConsultaAACBS.DarfAdquirente` ou `TipoConsultaAACBS.DarfContribuinte`. A DLL confere o tíquete do arquivo com o pedido. Após HTTP 200 e ausência de erro local, leia `Result.ArquivoDarfAdquirente` ou `Result.ArquivoDarfContribuinte`. Confira `CdRetorno`. O erro de aplicação traz `Mensagem` e pode trazer a lista textual `DadosInvalidos`.
+
+Em `DARF_GERADO`, o PCONT exige `Darf` e `InformacoesPagamento`, com principal, multa, juros e total no segundo grupo. No RAD, o JSON Schema permite a ausência de um ou dos dois grupos. Antes de usar os dados de uma guia RAD, confira a presença dos grupos necessários. O resultado RAD é global para o lote. Ambos preservam a variante recebida da data, `dataMaximaPagamento` ou `dataVencimento`. PIX, código de barras e `linkDarfPDF` são dados retornados para o consumidor. [Contratos RAD e PCONT](../contratos/DARF.md)
 
 ## Erros, retomada e cotas
 
 | Observação | Tratamento |
 | --- | --- |
 | `Result.ErroLocal.Codigo = "SEM_RETORNO"` | Indica falta de retorno validado da operação. Verifique a exceção da execução e o HTTP conhecido. O código é local. |
-| Retorno reconhecido com erro de aplicação | Leia `CodigoErro` e `MensagemErro` nas consultas, `Error` na autenticação, ou `CdRetorno`, `Mensagem` e `DadosInvalidos` nos DARFs. Avalie também HTTP e a situação quando aplicável. Preserve esses dados onde tiverem proteção adequada. |
+| Retorno reconhecido com erro de aplicação | Leia `Error` na autenticação. Na abertura e na situação, leia `CodigoErro` e `MensagemErro`, além de `DadosInvalidos` estruturados quando disponíveis nos resultados DARF e de situação. No arquivo final de DARF, leia `CdRetorno`, `Mensagem` e a lista textual `DadosInvalidos` quando presente, inclusive em um download HTTP 200. Preserve esses dados onde tiverem proteção adequada. |
 | Exceção de validação, transporte ou contrato | Capture a exceção que chega do construtor ou de `Executar()`. Se o serviço recebeu resposta mas o corpo era incompatível, a execução pode falhar com `HttpStatusCode` ainda preenchido. HTTP zero indica ausência de status da operação atual, inclusive em falha OAuth anterior ao negócio. |
 | HTTP 401, 403 ou 429 | A DLL invalida o token automático usado em um 401 fiscal, sem repetir a chamada. Verifique o contexto de autenticação ou autorização antes de nova tentativa. Em 429, interrompa o envio e respeite a cota aplicável. |
 | POST enviado sem confirmação | Mantenha o resultado como ambíguo. Retome pelo tíquete se ele já for conhecido ou encaminhe para conciliação. Uma nova abertura ou emissão automática pode duplicar efeitos e consumir cota. |
@@ -180,6 +185,6 @@ Trate tokens, credenciais, tíquetes, URLs assinadas, campos de DARF e XMLs fisc
 | Autenticação, débitos, situação, link e download | O ciclo real de débitos terminou com XML validado e apuração vazia. A materialização dos grupos com itens foi coberta offline. [Evidência AACBS-003](../evidencias/AACBS-003/tentativa-0001/ENTREGA.md) |
 | Créditos | Abertura, situação, link e download responderam no Beta. Após aprovação do NI 8/14, o original cifrado foi processado integralmente pela DLL final na 005, sem nova chamada remota: dois períodos e 27 créditos, NI14 preservado, XSDs e conteúdo válidos. XML cifrado e journal finalizado; todos os demais campos do journal preservados. [Verificação AACBS-005](../evidencias/AACBS-005/tentativa-0001/VERIFICACAO-REAL-CREDITOS.json) |
 | Pagamentos e recolhimentos | Os POSTs retornaram HTTP 404 com corpo incompatível e nenhum tíquete confirmado. A causa permanece indeterminada. Qualifique a rota ou habilitação com a Receita antes de retomar e preserve a tentativa ambígua. [Pesquisa dos 404](../evidencias/AACBS-004/tentativa-0001/PESQUISA-404.md) |
-| DARF RAD e PCONT | A cobertura disponível é offline. A prova real aguarda parâmetros de cenários habilitados e confirmação específica do DEV antes de cada cenário de emissão. [Evidência AACBS-004](../evidencias/AACBS-004/tentativa-0001/ENTREGA.md) |
+| DARF RAD e PCONT | O fluxo assíncrono tem cobertura offline. A RAD-01 do fluxo anterior continua indeterminada. A verificação real do fluxo atual requer cenário habilitado e confirmação específica do DEV. [Adaptação de 09/12](../evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) |
 
 [PDCA e registro das aprovações](../PDCA.md) · [Evidências da AACBS-005](../evidencias/AACBS-005/tentativa-0001/ENTREGA.md)

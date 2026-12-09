@@ -1,0 +1,6 @@
+  Discovering: Unimake.DFe.Test
+  Discovered:  Unimake.DFe.Test
+  Starting:    Unimake.DFe.Test
+  Finished:    Unimake.DFe.Test (ID = '7caa6e2aa8e4a38f2695ce10a29cd5959b12a1ffa2d5e6735aec1a14f0bf63ad')
+=== TEST EXECUTION SUMMARY ===
+   Unimake.DFe.Test  Total: 627, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 13,276s

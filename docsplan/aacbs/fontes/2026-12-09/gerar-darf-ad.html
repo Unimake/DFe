@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerar DARF para Recolhimento de CBS como Adquirente</title>
+	<link rel="stylesheet" href="/apuracao-cbs/documentacao.css">
+</head>
+<body>
+  <main class="documento">
+		<nav class="navegacao"><a href="/apuracao-cbs/">Documentação da apuração CBS</a></nav>
+    <h1>Índice</h1>
+<ol>
+<li>Objetivo</li>
+<li>Histórico de versão</li>
+<li>Regras de retorno</li>
+<li>Endpoint da API</li>
+<li>Estrutura principal do JSON do arquivo de retorno (download via urlAssinada)</li>
+<li>Schema JSON do arquivo de retorno</li>
+<li>Exemplo do JSON de retorno (download via urlAssinada)</li>
+</ol>
+<div style="page-break-before: always;"></div>
+<h1>Gerar DARF para Recolhimento de CBS como Adquirente</h1>
+<h2>1. Objetivo</h2>
+<p>Gerar documento de arrecadação para recolhimento de CBS na condição de adquirente (RAD).</p>
+<p>Esta API funciona em modo assíncrono. Para orientações de uso, consulte as Regras Comuns às APIs Assíncronas da Apuração de CBS: <a href="guiaapiassincrona.html">regras de APIs assíncronas</a></p>
+<h2>2. Histórico de versão</h2>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:18%; text-align:left;">Data</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:12%; text-align:left;">Versão</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:70%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">13/11/2026</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">1.0</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Versão inicial</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">07/12/2026</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">1.1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Alterações nas seções 1, 3, 4 e 5. Inclusão do campo <code>urlRetorno</code> no request body (seções 4.3 e 4.4)</td>
+    </tr>
+  </tbody>
+</table>
+<h2>3. Regras de retorno</h2>
+<p>Esta API gera documentos de arrecadação de acordo com os valores processados pela Apuração Assistida de CBS.</p>
+<h2>4. Endpoint da api</h2>
+<ul>
+<li><strong>URL de Produção:</strong>
+<ul>
+<li><code>https://api.receitafederal.gov.br/apuracao-cbs/v2/rad/{cnpj}</code></li>
+</ul>
+</li>
+</ul>
+<h3>4.1 Campos de Entrada</h3>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:22%; text-align:left;">Campo</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:18%; text-align:left;">Formato</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:60%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">cnpj</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String (8)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">CNPJ base informado no path.</td>
+    </tr>
+  </tbody>
+</table>
+<h3>4.2 Header</h3>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:22%; text-align:left;">Campo</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:18%; text-align:left;">Formato</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:60%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Content-Type</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;"><code>application/json</code></td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Authorization</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;"><strong>Obrigatório</strong>. <code>Bearer &lt;token de acesso&gt;</code>, informado na requisição.<td>
+    </tr>   
+  </tbody>
+</table>
+<h3>4.3 Request Body</h3>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:18%; text-align:left;">Campo</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:14%; text-align:left;">Formato</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:34%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">urlRetorno</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Opcional. URL do webhook para receber a notificação de retorno. Quando não houver webhook, informar <code>""</code> (string vazia).</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">chaveDFE</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Array de String (44)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Lista de chaves DF-e para geração do DARF.
+      <br>
+      Quantidade mínima: <code>1</code>
+      <br>
+      Quantidade máxima: <code>99</code></td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">opcaoPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Opção de pagamento para emissão do DARF. Valores possíveis: <code>PAGAMENTO_PARCIAL</code> e <code>PAGAMENTO_TOTAL</code>.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">valorDarfParcial</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Array de Number (18,2)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">
+        Valores para pagamento parcial, na mesma ordem de <code>chaveDFE</code>.
+        <br>
+        A soma dos valores principais das DF-es do DARF deve ser de no mínimo R$ 10,00, tanto no pagamento parcial quanto no total. Valores individuais podem ser inferiores ao mínimo. Se a soma for inferior, a consulta de situação retorna <code>DADOS_PAGAMENTO_RAD_INVALIDOS</code> e a mensagem <code>a soma dos valores principais do DARF deve ser no mínimo R$ 10,00</code>.
+        <br>
+        Regra: quando <code>opcaoPagamento = PAGAMENTO_PARCIAL</code>, a quantidade de itens em <code>valorDarfParcial</code> deve ser igual à quantidade de itens em <code>chaveDFE</code> (<code>chaveDFE.length = valorDarfParcial.length</code>).
+      </td>
+    </tr>
+  </tbody>
+</table>
+<div style="page-break-before: always;"></div>
+<h3>4.4 Acionar o endpoint</h3>
+<ol>
+<li>Substitua <code>$TOKEN</code> pelo valor de <code>access_token</code>.</li>
+<li>Substitua <code>{cnpj}</code> pelo <strong>CNPJ base com 8 dígitos</strong>.</li>
+</ol>
+<h3>Método: <code>POST</code></h3>
+<h3>Exemplo de chamada (Produção com urlRetorno)</h3>
+<pre><code class="language-bash">curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/rad/{cnpj}' \
+  --header 'Authorization: Bearer &lt;access_token&gt;' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    &quot;urlRetorno&quot;: &quot;https://cliente.exemplo.com/webhooks/apuracao-cbs&quot;,
+    &quot;chaveDFE&quot;: [&quot;35250905062033000260550018643570591375693811&quot;],
+    &quot;opcaoPagamento&quot;: &quot;PAGAMENTO_TOTAL&quot;
+  }'
+</code></pre>
+<h3>Exemplo de chamada (Produção sem urlRetorno)</h3>
+<pre><code class="language-bash">curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/rad/{cnpj}' \
+  --header 'Authorization: Bearer &lt;access_token&gt;' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    &quot;urlRetorno&quot;: &quot;&quot;,
+    &quot;chaveDFE&quot;: [&quot;35250905062033000260550018643570591375693811&quot;],
+    &quot;opcaoPagamento&quot;: &quot;PAGAMENTO_TOTAL&quot;
+  }'
+</code></pre>
+<h3>Exemplo de chamada (Pagamento parcial sem urlRetorno)</h3>
+<pre><code class="language-bash">curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/rad/12345678' \
+  --header 'Authorization: Bearer &lt;access_token&gt;' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    &quot;urlRetorno&quot;: &quot;&quot;,
+    &quot;chaveDFE&quot;: [&quot;35250905062033000260550018643570591375693811&quot;,&quot;35250905062033000260550018643570591375655555&quot;],
+    &quot;opcaoPagamento&quot;: &quot;PAGAMENTO_PARCIAL&quot;,
+    &quot;valorDarfParcial&quot;: [10.00,1000.00]
+  }'
+</code></pre>
+<div style="page-break-before: always;"></div>
+<h3>4.5 Campos Retornados</h3>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:22%; text-align:left;">Campo</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:18%; text-align:left;">Formato</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:60%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">tiqueteSolicitacao</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Em caso de sucesso, tíquete gerado na requisição.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">tEASegundos</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Integer (segundos)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Em caso de sucesso, tempo estimado para atendimento da solicitação, em segundos. O valor <code>-1</code> indica que não foi possível obter uma estimativa.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">codigoErro</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Em caso de erro - Identifica o erro ocorrido durante a requisição. Retornado apenas em caso de erro.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">mensagemErro</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Em caso de erro - Mensagem descritiva do erro ocorrido durante a requisição. Retornado apenas em caso de erro.</td>
+    </tr>
+  </tbody>
+</table>
+<h3>Exemplo de retorno em caso de sucesso (HTTP 201)</h3>
+<pre><code class="language-json">{
+  &quot;tiqueteSolicitacao&quot;: &quot;692b7b25-44cb-4415-8625-2b9522dd7933.B5E08D55&quot;,
+  &quot;tEASegundos&quot;: 120
+}
+</code></pre>
+<h3>Exemplos de retorno em caso de erro</h3>
+<p><strong>Requisição inválida (HTTP 400):</strong></p>
+<pre><code class="language-json">{
+  &quot;codigoErro&quot;: &quot;REQUISICAO_INVALIDA&quot;,
+  &quot;mensagemErro&quot;: &quot;corpo da requisição inválido&quot;
+}
+</code></pre>
+<p><strong>Quantidades divergentes no pagamento parcial (HTTP 400):</strong></p>
+<pre><code class="language-json">{
+  &quot;codigoErro&quot;: &quot;DADOS_DE_ENTRADA_INVALIDOS&quot;,
+  &quot;mensagemErro&quot;: &quot;Dados inválidos. Para PAGAMENTO_PARCIAL, informe um valorDarfParcial para cada chaveDFE, na mesma ordem.&quot;,
+  &quot;dadosInvalidos&quot;: {
+    &quot;chaveDFE&quot;: 2,
+    &quot;valorDarfParcial&quot;: 1
+  }
+}
+</code></pre>
+<p>As quantidades indicam os itens recebidos em cada lista.</p>
+<p><strong>Chave DF-e duplicada (HTTP 400):</strong></p>
+<pre><code class="language-json">{
+  &quot;codigoErro&quot;: &quot;DADOS_DE_ENTRADA_INVALIDOS&quot;,
+  &quot;mensagemErro&quot;: &quot;Dados inválidos. Chaves DF-e duplicadas.&quot;,
+  &quot;dadosInvalidos&quot;: {
+    &quot;chaveDFE[0, 1]&quot;: &quot;12345678901234567890123456789012345678901234&quot;
+  }
+}
+</code></pre>
+<p>Os índices identificam as posições repetidas em <code>chaveDFE</code>, começando em zero, e o valor associado é a chave DF-e duplicada.</p>
+<p><strong>Não autorizado (HTTP 401):</strong></p>
+<pre><code class="language-json">{
+  &quot;codigoErro&quot;: &quot;NAO_AUTORIZADO&quot;,
+  &quot;mensagemErro&quot;: &quot;consumidor não autorizado para este NI&quot;
+}
+</code></pre>
+<p><strong>Erro interno (HTTP 500):</strong></p>
+<pre><code class="language-json">{
+  &quot;codigoErro&quot;: &quot;ERRO_INTERNO&quot;,
+  &quot;mensagemErro&quot;: &quot;erro interno ao processar solicitação&quot;
+}
+</code></pre>
+<h3>Exemplo de objeto enviado para urlRetorno(webhook) em caso de sucesso (HTTP 200)</h3>
+<pre><code class="language-json">{
+  &quot;tiqueteSolicitacao&quot;:&quot;48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4&quot;,
+  &quot;situacao&quot;: &quot;CONCLUIDA&quot; 
+ } 
+</code></pre>
+<div style="page-break-before: always;"></div>
+<h2>5. Estrutura principal do JSON do arquivo de retorno (download via urlAssinada)</h2>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:16%; text-align:left;">Campo</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:16%; text-align:left;">Objeto da cardinalidade</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:8%; text-align:center;">Nível</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:8%; text-align:center;">Card.</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:16%; text-align:left;">Formato</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; width:36%; text-align:left;">Descrição</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">tiqueteSolicitacao</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Ticket da solicitação</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">cdRetorno</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">
+        Código de retorno da operação:
+        <br>DARF_GERADO = DARF gerado com sucesso
+      </td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">darf</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Object</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Grupo com dados do DARF (presente quando <code>cdRetorno = DARF_GERADO</code>).</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">chavePIX</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">darf</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Chave PIX para pagamento.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">codigoBarras</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">darf</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Código de barras do DARF.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">linkDarfPDF</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">darf</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Link para download do PDF do DARF.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">informacoesPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Object</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Grupo com vencimento e valores (presente quando <code>cdRetorno = DARF_GERADO</code>).</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">dataMaximaPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">informacoesPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String (date ISO 8601 - YYYY-MM-DD)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Data máxima para pagamento.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">valorDarfPrincipal</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">informacoesPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">number (18,2)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Valor principal.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">valorDarfTotal</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">informacoesPagamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">number (18,2)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Valor total.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">mensagem</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">0:1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Mensagem de erro.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">dadosInvalidos</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">raiz</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">0:N</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Array de String</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Campos inválidos (quando <code>cdRetorno = DADOS_DE_ENTRADA_INVALIDOS</code>).</td>
+    </tr>
+  </tbody>
+</table>
+<h2>6. Schema JSON do arquivo de retorno</h2>
+<ul>
+<li>Download (arquivo): <a href="schemas/gerar-darf-ad-retorno.schema.json">gerar-darf-ad-retorno.schema.json</a></li>
+<li>Padrão: JSON Schema Draft 2020-12</li>
+<li>Versão do schema: <code>1.0.0</code></li>
+</ul>
+<div style="page-break-before: always;"></div>
+<h2>7. Exemplo do JSON de retorno (download via urlAssinada)</h2>
+<pre><code class="language-json">{
+  &quot;tiqueteSolicitacao&quot;: &quot;48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4&quot;,
+  &quot;cdRetorno&quot;: &quot;DARF_GERADO&quot;,      
+  &quot;darf&quot;: {
+    &quot;chavePIX&quot;: &quot;11111111111111111111111111111111111111111111&quot;,
+    &quot;codigoBarras&quot;: &quot;85870000001512345678901234567890123456789012&quot;,
+    &quot;linkDarfPDF&quot;: &quot;https://api.receitafederal.gov.br/darf/12345678901234567890123456789012345678901234.pdf&quot;
+  },
+  &quot;informacoesPagamento&quot;: {
+    &quot;dataMaximaPagamento&quot;: &quot;2026-08-13&quot;,
+    &quot;valorDarfPrincipal&quot;: 115.55,
+    &quot;valorDarfTotal&quot;: 115.55
+  }      
+}
+</code></pre>
+
+  </main>
+</body>
+</html>

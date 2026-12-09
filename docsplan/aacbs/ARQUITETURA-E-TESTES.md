@@ -1,8 +1,8 @@
 # AACBS — arquitetura e estratégia de testes
 
-Estado: arquitetura da AACBS-000 e contratos da [especificação da AACBS-001](contratos/ESPECIFICACAO.md) aprovados. A implementação XML/XSD da AACBS-002 foi entregue para revisão; seus resultados estão no [dossiê da etapa](evidencias/AACBS-002/tentativa-0001/ENTREGA.md). Este guia distingue os testes já executados nessa entrega dos fluxos HTTP/reais ainda planejados. Nenhum token foi obtido.
+O DEV aprovou a arquitetura da AACBS-000 e os contratos da AACBS-001. O guia incorpora o aditivo de 09/12/2026 para as aberturas assíncronas de DARF, os recibos e os arquivos finais. As evidências de cada etapa registram as versões e as operações que foram efetivamente executadas. [Especificação vigente](contratos/ESPECIFICACAO.md) · [Adaptação de 09/12](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md)
 
-Revisão documental: **24/11/2026**. Atualiza o inventário publicado em 13/11/2026, a preparação dos testes reais incrementais e o runner `net10.0`. As fontes e divergências detalhadas ficam em [FONTES-E-REQUISITOS.md](FONTES-E-REQUISITOS.md) e [MATRIZ-APIS.md](MATRIZ-APIS.md).
+A revisão de 24/11/2026 estabeleceu o inventário, os testes reais incrementais e o runner `net10.0`. A revisão de 09/12 qualifica o fluxo assíncrono RAD e PCONT. [Fontes e requisitos](FONTES-E-REQUISITOS.md) · [Matriz de APIs](MATRIZ-APIS.md)
 
 ## 1. Decisões de escopo e contrato
 
@@ -10,8 +10,8 @@ Revisão documental: **24/11/2026**. Atualiza o inventário publicado em 13/11/2
 - O escopo atual é a CBS documentada pela Receita Federal. IBS permanece para uma evolução com documentação própria; não presumir que utilize os mesmos endpoints ou contratos.
 - O desenvolvedor fornece XML, ou usa as classes públicas para gerar esse XML, e recebe XML e `Result` tipado. A DLL traduz o contrato necessário para HTTP/API internamente.
 - Haverá um serviço público por endpoint/operação documentada. Serviços individualizados de solicitação, consulta da situação e obtenção do resultado permitem que a aplicação controle tickets, espera, retomada e persistência.
-- O inventário atual contém **oito endpoints de negócio**, mais `Autenticar` e `BaixarArquivoRetorno`, totalizando **dez serviços planejados**: quatro aberturas de consulta assíncrona, situação, link de download e dois geradores síncronos de DARF.
-- `GerarDarfAdquirente` consome `POST /rad/{cnpj14}` com entrada JSON em array de um ou vários itens; `GerarDarfContribuinte` consome `POST /pcont/{cnpj14}` com entrada JSON objeto. Ambos entregam a resposta da chamada síncrona em XML/`Result`, sem passar artificialmente pelo fluxo de tíquete e download das consultas.
+- O inventário tem **dez serviços**. Os oito endpoints de negócio incluem quatro aberturas de consulta, duas aberturas de DARF, situação e link de download. `Autenticar` e `BaixarArquivoRetorno` são auxiliares.
+- `GerarDarfAdquirente` consome `POST /rad/{cnpj}` e `GerarDarfContribuinte`, `POST /pcont/{cnpj}`. Ambos usam CNPJ base de oito dígitos, enviam um objeto JSON e expõem o recibo HTTP 201 com tíquete e TEA. Os resultados finais são baixados com os serviços existentes.
 - Uma execução do serviço não inicia um fluxo de polling, não espera a conclusão remota e não baixa resultados de forma oculta. A aplicação escolhe a próxima operação a executar.
 - O domínio terá uma base própria, sem seleção de provedores: o conjunto em escopo é da Receita Federal.
 - Dados e códigos retornados pela API devem conservar seu significado e sua representação contratual no XML. Nenhuma regra de sucesso, namespace, código ou normalização de CIOT é transferida para a AACBS.
@@ -108,15 +108,15 @@ Cada serviço deve expor XML/objeto de envio e retorno tipado coerente com o end
 
 A consulta de situação e o download não dependem de memória de uma solicitação anterior na mesma instância da DLL. O contrato XML contém os identificadores e o contexto necessários à operação; assim a aplicação consegue persistir o ticket e retomar após reiniciar.
 
-Os dois serviços de DARF têm contratos próprios de envio e retorno síncronos. A conversão deve respeitar a diferença entre array RAD de cardinalidade 1:N e objeto PCONT, inclusive para RAD com apenas um item. O CNPJ completo de 14 posições dessas rotas não pode ser substituído pelo CNPJ base utilizado nas aberturas de consulta.
+Cada serviço DARF tem modelo de envio e recibo próprios. O RAD envia as listas `chaveDFE` e, no parcial, `valorDarfParcial`, em um objeto com opção global. A lista de 1 a 99 chaves preserva ordem, texto e zeros iniciais. A validação de conteúdo exige chaves distintas com exatamente 44 pontos de código por chave. O PCONT envia `pa` em `MM/yyyy` e um decimal obrigatório no parcial. Ambos transmitem `urlRetorno` com a URL HTTPS de webhook ou a string vazia.
 
-Para arquivos de resultado com formatos diferentes, a **família de consulta é contexto explícito**: débitos, créditos, pagamentos ou recolhimentos. A interpretação não deve depender apenas de um identificador opaco, de tentativa sequencial de desserialização ou de nomes de campos parcialmente coincidentes. A AACBS-001 decidirá se esse contexto aparece como campo discriminador obrigatório ou por tipos/serviços específicos compatíveis com o inventário oficial.
+O envio de `BaixarArquivoRetorno` identifica explicitamente uma das seis famílias. As consultas continuam com débitos, créditos, pagamentos e recolhimentos, e o aditivo acrescenta `DarfAdquirente` (5 no COM) e `DarfContribuinte` (6). O parser compara o tíquete do arquivo DARF com o enviado e valida o contrato da família escolhida. A aplicação controla cada chamada à situação, ao link e ao armazenamento.
 
 ## 5. Contrato XML e preservação dos dados
 
 Os XSDs serão da representação XML fornecida pela Unimake para a API. Não serão apresentados como schemas XML oficiais da Receita quando a fonte oficial definir HTTP/JSON ou outro formato.
 
-O conjunto atual publica JSON Schemas oficiais **Draft 2020-12** para as quatro consultas e os dois geradores de DARF. As páginas das consultas estão na revisão documental 1.3 de 13/11/2026; as de DARF, na 1.0 da mesma data. Esses schemas qualificam a origem JSON, mas não substituem os XSDs do XML público da DLL. Existem contradições entre HTML e JSON Schema; a AACBS-001 registrará a decisão por campo, com fonte, exemplos e restrições aceitas pelo DEV, antes de gerar modelos ou impor enums e cardinalidades.
+Os JSON Schemas **Draft 2020-12** descrevem os arquivos das quatro consultas e dos dois DARFs. As fontes das consultas foram capturadas em 24/11/2026. As páginas DARF na revisão 1.1 de 07/12 e os respectivos schemas de arquivo foram capturados em 09/12/2026. Os 26 XSDs de raiz validam a representação XML da DLL. A especificação registra a escolha exclusiva entre as duas grafias de data dos DARFs e a possibilidade de sucesso RAD com um ou ambos os grupos ausentes. [Fontes de 24/11](fontes/2026-11-24/README.md) · [Fontes de 09/12](fontes/2026-12-09/README.md)
 
 A qualificação inclui arquivos e referências dos schemas, versões e hashes, além das diferenças frente ao levantamento anterior. Não adicionar uma dependência de validação Draft 2020-12 à biblioteca principal apenas por haver schema oficial; definir o método de verificação das fixtures e a necessidade de qualquer dependência na AACBS-001, preservando `netstandard2.0` e C# 7.3.
 
@@ -200,7 +200,8 @@ Se uma etapa precisar alterar reconhecedores, sessões, telemetria ou classifica
 | Validação central | Identificação do domínio, versão, raiz, serviço e namespace, envios e retornos cadastrados | `ValidarConfig.xml` e os resolvedores localizam o recurso correto; XML de outra operação não recebe schema por coincidência. |
 | Regras de conteúdo | Dependências entre campos, intervalos e combinações oficialmente documentadas | Mensagem cita tag/grupo/valor relevante; não há request de negócio para entrada inválida. |
 | XML para API | Corpo JSON estrutural, path/query/headers, media type, presença/ausência e encoding | Request coincide com a matriz API/XML; metadados locais não vazam para a API. |
-| DARFs síncronos | RAD com um e vários itens, array vazio inválido, PCONT objeto, CNPJ completo, respostas/erros oficiais | RAD conserva array 1:N; PCONT conserva objeto; resposta XML/`Result` completa sem tíquete ou polling inventado. |
+| Aberturas DARF | CNPJ base, webhook, 1 e 99 chaves RAD e rejeição de 0/100, comprimento, duplicidade, listas alinhadas, PA PCONT e opção global | Um POST com objeto JSON, valor parcial numérico e condicionado à opção, recibo HTTP 201 com tíquete e estimativa ou erro reconhecido. |
+| Continuidade DARF | Situação, link e download explícitos, tipos COM 5/6, tíquete divergente e família incompatível, erros de abertura, situação e arquivo | Erros estruturados na abertura/situação, lista textual no arquivo. HTTP 200 do armazenamento e tíquete conferido. RAD valida os grupos presentes e PCONT exige ambos no sucesso. |
 | API para XML | Sucesso, aceitação, processamento, conclusão, erros documentados, listas vazias/um/vários itens | XML final validado por XSD e `Result` reproduz o contrato remoto correto. |
 | Download por família | Mesmos identificadores opacos em contextos distintos, conteúdo incompatível com a família e campos variantes | Seleção usa o contexto explícito aprovado; não interpreta a resposta por tentativa ou semelhança de nomes. |
 | Serviço completo | Construção por XML e por objeto, `Executar()` com transporte controlado, retorno e exceções | Captura do request final e asserções sobre `RetornoWSXML`, `RetornoWSString`, status e `Result`. |
@@ -212,13 +213,13 @@ Se uma etapa precisar alterar reconhecedores, sessões, telemetria ou classifica
 | Reutilização | Troca de contribuinte, ambiente, operação e execução após reinício lógico | URI, autenticação, família e resultado anterior não são reaproveitados indevidamente. |
 | Gravação | XML final em diretório temporário de teste e posterior leitura | Conteúdo gravado corresponde ao retorno tipado e valida pelo XSD aplicável. |
 | INTEROP | API pública, construtores, enums, listas, valores opcionais e métodos COM | Build `INTEROP_Release` e uso compatível com o padrão público existente. |
-| Integração real incremental | Autenticação e débitos na 003; outras três consultas e dois DARFs na 004 conforme cenário autorizado e habilitado | Evidência sanitizada por serviço e versão; nenhuma repetição de abertura/geração para recriar evidência; ausência de dados não comprova grupos não exercitados. |
+| Integração real incremental | Roteiro original com autenticação e débitos na 003 e demais consultas na 004. Nova prova real de DARF exige autorização específica. | Evidência sanitizada por serviço e versão. A aprovação técnica histórica registra as lacunas de cobertura real. |
 
 Testes de mapper isolado são necessários, mas não substituem `Executar()` até `Result`. O conjunto deve incluir respostas controladas de erro, corpo inválido e contratos cruzados, preservando as exceções e dados observáveis definidos.
 
 Os testes usarão `[Trait("DFe", "AACBS")]`, namespaces que acompanham as subpastas e recursos sintéticos dentro de `AACBS/Resources`. Dados e segredos reais não serão copiados para massas ou logs versionados. Testes reais ficam separados dos determinísticos, com execução explícita e pré-requisitos externos documentados.
 
-## 9. Distribuição dos testes por etapa
+## 9. Distribuição dos testes na entrega original
 
 | Etapa | Entrega técnica prevista | Qualidade exigida antes da revisão humana |
 |---|---|---|
@@ -226,14 +227,16 @@ Os testes usarão `[Trait("DFe", "AACBS")]`, namespaces que acompanham as subpas
 | AACBS-001 | Qualificação da fonte e especificação por campo, somente documentação | Inventário dos dez serviços, HTML e JSON Schemas oficiais reconciliados, matriz API/XML, variantes, erros, requisitos de acesso e critérios testáveis. |
 | AACBS-002 | Modelos XML, XSDs e validadores | Serialização, XSDs positivos/negativos, campos limítrofes, catálogo, recursos e compatibilidade pública. |
 | AACBS-003 | Infraestrutura/autenticação e primeiro fluxo completo de débitos | Primeiro testes offline de requests, XML/`Result`, erros, retomada, contagem de chamadas, loader e sanitização; depois autenticação e fluxo real de débitos com acesso habilitado e cenário autorizado. |
-| AACBS-004 | Créditos, pagamentos, recolhimentos e dois DARFs; cobertura total | Provar offline os três fluxos, dois serviços síncronos, variantes e contratos cruzados; reais incrementais quando ambiente/cenário estiverem autorizados e habilitados, com pendências reais explícitas se faltarem dados. |
+| AACBS-004 | Créditos, pagamentos, recolhimentos e os dois DARFs do contrato síncrono publicado na época | Provar offline os três fluxos de consulta, os dois serviços síncronos, variantes e contratos cruzados. Os dossiês registram quais provas reais tiveram cenário autorizado e as pendências. |
 | AACBS-005 | Consolidação real, INTEROP, pacote e entrega | Reutilizar evidências válidas de 003/004, executar apenas validação residual necessária, builds e pacote; exemplos de consumo e limitações, sem repetir aberturas ou geração de DARF só para refazer o dossiê. |
 
 Cada etapa encerra em revisão humana. Os agentes podem trabalhar em tarefas independentes dentro da etapa liberada, mas não iniciam a implementação da etapa sucessora sem aprovação do DEV.
 
+O aditivo de 09/12 tem evidência própria e valida offline os DARFs assíncronos. O dossiê de novembro registra a implementação anterior. [Execução do aditivo](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md)
+
 ## 10. Comandos e seleção da regressão
 
-Os comandos abaixo são a referência de execução. Os comandos e filtros efetivamente executados na AACBS-002 estão em seu dossiê; os fluxos HTTP e reais permanecem futuros. Confirmar SDK/runtime compatíveis com `net10.0` antes de compilar/executar testes. A biblioteca principal permanece em `netstandard2.0`.
+Os comandos abaixo são a referência de execução. Os dossiês das etapas e do aditivo registram os comandos, filtros e caminhos efetivamente executados. Confirmar SDK/runtime compatíveis com `net10.0` antes de compilar e executar os testes. A biblioteca principal permanece em `netstandard2.0`.
 
 Build principal:
 
@@ -281,4 +284,4 @@ Uma evidência deve vincular o resultado ao estado do código executado. Em trab
 
 A integração com UniNFe ou PRO não faz parte do escopo pedido. Não editar outros repositórios nem apresentar testes de um pacote anterior como validação da AACBS. Se uma etapa futura de consumo for autorizada, gerar primeiro pacote offline imutável pelo fluxo oficial, restaurar essa versão exata no consumidor e executar os filtros/builds correspondentes, sem recriar `ProjectReference`.
 
-Este documento registra a arquitetura e a estratégia de testes. A especificação aprovada da AACBS-001 detalha classes e agrupamentos internos, preservando serviços individualizados, contrato XML, contexto explícito de família e aprovação humana por etapa. Somente o dossiê de cada etapa comprova a execução de seus critérios.
+A especificação vigente detalha classes, agrupamentos, contrato XML e contexto explícito de família. O dossiê de cada etapa ou aditivo registra a execução dos seus critérios. [Especificação](contratos/ESPECIFICACAO.md)

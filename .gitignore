@@ -537,3 +537,12 @@ MigrationBackup/
 
 # DryRun oficial AACBS-005 após as correções: log final de empacotamento
 !/docsplan/aacbs/evidencias/AACBS-005/tentativa-0005/pacote-dryrun.log
+
+# DARFs AACBS assíncronos: somente logs offline revisados deste incremento
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/build-debug.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/build-interop.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/build-testes-debug.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/build-testes-interop.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/testes-debug.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/testes-debug-inicial.log
+!/docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/testes-interop.log

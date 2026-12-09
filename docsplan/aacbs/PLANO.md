@@ -168,3 +168,11 @@ Rollback de uma etapa significa desfazer exclusivamente suas alterações identi
 | Credenciais, empresa, ambiente e massa fiscal disponível | DEV já informou possuir as chaves; configurar uma vez conforme ACESSO-LOCAL.md e verificar antes dos reais da AACBS-003. |
 | Necessidade de otimização para volume | Medir na AACBS-004; resolver antes da entrega final se o volume representativo falhar. |
 | Webhook hospedado, IBS, adaptação de consumidores ou publicação | Novo escopo explícito do DEV; não impede os fluxos CBS por consulta de situação. |
+
+## Incremento DARF assíncrono autorizado em 09/12/2026
+
+Após o encerramento do escopo original, o DEV autorizou substituir os contratos DARF síncronos pelo novo fluxo assíncrono documentado pela Receita, sem obrigação de compatibilidade com o formato anterior ainda não consumido. A atividade **AACBS-DARF-ASYNC** abrange modelos e XSDs, abertura por POST, recibos, situação/erros, link/download final, testes offline e documentação de uso. O [PDCA](PDCA.md) registra seu estado e a aprovação da entrega continua sendo humana.
+
+Critérios de entrega: payloads e XMLs aderentes às fontes de 09/12, uma operação por execução, recibo HTTP 201 preservado, arquivos finais correlacionados pelo tíquete, erros estruturados sem perda de tipos/valores, quatro consultas preservadas, validações de limites/precisão, compilação C# 7.3/netstandard2.0 e INTEROP e testes determinísticos com transporte simulado. As [evidências próprias](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) registram os checks efetivamente realizados.
+
+Não inclui chamadas reais, credenciais privadas, preparação fiscal da RAD-01, pagamento, PDF, publicação ou alteração de consumidores. Os registros indeterminados anteriores permanecem intactos. Qualquer prova real posterior continua exigindo reconciliação e confirmação específica do DEV.
