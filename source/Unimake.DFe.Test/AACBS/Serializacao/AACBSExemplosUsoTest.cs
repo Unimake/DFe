@@ -65,23 +65,29 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
 
 #if INTEROP
         [Fact]
-        public void ColecaoComDeSolicitacoesReconstruiEnvioDarfAdquirente()
+        public void ColecoesComDeChavesEValoresReconstroemEnvioDarfAdquirente()
         {
             var exemplo = CarregarExemplo("gerarDarfAdquirente");
             var lido = XMLUtility.Deserializar<GerarDarfAdquirente>(exemplo);
-            var envio = new GerarDarfAdquirente { Cnpj = lido.Cnpj };
-
-            Assert.Equal(0, envio.GetSolicitacoesCount());
-            Assert.Equal(3, lido.GetSolicitacoesCount());
-            for (var indice = 0; indice < lido.GetSolicitacoesCount(); indice++)
+            var envio = new GerarDarfAdquirente
             {
-                envio.AddSolicitacoes(lido.GetSolicitacoes(indice));
+                Cnpj = lido.Cnpj, UrlRetorno = lido.UrlRetorno, OpcaoPagamento = lido.OpcaoPagamento
+            };
+
+            Assert.Equal(0, envio.GetChaveDFECount());
+            Assert.Equal(0, envio.GetValorDarfParcialCount());
+            Assert.Equal(2, lido.GetChaveDFECount());
+            Assert.Equal(2, lido.GetValorDarfParcialCount());
+            for (var indice = 0; indice < lido.GetChaveDFECount(); indice++)
+            {
+                envio.AddChaveDFE(lido.GetChaveDFE(indice));
+                envio.AddValorDarfParcial(lido.GetValorDarfParcial(indice));
             }
 
-            Assert.Equal(3, envio.GetSolicitacoesCount());
-            Assert.Equal("0", envio.GetSolicitacoes(0).ValorDarfParcialField);
-            Assert.Null(envio.GetSolicitacoes(1).ValorDarfParcialField);
-            Assert.Equal("9999999999999999.99", envio.GetSolicitacoes(2).ValorDarfParcialField);
+            Assert.Equal(2, envio.GetChaveDFECount());
+            Assert.Equal(2, envio.GetValorDarfParcialCount());
+            Assert.Equal("0", envio.GetValorDarfParcial(0));
+            Assert.Equal("9999999999999999.99", envio.GetValorDarfParcial(1));
             CompararConteudo(exemplo, AACBSFixture.Ler(envio.GerarXMLString()));
         }
 

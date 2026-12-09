@@ -45,7 +45,9 @@ namespace Unimake.DFe.Test.AACBS.Validacao
             { "gerarDarfAdquirente", typeof(GerarDarfAdquirente), Servico.AACBSGerarDarfAdquirente },
             { "retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente), Servico.AACBSGerarDarfAdquirente },
             { "gerarDarfContribuinte", typeof(GerarDarfContribuinte), Servico.AACBSGerarDarfContribuinte },
-            { "retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), Servico.AACBSGerarDarfContribuinte }
+            { "retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), Servico.AACBSGerarDarfContribuinte },
+            { "retArquivoDarfAdquirente", typeof(RetArquivoDarfAdquirente), Servico.AACBSBaixarArquivoRetorno },
+            { "retArquivoDarfContribuinte", typeof(RetArquivoDarfContribuinte), Servico.AACBSBaixarArquivoRetorno }
         };
 
         internal static XmlDocument Carregar(string raiz)

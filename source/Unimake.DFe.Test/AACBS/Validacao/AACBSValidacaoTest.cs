@@ -124,12 +124,14 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("retArquivoRecolhimentos", CaminhoRad + "/tipo", "2")]
         [InlineData("retArquivoRecolhimentos", CaminhoRad + "/composicao/item[1]/vencimento", "2028-03-20T00:00:00Z")]
         [InlineData("retArquivoRecolhimentos", "apuracao/item[1]/dataArrecadacao", "2028-02-30")]
-        [InlineData("gerarDarfAdquirente", "cnpj", "00000001")]
+        [InlineData("gerarDarfAdquirente", "cnpj", "00000001000001")]
+        [InlineData("gerarDarfContribuinte", "cnpj", "00000001000001")]
         [InlineData("gerarDarfContribuinte", "pa", "13/2028")]
         [InlineData("gerarDarfContribuinte", "opcaoPagamento", "pagamento_total")]
         [InlineData("gerarDarfContribuinte", "valorDarfParcial", "")]
-        [InlineData("retGerarDarfAdquirente", "cdRetorno", "ERRO_GERAL")]
-        [InlineData("retGerarDarfContribuinte", "informacoesPagamento/dataVencimento", "2028-02-29Z")]
+        [InlineData("retGerarDarfAdquirente", "tEASegundos", "-2")]
+        [InlineData("retArquivoDarfAdquirente", "cdRetorno", "ERRO_GERAL")]
+        [InlineData("retArquivoDarfContribuinte", "informacoesPagamento/dataVencimento", "2028-02-29Z")]
         public void SchemaRejeitaLexicoCampoEDominioInvalidos(string raiz, string caminho, string valor)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -157,9 +159,12 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("retArquivoRecolhimentos", CaminhoRad + "/composicao/item[1]/niFornecedor", true)]
         [InlineData("retConsultarDebitos", "tEASegundos", true)]
         [InlineData("retBaixarArquivoRetorno", "", false)]
-        [InlineData("gerarDarfAdquirente", "solicitacoes", false)]
-        [InlineData("retGerarDarfAdquirente", "informacoesPagamento/dataMaximaPagamento", true)]
-        [InlineData("retGerarDarfContribuinte", "informacoesPagamento/valorDarfMulta", true)]
+        [InlineData("gerarDarfAdquirente", "chaveDFE", false)]
+        [InlineData("retGerarDarfAdquirente", "tiqueteSolicitacao", true)]
+        [InlineData("retGerarDarfContribuinte", "tEASegundos", true)]
+        [InlineData("retArquivoDarfAdquirente", "tiqueteSolicitacao", true)]
+        [InlineData("retArquivoDarfAdquirente", "informacoesPagamento/dataMaximaPagamento", true)]
+        [InlineData("retArquivoDarfContribuinte", "informacoesPagamento/valorDarfMulta", true)]
         public void SchemaExigeGruposCamposEItensObrigatorios(string raiz, string caminho, bool removerElemento)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -183,12 +188,12 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("baixarArquivoRetorno", "urlAssinada", "https://example.com/arquivo#parte")]
         [InlineData("baixarArquivoRetorno", "urlAssinada", "https://usuario@example.com/arquivo")]
         [InlineData("baixarArquivoRetorno", "urlAssinada", "https://")]
-        [InlineData("retGerarDarfAdquirente", "darf/linkDarfPDF", "/darf")]
-        [InlineData("retGerarDarfContribuinte", "informacoesPagamento/dataVencimento", "2027-02-29")]
+        [InlineData("retArquivoDarfAdquirente", "darf/linkDarfPDF", "/darf")]
+        [InlineData("retArquivoDarfContribuinte", "informacoesPagamento/dataVencimento", "2027-02-29")]
         [InlineData("retArquivoCreditos", "geradoEm", "2027-02-29T12:00:00Z")]
         [InlineData("retConsultarSituacaoSolicitacao", "situacao", "ERRO")]
         [InlineData("retConsultarSituacaoSolicitacao", "situacao", "EXPIRADA")]
-        [InlineData("retGerarDarfAdquirente", "cdRetorno", "DFE_NAO_ENCONTRADO")]
+        [InlineData("retArquivoDarfAdquirente", "cdRetorno", "DFE_NAO_ENCONTRADO")]
         [InlineData("retAutenticar", "token_type", "Basic")]
         [InlineData("retArquivoPagamentos", CaminhoPcont + "/composicao/item[1]/vencimento", "2028-03-20T00:00:00.0100-03:00")]
         public void ValidacaoCentralRejeitaCamposIncompativeisComOConteudo(string raiz, string caminho, string valor)
@@ -209,7 +214,8 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [Theory]
         [InlineData("retArquivoPagamentos", CaminhoRad, "niAdquirente")]
         [InlineData("retArquivoPagamentos", CaminhoPcont, "niContribuinte")]
-        [InlineData("gerarDarfAdquirente", "solicitacoes/item[1]", "valorDarfParcial")]
+        [InlineData("gerarDarfAdquirente", "", "valorDarfParcial")]
+        [InlineData("gerarDarfAdquirente", "valorDarfParcial", "item[2]")]
         [InlineData("gerarDarfContribuinte", "", "valorDarfParcial")]
         public void ValidacaoCentralExigeCamposCondicionais(string raiz, string caminho, string tag)
         {
@@ -224,8 +230,8 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("retArquivoPagamentos", CaminhoPcont + "/composicao/item[1]", "niContribuinte", "00000001000001", "vencimento")]
         [InlineData("retArquivoPagamentos", CaminhoPcont + "/composicao/item[1]", "chaveDFE", "CHAVE-SINTETICA", "vencimento")]
         [InlineData("retArquivoPagamentos", CaminhoRad, "niContribuinte", "00000001000001", "niAdquirente")]
-        [InlineData("retGerarDarfAdquirente", "informacoesPagamento", "dataVencimento", "2028-02-29", "dataMaximaPagamento")]
-        [InlineData("retGerarDarfContribuinte", "informacoesPagamento", "dataMaximaPagamento", "2028-02-29", "dataVencimento")]
+        [InlineData("retArquivoDarfAdquirente", "informacoesPagamento", "dataVencimento", "2028-02-29", "dataMaximaPagamento")]
+        [InlineData("retArquivoDarfContribuinte", "informacoesPagamento", "dataMaximaPagamento", "2028-02-29", "dataVencimento")]
         public void ValidacaoCentralRejeitaCamposDeRamoIncompativel(string raiz, string caminho, string tag, string valor, string apos)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -241,6 +247,7 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("retBaixarArquivoRetorno", "retArquivoDebitos")]
         [InlineData("retConsultarCreditos", "")]
         [InlineData("retGerarDarfAdquirente", "")]
+        [InlineData("retGerarDarfContribuinte", "")]
         public void ErroLocalNaoCoexisteComDadosRemotos(string raiz, string caminho)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -347,14 +354,13 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         }
 
         [Theory]
-        [InlineData("retGerarDarfAdquirente", "DADOS_DE_ENTRADA_INVALIDOS")]
-        [InlineData("retGerarDarfContribuinte", "DADOS_DE_ENTRADA_INVALIDOS")]
-        [InlineData("retGerarDarfAdquirente", "DARF_GERADO")]
-        [InlineData("retGerarDarfContribuinte", "DARF_GERADO")]
+        [InlineData("retArquivoDarfAdquirente", "DADOS_DE_ENTRADA_INVALIDOS")]
+        [InlineData("retArquivoDarfContribuinte", "DADOS_DE_ENTRADA_INVALIDOS")]
         public void CodigoDarfNaoAceitaApenasMensagemQuandoExigeOutroGrupo(string raiz, string codigo)
         {
             var xml = AACBSFixture.Ler(
                 $"<{raiz} xmlns=\"{AACBSFixture.Namespace}\" versao=\"1.00\">" +
+                "<tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao>" +
                 $"<cdRetorno>{codigo}</cdRetorno><mensagem>Mensagem sintética</mensagem></{raiz}>");
 
             ConferirFalhaConteudo(xml);
@@ -365,13 +371,31 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         [InlineData("<item/>")]
         public void SchemaRejeitaDadosInvalidosSemItensValidos(string itens)
         {
-            const string raiz = "retGerarDarfAdquirente";
+            const string raiz = "retArquivoDarfAdquirente";
             var xml = AACBSFixture.Ler(
                 $"<{raiz} xmlns=\"{AACBSFixture.Namespace}\" versao=\"1.00\">" +
+                "<tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao>" +
                 "<cdRetorno>DADOS_DE_ENTRADA_INVALIDOS</cdRetorno><mensagem>Mensagem sintética</mensagem>" +
                 $"<dadosInvalidos>{itens}</dadosInvalidos></{raiz}>");
 
             Assert.False(AACBSFixture.ValidarSchemaDe(xml, raiz).Success);
+        }
+
+        [Theory]
+        [InlineData("01")]
+        [InlineData("+1")]
+        [InlineData("1,23")]
+        [InlineData("1.")]
+        [InlineData(" 1")]
+        public void ValidacaoCentralRejeitaValorEstruturadoQueNaoSegueNumeroJson(string valor)
+        {
+            const string raiz = "retGerarDarfAdquirente";
+            var xml = AACBSFixture.Ler(
+                $"<{raiz} xmlns=\"{AACBSFixture.Namespace}\" versao=\"1.00\">" +
+                "<codigoErro>DADOS_DE_ENTRADA_INVALIDOS</codigoErro><mensagemErro>Mensagem sintética</mensagemErro>" +
+                $"<dadosInvalidos><item tipo=\"numero\"><campo>valor</campo><valor>{valor}</valor></item></dadosInvalidos></{raiz}>");
+
+            ConferirFalhaConteudo(xml);
         }
 
         [Fact]

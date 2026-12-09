@@ -92,6 +92,62 @@ namespace Unimake.DFe.Test.AACBS.Parsing
         }
 
         [Theory]
+        [InlineData(HttpStatusCode.NotFound, "DEBITOS_NAO_ENCONTRADOS")]
+        [InlineData(HttpStatusCode.BadRequest, "PA_SEM_SALDO_DEVEDOR")]
+        [InlineData(HttpStatusCode.BadRequest, "VALOR_PARCIAL_SUPERIOR_TOTAL")]
+        [InlineData(HttpStatusCode.Unauthorized, "PCONT_RECUSADO")]
+        [InlineData(HttpStatusCode.InternalServerError, "PCONT_EXPIRADO")]
+        [InlineData(HttpStatusCode.NotFound, "DFE_NAO_ENCONTRADO")]
+        [InlineData(HttpStatusCode.BadRequest, "DFE_SEM_VALOR_PARA_PAGAMENTO")]
+        [InlineData(HttpStatusCode.Unauthorized, "CNPJ_NAO_ADQUIRENTE")]
+        [InlineData(HttpStatusCode.BadRequest, "DADOS_PAGAMENTO_RAD_INVALIDOS")]
+        public void SituacaoPreservaErrosPublicadosDeRadEPcont(HttpStatusCode status, string codigo)
+        {
+            const string mensagem = "Falha de negócio sintética";
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(status, JsonSerializer.Serialize(new { situacao = "ERRO", codigoErro = codigo, mensagemErro = mensagem }));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            using var consultar = new ServicosAACBS.ConsultarSituacaoSolicitacao(
+                new XmlAACBS.ConsultarSituacaoSolicitacao { TiqueteSolicitacao = Tiquete }, AACBSDarfTest.ConfiguracaoComToken());
+
+            consultar.Executar();
+
+            ValidarRetorno(consultar, "retConsultarSituacaoSolicitacao");
+            Assert.Equal(status, consultar.HttpStatusCode);
+            Assert.Equal(SituacaoSolicitacaoAACBS.Erro, consultar.Result.Situacao);
+            Assert.Equal(codigo, consultar.Result.CodigoErro);
+            Assert.Equal(mensagem, consultar.Result.MensagemErro);
+            Assert.Null(consultar.Result.DadosInvalidos);
+            Assert.Null(consultar.Result.ErroLocal);
+            Assert.Single(transporte.Requisicoes);
+        }
+
+        [Fact]
+        public void SituacaoRadPreservaDadosInvalidosEstruturados()
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.BadRequest, """
+                {"situacao":"ERRO","codigoErro":"VALOR_PARCIAL_SUPERIOR_DFE","mensagemErro":"Parcela sintética superior ao DF-e",
+                 "dadosInvalidos":{"chaveDFE[1]":"00000000000000000000000000000000000000000001","valorDarfParcial[1]":100.50e-02}}
+                """);
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            using var consultar = new ServicosAACBS.ConsultarSituacaoSolicitacao(
+                new XmlAACBS.ConsultarSituacaoSolicitacao { TiqueteSolicitacao = Tiquete }, AACBSDarfTest.ConfiguracaoComToken());
+
+            consultar.Executar();
+
+            ValidarRetorno(consultar, "retConsultarSituacaoSolicitacao");
+            Assert.Equal(HttpStatusCode.BadRequest, consultar.HttpStatusCode);
+            Assert.Equal(SituacaoSolicitacaoAACBS.Erro, consultar.Result.Situacao);
+            Assert.Equal("VALOR_PARCIAL_SUPERIOR_DFE", consultar.Result.CodigoErro);
+            Assert.Collection(consultar.Result.DadosInvalidos,
+                chave => AACBSDarfTest.ConferirDado(chave, "chaveDFE[1]", "00000000000000000000000000000000000000000001",
+                    TipoValorDadoInvalidoAACBS.Texto),
+                parcela => AACBSDarfTest.ConferirDado(parcela, "valorDarfParcial[1]", "100.50e-02", TipoValorDadoInvalidoAACBS.Numero));
+            Assert.Single(transporte.Requisicoes);
+        }
+
+        [Theory]
         [InlineData(HttpStatusCode.OK)]
         [InlineData(HttpStatusCode.Unauthorized)]
         [InlineData(HttpStatusCode.NotFound)]
@@ -144,6 +200,9 @@ namespace Unimake.DFe.Test.AACBS.Parsing
         [InlineData("""{"situacao":"DESCONHECIDA"}""")]
         [InlineData("""{"situacao":"EXPIRADA","codigoErro":"X"}""")]
         [InlineData("""{"situacao":"PENDENTE","codigoErro":"X","mensagemErro":"X"}""")]
+        [InlineData("""{"situacao":"CONCLUIDA","dadosInvalidos":{"campo":"0"}}""")]
+        [InlineData("""{"situacao":"ERRO","codigoErro":"X","mensagemErro":"X","dadosInvalidos":{"campo":false}}""")]
+        [InlineData("""{"situacao":"ERRO","codigoErro":"X","mensagemErro":"X","dadosInvalidos":{"campo":0,"campo":"0"}}""")]
         public void RejeitaFormaInvalidaNaSituacaoPreservandoHttp(string corpo)
         {
             var transporte = new AACBSTransporteControlado();

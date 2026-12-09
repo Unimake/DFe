@@ -54,15 +54,15 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "apuracao")]
         [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "apuracao/item[1]/pagamentos")]
         [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "apuracao/item[1]/pagamentos/item[1]/composicao")]
-        [InlineData("gerarDarfAdquirente", typeof(GerarDarfAdquirente), "solicitacoes")]
+        [InlineData("gerarDarfAdquirente", typeof(GerarDarfAdquirente), "chaveDFE")]
         [InlineData("retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente), "dadosInvalidos")]
         [InlineData("retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), "dadosInvalidos")]
+        [InlineData("retConsultarSituacaoSolicitacao", typeof(RetConsultarSituacaoSolicitacao), "dadosInvalidos")]
         public void ItemNuloNaoDesapareceDaColecaoEPermaneceInvalidoNoSchema(string raiz, Type modelo, string caminho)
         {
             const string xsi = "http://www.w3.org/2001/XMLSchema-instance";
             var original = caminho == "dadosInvalidos"
-                ? LerRetorno(raiz, "<cdRetorno>DADOS_DE_ENTRADA_INVALIDOS</cdRetorno><mensagem>Mensagem sintética</mensagem>" +
-                                  "<dadosInvalidos><item>cnpj</item><item>pa</item></dadosInvalidos>")
+                ? LerErroEstruturado(raiz)
                 : AACBSFixture.Carregar(raiz);
             var objeto = AACBSFixture.Desserializar(original, modelo);
             var colecao = PrimeiraColecaoEm(objeto, caminho);
@@ -100,6 +100,8 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         [InlineData("retArquivoCreditos", "ArquivoCreditos")]
         [InlineData("retArquivoPagamentos", "ArquivoPagamentos")]
         [InlineData("retArquivoRecolhimentos", "ArquivoRecolhimentos")]
+        [InlineData("retArquivoDarfAdquirente", "ArquivoDarfAdquirente")]
+        [InlineData("retArquivoDarfContribuinte", "ArquivoDarfContribuinte")]
         public void EnvelopePreservaCadaFamiliaComoObjetoConcreto(string raiz, string propriedade)
         {
             var arquivo = AACBSFixture.Carregar(raiz).DocumentElement;
@@ -149,16 +151,14 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         }
 
         [Fact]
-        public void SolicitacoesDarfConservamZeroAusenciaMagnitudeEChavesRepetidas()
+        public void SolicitacaoRadConservaChavesTextuaisEValoresParciaisNaMesmaOrdem()
         {
             var rad = XMLUtility.Deserializar<GerarDarfAdquirente>(AACBSFixture.Carregar("gerarDarfAdquirente"));
 
-            Assert.Equal(3, rad.Solicitacoes.Count);
-            Assert.Equal(0m, rad.Solicitacoes[0].ValorDarfParcial);
-            Assert.Null(rad.Solicitacoes[1].ValorDarfParcial);
-            Assert.Equal(9999999999999999.99m, rad.Solicitacoes[2].ValorDarfParcial);
-            Assert.Equal(rad.Solicitacoes[0].ChaveDFE, rad.Solicitacoes[1].ChaveDFE);
-            Assert.Equal(rad.Solicitacoes[1].ChaveDFE, rad.Solicitacoes[2].ChaveDFE);
+            Assert.Equal("00000001", rad.Cnpj);
+            Assert.Equal("PAGAMENTO_PARCIAL", rad.OpcaoPagamento);
+            Assert.Equal(new[] { "00000000000000000000000000000000000000000001", "CHAVE-SINTETICA-RAD-000000000000000000000002" }, rad.ChaveDFE);
+            Assert.Equal(new[] { 0m, 9999999999999999.99m }, rad.ValorDarfParcial);
         }
 
         [Fact]
@@ -166,7 +166,7 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         {
             var envio = new GerarDarfContribuinte
             {
-                Cnpj = "00000001000001",
+                Cnpj = "00000001",
                 Pa = "02/2028",
                 OpcaoPagamento = "PAGAMENTO_PARCIAL",
                 ValorDarfParcial = 0m
@@ -228,8 +228,8 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         }
 
         [Theory]
-        [InlineData("retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente), "dataMaximaPagamento", "dataVencimento")]
-        [InlineData("retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), "dataVencimento", "dataMaximaPagamento")]
+        [InlineData("retArquivoDarfAdquirente", typeof(RetArquivoDarfAdquirente), "dataMaximaPagamento", "dataVencimento")]
+        [InlineData("retArquivoDarfContribuinte", typeof(RetArquivoDarfContribuinte), "dataVencimento", "dataMaximaPagamento")]
         public void SucessoDarfPreservaCadaNomeDeDataPublicado(string raiz, Type modelo, string nomeOriginal, string variante)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -248,23 +248,42 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         [InlineData("DADOS_DE_ENTRADA_INVALIDOS", true)]
         public void ErroDarfEmAmbasAsOperacoesPreservaListaComDuplicatas(string codigo, bool informarLista)
         {
-            var conteudo = $"<cdRetorno>{codigo}</cdRetorno><mensagem>Mensagem sintética</mensagem>";
+            var conteudo = "<tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao>" +
+                $"<cdRetorno>{codigo}</cdRetorno><mensagem>Mensagem sintética</mensagem>";
             if (informarLista)
             {
                 conteudo += "<dadosInvalidos><item>cnpj</item><item>pa</item><item>cnpj</item></dadosInvalidos>";
             }
 
-            ConferirRoundTrip(LerRetorno("retGerarDarfAdquirente", conteudo), typeof(RetGerarDarfAdquirente));
-            ConferirRoundTrip(LerRetorno("retGerarDarfContribuinte", conteudo), typeof(RetGerarDarfContribuinte));
+            ConferirRoundTrip(LerRetorno("retArquivoDarfAdquirente", conteudo), typeof(RetArquivoDarfAdquirente));
+            ConferirRoundTrip(LerRetorno("retArquivoDarfContribuinte", conteudo), typeof(RetArquivoDarfContribuinte));
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void PagamentoTotalPcontAceitaAusenciaOuValorValidoNoXml(bool informarValor)
+        [InlineData("retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente))]
+        [InlineData("retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte))]
+        [InlineData("retConsultarSituacaoSolicitacao", typeof(RetConsultarSituacaoSolicitacao))]
+        public void ErroAssincronoPreservaCamposDeTextoENumero(string raiz, Type modelo) =>
+            ConferirRoundTrip(LerErroEstruturado(raiz), modelo);
+
+        private static XmlDocument LerErroEstruturado(string raiz) => LerRetorno(raiz,
+            (raiz == "retConsultarSituacaoSolicitacao" ? "<situacao>ERRO</situacao>" : "") +
+            "<codigoErro>DADOS_DE_ENTRADA_INVALIDOS</codigoErro><mensagemErro>Mensagem sintética</mensagemErro>" +
+            """
+            <dadosInvalidos>
+              <item tipo="texto"><campo>chaveDFE[0]</campo><valor> 0001 </valor></item>
+              <item tipo="numero"><campo>valorDarfParcial[0]</campo><valor>-0.00e+02</valor></item>
+            </dadosInvalidos>
+            """);
+
+        [Theory]
+        [InlineData("PAGAMENTO_TOTAL", false)]
+        [InlineData("PAGAMENTO_TOTAL", true)]
+        [InlineData("PAGAMENTO_PARCIAL", true)]
+        public void PcontAceitaAusenciaOuValorValidoNoXml(string opcao, bool informarValor)
         {
             var xml = AACBSFixture.Carregar("gerarDarfContribuinte");
-            AACBSFixture.Procurar(xml, "opcaoPagamento").InnerText = "PAGAMENTO_TOTAL";
+            AACBSFixture.Procurar(xml, "opcaoPagamento").InnerText = opcao;
             if (!informarValor)
             {
                 var parcela = AACBSFixture.Procurar(xml, "valorDarfParcial");
@@ -286,8 +305,8 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
 
         [Theory]
         [InlineData("retConsultarLinkDownload", typeof(RetConsultarLinkDownload), "urlAssinada", "https://sintetico@example.com/a%2Fb?k=a%2Bb#parte")]
-        [InlineData("retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente), "darf/linkDarfPDF", "https://example.com/darf.pdf#page=1")]
-        [InlineData("retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), "darf/linkDarfPDF", "urn:exemplo:darf#parte")]
+        [InlineData("retArquivoDarfAdquirente", typeof(RetArquivoDarfAdquirente), "darf/linkDarfPDF", "https://example.com/darf.pdf#page=1")]
+        [InlineData("retArquivoDarfContribuinte", typeof(RetArquivoDarfContribuinte), "darf/linkDarfPDF", "urn:exemplo:darf#parte")]
         public void RetornoPreservaTextoIntegralDaUriInformada(string raiz, Type modelo, string caminho, string uri)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -319,10 +338,10 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         [InlineData("retArquivoCreditos", typeof(RetArquivoCreditos), "apuracao/item[1]/creditos/item[1]/cbs/excedente")]
         [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), "apuracao/item[1]/pagamentos/item[1]/composicao/item[1]/principal")]
         [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "apuracao/item[1]/pagamentos/item[1]/composicao/item[1]/total")]
-        [InlineData("gerarDarfAdquirente", typeof(GerarDarfAdquirente), "solicitacoes/item[1]/valorDarfParcial")]
+        [InlineData("gerarDarfAdquirente", typeof(GerarDarfAdquirente), "valorDarfParcial/item[1]")]
         [InlineData("gerarDarfContribuinte", typeof(GerarDarfContribuinte), "valorDarfParcial")]
-        [InlineData("retGerarDarfAdquirente", typeof(RetGerarDarfAdquirente), "informacoesPagamento/valorDarfPrincipal")]
-        [InlineData("retGerarDarfContribuinte", typeof(RetGerarDarfContribuinte), "informacoesPagamento/valorDarfMulta")]
+        [InlineData("retArquivoDarfAdquirente", typeof(RetArquivoDarfAdquirente), "informacoesPagamento/valorDarfPrincipal")]
+        [InlineData("retArquivoDarfContribuinte", typeof(RetArquivoDarfContribuinte), "informacoesPagamento/valorDarfMulta")]
         public void LeituraDecimalNaoArredondaNemAceitaMagnitudeForaDoContrato(string raiz, Type modelo, string caminho)
         {
             var xml = AACBSFixture.Carregar(raiz);
@@ -353,11 +372,11 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         {
             var consulta = AACBSFixture.Carregar("consultarSituacaoSolicitacao");
             AACBSFixture.Procurar(consulta, "tiqueteSolicitacao").InnerText = " ";
-            var darf = AACBSFixture.Carregar("retGerarDarfAdquirente");
+            var darf = AACBSFixture.Carregar("retArquivoDarfAdquirente");
             AACBSFixture.Procurar(darf, "darf/chavePIX").InnerText = " ";
 
             ConferirRoundTrip(consulta, typeof(ConsultarSituacaoSolicitacao));
-            ConferirRoundTrip(darf, typeof(RetGerarDarfAdquirente));
+            ConferirRoundTrip(darf, typeof(RetArquivoDarfAdquirente));
         }
 
         [Theory]

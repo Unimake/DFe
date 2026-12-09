@@ -129,7 +129,6 @@ namespace Unimake.DFe.Test.AACBS.Validacao
         }
 
         [Theory]
-        [InlineData("gerarDarfAdquirente", "solicitacoes/item[1]/chaveDFE")]
         [InlineData("retArquivoDebitos", "apuracao/item[1]/debitos/item[1]/chave")]
         [InlineData("retArquivoCreditos", "apuracao/item[1]/creditos/item[1]/chave")]
         [InlineData("retArquivoPagamentos", "apuracao/item[1]/pagamentos/item[1]/composicao/item[1]/chaveDFE")]
@@ -152,15 +151,12 @@ namespace Unimake.DFe.Test.AACBS.Validacao
             }
 
             campo.InnerText = new string(' ', 100);
-            Assert.Equal(raiz != "gerarDarfAdquirente", Validar(xml).Validado);
+            Assert.True(Validar(xml).Validado);
 
             campo.InnerText = new string(' ', 101);
             var excesso = Validar(xml);
             Assert.False(excesso.Validado);
-            if (raiz != "gerarDarfAdquirente")
-            {
-                Assert.Contains("100 caracteres Unicode", excesso.MensagemRetorno);
-            }
+            Assert.Contains("100 caracteres Unicode", excesso.MensagemRetorno);
 
             foreach (var quantidade in new[] { 99, 100 })
             {
@@ -174,6 +170,28 @@ namespace Unimake.DFe.Test.AACBS.Validacao
                 {
                     Assert.Contains("100 caracteres Unicode", validacao.MensagemRetorno);
                 }
+            }
+        }
+
+        [Theory]
+        [InlineData(43, false)]
+        [InlineData(44, true)]
+        [InlineData(45, false)]
+        public void RadContaPontosDeCodigoUnicodeNaChaveSemApararTexto(int quantidade, bool esperado)
+        {
+            var xml = AACBSFixture.Carregar("gerarDarfAdquirente");
+            var campo = AACBSFixture.Procurar(xml, "chaveDFE/item[1]");
+            var suplementar = char.ConvertFromUtf32(0x1F600);
+            var chave = " " + string.Concat(Enumerable.Repeat(suplementar, quantidade - 2)) + " ";
+            campo.InnerText = chave;
+
+            var validacao = Validar(xml);
+            Assert.Equal(esperado, validacao.Validado);
+            if (esperado)
+            {
+                var modelo = XMLUtility.Deserializar<GerarDarfAdquirente>(xml);
+                Assert.Equal(chave, modelo.ChaveDFE[0]);
+                Assert.Equal(chave, AACBSFixture.Procurar(modelo.GerarXML(), "chaveDFE/item[1]").InnerText);
             }
         }
 
