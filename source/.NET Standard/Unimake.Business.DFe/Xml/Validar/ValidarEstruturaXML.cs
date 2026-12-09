@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Xml;
@@ -421,7 +422,10 @@ namespace Unimake.Business.DFe
                 var nfe = XMLUtility.Deserializar<Unimake.Business.DFe.Xml.NFe.NFe>(xml);
                 nfe.Signature = null;
                 nfe.InfNFeSupl = null;
-                return XMLUtility.Serializar(nfe);
+                return XMLUtility.Serializar(nfe, new List<XMLUtility.TNameSpace>
+                {
+                    new XMLUtility.TNameSpace { Prefix = string.Empty, NS = "http://www.portalfiscal.inf.br/nfe" }
+                });
             }
 
             if (tagRaiz == "enviNFe")
