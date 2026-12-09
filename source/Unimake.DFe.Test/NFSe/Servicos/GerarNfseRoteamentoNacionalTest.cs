@@ -115,6 +115,7 @@ namespace Unimake.DFe.Test.NFSe.Servicos
 
             Assert.Contains($"tpAmb da DPS 1.02 ('{tpAmbXml}')", erro.Message);
             Assert.Contains($"ambiente configurado ({tpAmbConfigurado})", erro.Message);
+            Assert.Empty(configuracao.RequestURI);
             Assert.Equal(0, dps.GetElementsByTagName("Signature", "http://www.w3.org/2000/09/xmldsig#").Count);
         }
 
@@ -167,48 +168,61 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void DeveAssinarNfseEDpsDaDecisaoJudicial102SomenteEmHomologacao(bool usarClasseLegada)
+        [InlineData(false, TipoAmbiente.Homologacao, "https://sefin.producaorestrita.nfse.gov.br/SefinNacional/decisao-judicial/nfse")]
+        [InlineData(true, TipoAmbiente.Homologacao, "https://sefin.producaorestrita.nfse.gov.br/SefinNacional/decisao-judicial/nfse")]
+        [InlineData(false, TipoAmbiente.Producao, "https://sefin.nfse.gov.br/v2/decisao-judicial/nfse")]
+        [InlineData(true, TipoAmbiente.Producao, "https://sefin.nfse.gov.br/v2/decisao-judicial/nfse")]
+        public void DeveRotearEAssinarDecisaoJudicial102(bool usarClasseLegada, TipoAmbiente ambiente, string urlEsperada)
         {
             using var certificado = CriarCertificado();
             var configuracao = new Configuracao
             {
                 TipoDFe = TipoDFe.NFSe,
                 CodigoMunicipio = 1001058,
-                TipoAmbiente = TipoAmbiente.Homologacao,
+                TipoAmbiente = ambiente,
                 Servico = usarClasseLegada ? Servico.NFSeGerarNfse : Servico.NFSeGerarNfseIndicativoDecisaoJudicial,
                 SchemaVersao = "1.01",
                 CertificadoDigital = certificado
             };
 
-            using var servico = CriarServicoJudicial(CarregarDecisaoJudicial(), configuracao, usarClasseLegada);
+            var xml = CarregarDecisaoJudicial();
+            xml.GetElementsByTagName("tpAmb", NfseNs.Ns)[0].InnerText = XmlConvert.ToString((int)ambiente);
+            using var servico = CriarServicoJudicial(xml, configuracao, usarClasseLegada);
 
             Assert.Equal("1.02", configuracao.SchemaVersao);
-            Assert.Equal("https://sefin.producaorestrita.nfse.gov.br/SefinNacional/decisao-judicial/nfse", configuracao.RequestURI);
+            Assert.Equal(urlEsperada, configuracao.RequestURI);
             Assert.Equal("xmlGZipB64", configuracao.WebActionProducao);
-            Assert.True(string.IsNullOrWhiteSpace(configuracao.RequestURIProducao));
             const string ds = "http://www.w3.org/2000/09/xmldsig#";
             var nfse = servico.ConteudoXMLAssinado.DocumentElement;
             Assert.NotNull(nfse["Signature", ds]);
             Assert.NotNull(nfse["infNFSe", NfseNs.Ns]["DPS", NfseNs.Ns]["Signature", ds]);
 
-            var decisaoProducao = CarregarDecisaoJudicial();
-            decisaoProducao.GetElementsByTagName("tpAmb", NfseNs.Ns)[0].InnerText = "1";
-            configuracao.TipoAmbiente = TipoAmbiente.Producao;
-            var erro = Assert.Throws<Exception>(() => CriarServicoJudicial(decisaoProducao, configuracao, usarClasseLegada));
+        }
 
-            Assert.Contains("1.02", erro.Message);
-            Assert.Contains("produção", erro.Message);
-            Assert.True(string.IsNullOrWhiteSpace(configuracao.RequestURI));
-            Assert.Equal(0, decisaoProducao.GetElementsByTagName("Signature", ds).Count);
+        [Theory]
+        [InlineData(TipoAmbiente.Producao, "https://sefin.nfse.gov.br/v2/nfse")]
+        [InlineData(TipoAmbiente.Homologacao, "https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse")]
+        public void DeveSelecionarRotaOficialDaEmissao102(TipoAmbiente ambiente, string urlEsperada)
+        {
+            using var certificado = CriarCertificado();
+            var configuracao = new Configuracao
+            {
+                TipoDFe = TipoDFe.NFSe,
+                CodigoMunicipio = 1001058,
+                TipoAmbiente = ambiente,
+                Servico = Servico.NFSeGerarNfse,
+                CertificadoDigital = certificado
+            };
+            using var servico = new GerarNfse(CriarDps(ambiente, "1.02"), configuracao);
+            Assert.Equal(urlEsperada, configuracao.RequestURI);
+            Assert.Equal("dpsXmlGZipB64", configuracao.WebActionProducao);
         }
 
         [Fact]
         public void DeveBloquearProducaoJudicial102ComVersaoAlteradaEmConfiguracaoLegada()
         {
             using var certificado = CriarCertificado();
-            var configuracao = CriarConfiguracao(TipoAmbiente.Producao, certificado);
+            var configuracao = CriarConfiguracao(TipoAmbiente.Producao, certificado, bloquearProducaoJudicial102: true);
             configuracao.Servico = Servico.NFSeGerarNfseIndicativoDecisaoJudicial;
             var legado = CarregarDecisaoJudicial("1.01");
             legado.GetElementsByTagName("tpAmb", NfseNs.Ns)[0].InnerText = "1";
@@ -294,7 +308,7 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         }
 
         private Configuracao CriarConfiguracao(TipoAmbiente ambiente, X509Certificate2 certificado,
-            string urlProducao102 = Producao102, string urlHomologacao102 = Homologacao102)
+            string urlProducao102 = Producao102, string urlHomologacao102 = Homologacao102, bool bloquearProducaoJudicial102 = false)
         {
             var arquivo = Path.Combine(pasta.FullName, "NACIONAL.xml");
             var xml = new XmlDocument();
@@ -308,6 +322,10 @@ namespace Unimake.DFe.Test.NFSe.Servicos
             var atual = xml.SelectSingleNode("//GerarNfse[@versao='1.02']");
             atual["RequestURIProducao"].InnerText = urlProducao102;
             atual["RequestURIHomologacao"].InnerText = urlHomologacao102;
+            if (bloquearProducaoJudicial102)
+            {
+                xml.SelectSingleNode("//GerarNfseIndicativoDecisaoJudicial[@versao='1.02']")["RequestURIProducao"].InnerText = "";
+            }
             xml.Save(arquivo);
 
             return new Configuracao

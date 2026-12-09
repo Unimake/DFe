@@ -1446,12 +1446,6 @@ namespace Unimake.Business.DFe
                 throw new Exception($"Não foi possível encontrar a configuração para identificar o tipo de serviço NFSe com padrão: '{padraoNFSe}', tag raiz: '{tagRaiz}' ou versão: '{versao}'.");
             }
 
-            if (servico.Attributes?["somenteValidacao"]?.Value == "true")
-            {
-                throw new InvalidOperationException(
-                    $"O XML '{tagRaiz}' da NFS-e {padraoNFSe} {versao} está disponível para validação, mas o serviço de envio desta versão ainda não está configurado.");
-            }
-
             var tipoServico = ObterTipoServico(servico, codigoMunicipio, tipoAmbiente);
 
             if (string.IsNullOrWhiteSpace(tipoServico))

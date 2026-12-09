@@ -18,8 +18,7 @@
 		</GerarNfse>
 		<GerarNfse versao="1.02">
 			<Descricao>Envio da DPS - Síncrono</Descricao>
-			<!-- Preencher o endereço de produção após a confirmação oficial. -->
-			<RequestURIProducao />
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/nfse</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse</RequestURIHomologacao>
 			<MetodoAPI>post</MetodoAPI>
 			<WebActionProducao>dpsXmlGZipB64</WebActionProducao>
@@ -48,7 +47,7 @@
 		</GerarNfseIndicativoDecisaoJudicial>
 		<GerarNfseIndicativoDecisaoJudicial versao="1.02">
 			<Descricao>Envio NFS-e com indicativo de decisão judicial - Síncrono</Descricao>
-			<RequestURIProducao />
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/decisao-judicial/nfse</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/decisao-judicial/nfse</RequestURIHomologacao>
 			<MetodoAPI>post</MetodoAPI>
 			<WebActionProducao>xmlGZipB64</WebActionProducao>
@@ -75,6 +74,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</CancelarNfse>
+		<CancelarNfse versao="1.02">
+			<Descricao>Envio do cancelamento de NFSe</Descricao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/nfse/{chNFSe}/eventos</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/{chNFSe}/eventos</RequestURIHomologacao>
+			<MetodoAPI>post</MetodoAPI>
+			<WebActionProducao>pedidoRegistroEventoXmlGZipB64</WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>eventoXmlGZipB64</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</CancelarNfse>
 		<ConsultarNfsePorRps versao="1.01">
 			<Descricao>Consultar NFSe por DPS</Descricao>
 			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/dps/{Chave}</RequestURIProducao>
@@ -90,7 +103,7 @@
 		</ConsultarNfsePorRps>
 		<ConsultarNfsePorRps versao="1.02">
 			<Descricao>Consultar NFSe por DPS</Descricao>
-			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/dps/{Chave}</RequestURIProducao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/dps/{Chave}</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/dps/{Chave}</RequestURIHomologacao>
 			<MetodoAPI>get</MetodoAPI>
 			<WebActionProducao></WebActionProducao>
@@ -100,6 +113,7 @@
 			<SchemaVersao>1.02</SchemaVersao>
 			<GZIPCompress>false</GZIPCompress>
 			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</ConsultarNfsePorRps>
 		<ConsultarNfse versao="1.01">
 			<Descricao>Consultar NFSe</Descricao>
@@ -117,7 +131,7 @@
 		</ConsultarNfse>
 		<ConsultarNfse versao="1.02">
 			<Descricao>Consultar NFSe</Descricao>
-			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{Chave}</RequestURIProducao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/nfse/{Chave}</RequestURIProducao>
 			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/{Chave}</RequestURIHomologacao>
 			<MetodoAPI>get</MetodoAPI>
 			<WebActionProducao></WebActionProducao>
@@ -143,6 +157,20 @@
 			<LoginConexao>false</LoginConexao>
 			<UsaCertificadoDigital>true</UsaCertificadoDigital>
 		</RecepcionarEvento>
+		<RecepcionarEvento versao="1.02">
+			<Descricao>Recepcionar Eventos Diversos da NFSe NACIONAL</Descricao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/nfse/{chNFSe}/eventos</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/{chNFSe}/eventos</RequestURIHomologacao>
+			<MetodoAPI>post</MetodoAPI>
+			<WebActionProducao>pedidoRegistroEventoXmlGZipB64</WebActionProducao>
+			<WebSoapString></WebSoapString>
+			<WebContentType>application/json</WebContentType>
+			<WebTagRetorno>eventoXmlGZipB64</WebTagRetorno>
+			<SchemaVersao>1.02</SchemaVersao>
+			<GZIPCompress>true</GZIPCompress>
+			<LoginConexao>false</LoginConexao>
+			<UsaCertificadoDigital>true</UsaCertificadoDigital>
+		</RecepcionarEvento>
 		<ConsultarEvento versao="1.01">
 			<Descricao>Consultar Eventos Diversos da NFSe NACIONAL</Descricao>
 			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIProducao>
@@ -159,8 +187,8 @@
 		</ConsultarEvento>
 		<ConsultarEvento versao="1.02">
 			<Descricao>Consultar Eventos Diversos da NFSe NACIONAL</Descricao>
-			<RequestURIProducao>https://sefin.nfse.gov.br/sefinnacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIProducao>
-			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIHomologacao>
+			<RequestURIProducao>https://sefin.nfse.gov.br/v2/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIProducao>
+			<RequestURIHomologacao>https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/{chNFSe}/eventos/{tipoEvento}/{numSeqEvento}</RequestURIHomologacao>
 			<MetodoAPI>get</MetodoAPI>
 			<WebActionProducao></WebActionProducao>
 			<WebSoapString></WebSoapString>

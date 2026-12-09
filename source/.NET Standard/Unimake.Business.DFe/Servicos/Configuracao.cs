@@ -578,7 +578,8 @@ namespace Unimake.Business.DFe.Servicos
         /// <param name="xmlConfigEspecifico">Nome do XML de configuração específica embutido na DLL</param>
         private void LerXmlConfigEspecifico(string xmlConfigEspecifico)
         {
-            emissaoNacionalCarregada = null;
+            rotaNacionalCarregada = null;
+            ConsultaNacionalPreparada = null;
             var doc = BuscarArquivoConfiguracao(xmlConfigEspecifico);
 
             #region Leitura do XML do SVC - Sistema Virtual de Contingência
@@ -653,9 +654,9 @@ namespace Unimake.Business.DFe.Servicos
 
             SubstituirValorPropriedadeVariavel();
 
-            if (EhEmissaoNacional(NomeTagServico))
+            if (EhEmissaoNacional(NomeTagServico) || EhEnvioEventoNacional(NomeTagServico) || EhConsultaNacional(NomeTagServico))
             {
-                emissaoNacionalCarregada = (NomeTagServico, SchemaVersao, CodigoConfig, TipoAmbiente);
+                rotaNacionalCarregada = (NomeTagServico, SchemaVersao, CodigoConfig, TipoAmbiente);
             }
         }
 
@@ -1553,13 +1554,21 @@ namespace Unimake.Business.DFe.Servicos
         /// <param name="nomeTagServico">Nome da tag do serviço que será consumido</param>
         public void Load(string nomeTagServico) => Carregar(nomeTagServico, null);
 
-        private (string Nome, string Versao, int Codigo, TipoAmbiente Ambiente)? emissaoNacionalCarregada;
+        private (string Nome, string Versao, int Codigo, TipoAmbiente Ambiente)? rotaNacionalCarregada;
+
+        internal object ConsultaNacionalPreparada { get; set; }
+
+        internal bool EhConsultaNacional(string nomeTagServico) => PadraoNFSe == PadraoNFSe.NACIONAL &&
+            nomeTagServico?.StartsWith("Consulta", StringComparison.Ordinal) == true;
 
         private bool EhEmissaoNacional(string nomeTagServico) => PadraoNFSe == PadraoNFSe.NACIONAL &&
             (nomeTagServico == nameof(NFSe.GerarNfse) || nomeTagServico == NFSe.GerarNfse.NomeOperacaoJudicial);
 
-        internal bool RotaEmissaoNacionalCarregada(string nomeTagServico, string versao) =>
-            SchemaVersao == versao && emissaoNacionalCarregada == (nomeTagServico, versao, CodigoConfig, TipoAmbiente);
+        internal bool EhEnvioEventoNacional(string nomeTagServico) => PadraoNFSe == PadraoNFSe.NACIONAL &&
+            (nomeTagServico == nameof(NFSe.CancelarNfse) || nomeTagServico == nameof(NFSe.RecepcionarEvento));
+
+        internal bool RotaNacionalCarregada(string nomeTagServico, string versao) =>
+            SchemaVersao == versao && rotaNacionalCarregada == (nomeTagServico, versao, CodigoConfig, TipoAmbiente);
 
         internal string ObterUriEmissaoNacional102()
         {
@@ -1584,11 +1593,10 @@ namespace Unimake.Business.DFe.Servicos
             return ValidarEstruturaXML.DefinirVersaoNFSe(xml, PadraoNFSe, CodigoMunicipio);
         }
 
-        internal string ObterVersaoConsultaNacional(string nomeTagServico, XmlDocument xml)
+        internal string ObterVersaoConsultaOuEventoNacional(string nomeTagServico, XmlDocument xml)
         {
             var raiz = xml?.DocumentElement;
-            if (PadraoNFSe != PadraoNFSe.NACIONAL || raiz == null ||
-                nomeTagServico?.StartsWith("Consulta", StringComparison.Ordinal) != true)
+            if (raiz == null || (!EhConsultaNacional(nomeTagServico) && !EhEnvioEventoNacional(nomeTagServico)))
             {
                 return null;
             }
@@ -1641,20 +1649,21 @@ namespace Unimake.Business.DFe.Servicos
                             }
                         }
 
-                        if (EhEmissaoNacional(nomeTagServico))
+                        var emissaoNacional = EhEmissaoNacional(nomeTagServico);
+                        SchemaVersao = (emissaoNacional
+                            ? ObterVersaoEmissaoNacional(nomeTagServico, conteudoNFSe)
+                            : ObterVersaoConsultaOuEventoNacional(nomeTagServico, conteudoNFSe)) ?? SchemaVersao;
+
+                        if (emissaoNacional)
                         {
-                            SchemaVersao = ObterVersaoEmissaoNacional(nomeTagServico, conteudoNFSe) ?? SchemaVersao;
                             RequestURI = null;
-                            if (SchemaVersao == "1.02")
-                            {
-                                // Carrega a rota própria da versão sem reaproveitar endereços de uma configuração anterior.
-                                WebEnderecoProducao = WebEnderecoHomologacao = null;
-                                RequestURIProducao = RequestURIHomologacao = null;
-                            }
                         }
-                        else
+
+                        if (SchemaVersao == "1.02" && (emissaoNacional || EhEnvioEventoNacional(nomeTagServico)))
                         {
-                            SchemaVersao = ObterVersaoConsultaNacional(nomeTagServico, conteudoNFSe) ?? SchemaVersao;
+                            // Recarrega a rota do serviço da versão selecionada.
+                            RequestURI = RequestURIProducao = RequestURIHomologacao = null;
+                            WebEnderecoProducao = WebEnderecoHomologacao = null;
                         }
 
                         LerXmlConfigEspecifico(GetConfigFile(elementArquivos.GetElementsByTagName("ArqConfig")[0].InnerText));

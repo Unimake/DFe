@@ -129,7 +129,7 @@ namespace Unimake.Business.DFe.Servicos.NFSe
 
             var nomeOperacao = ObterNomeTagServico();
             var versao = Configuracoes.ObterVersaoEmissaoNacional(nomeOperacao, ConteudoXML);
-            if (versao != null && !Configuracoes.RotaEmissaoNacionalCarregada(nomeOperacao, versao))
+            if (versao != null && !Configuracoes.RotaNacionalCarregada(nomeOperacao, versao))
             {
                 Configuracoes.Definida = false;
                 DefinirConfiguracao();
@@ -138,7 +138,7 @@ namespace Unimake.Business.DFe.Servicos.NFSe
             if (versao == "1.02")
             {
                 // Limpa a URL anterior antes de validar a rota do ambiente atual.
-                Configuracoes.RequestURI = null;
+                Configuracoes.RequestURI = string.Empty;
                 ValidarAmbienteDpsNacional102(nomeOperacao);
                 Configuracoes.RequestURI = Configuracoes.ObterUriEmissaoNacional102();
             }

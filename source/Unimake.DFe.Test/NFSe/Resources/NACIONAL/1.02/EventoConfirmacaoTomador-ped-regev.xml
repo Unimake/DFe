@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+  <infPedReg Id="PRE410690221234567800019500000000000001261000001A1Z20203202">
+    <tpAmb>2</tpAmb>
+    <verAplic>Teste_1.02</verAplic>
+    <dhEvento>2026-12-09T09:30:00-03:00</dhEvento>
+    <CNPJAutor>12345678000195</CNPJAutor>
+    <chNFSe>410690221234567800019500000000000001261000001A1Z20</chNFSe>
+    <e203202>
+      <xDesc>Manifestação de NFS-e - Confirmação do Tomador</xDesc>
+    </e203202>
+  </infPedReg>
+</pedRegEvento>

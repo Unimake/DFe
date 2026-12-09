@@ -97,18 +97,15 @@ namespace Unimake.DFe.Test.NFSe.Validacao
         [Theory]
         [InlineData("e101101", Servico.NFSeCancelarNfse)]
         [InlineData("e202201", Servico.NFSeRecepcionarEventosDiversos)]
-        public void DeveSinalizarEventoNacional102DisponivelSomenteParaValidacao(string evento, Servico servico101)
+        public void DeveResolverEnvioDoEventoNacionalNasDuasVersoes(string evento, Servico servicoEsperado)
         {
             var xml = CriarXml($"<pedRegEvento versao=\"1.01\" xmlns=\"http://www.sped.fazenda.gov.br/nfse\"><infPedReg><{evento} /></infPedReg></pedRegEvento>");
-            Assert.Equal(servico101, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.01"));
-            Assert.Equal(servico101, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, null));
+            Assert.Equal(servicoEsperado, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.01"));
+            Assert.Equal(servicoEsperado, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, null));
 
             xml.DocumentElement.SetAttribute("versao", "1.02");
-            var erro = Assert.Throws<InvalidOperationException>(() =>
-                ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.02"));
-
-            Assert.Contains("disponível para validação", erro.Message);
-            Assert.Contains("serviço de envio", erro.Message);
+            Assert.Equal(servicoEsperado, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, "1.02"));
+            Assert.Equal(servicoEsperado, ValidarEstruturaXML.DefinirTipoServicoNFSe(xml, PadraoNFSe.NACIONAL, null));
         }
 
         [Fact]

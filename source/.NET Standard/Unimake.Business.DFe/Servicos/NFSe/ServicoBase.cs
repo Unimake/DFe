@@ -11,6 +11,7 @@ using System.Xml;
 using Unimake.Business.DFe.ConsumirServico.Builders;
 using Unimake.Business.DFe.Security;
 using Unimake.Business.DFe.Utility;
+using Unimake.Business.DFe.Xml.NFSe.NACIONAL;
 using Unimake.Exceptions;
 
 namespace Unimake.Business.DFe.Servicos.NFSe
@@ -30,6 +31,8 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         /// </summary>
         protected ServicoBase() : base() { }
 
+        private (string Nome, Servico Operacao, string Versao, object Identificador)? consultaNacional;
+
         /// <summary>
         /// Obtém o nome da tag do serviço que deve ser carregada do arquivo de configuração da NFSe.
         /// </summary>
@@ -42,7 +45,8 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         protected override void DefinirConfiguracao()
         {
             //Esta linha irá carregar as informações referentes ao município.
-            Configuracoes.Carregar(ObterNomeTagServico(), ConteudoXML);
+            var nomeServico = ObterNomeTagServico();
+            Configuracoes.Carregar(nomeServico, ConteudoXML);
 
             //Depois de carregar as configurações
             switch (Configuracoes.PadraoNFSe)
@@ -59,7 +63,15 @@ namespace Unimake.Business.DFe.Servicos.NFSe
                     break;
 
                 case PadraoNFSe.NACIONAL:
-                    NACIONAL();
+                    NACIONAL(nomeServico);
+                    if (Configuracoes.EhConsultaNacional(nomeServico) &&
+                        Configuracoes.RotaNacionalCarregada(nomeServico, Configuracoes.SchemaVersao))
+                    {
+                        var identificador = new object();
+                        consultaNacional = (nomeServico, Configuracoes.Servico, Configuracoes.SchemaVersao, identificador);
+                        Configuracoes.ConsultaNacionalPreparada = identificador;
+                    }
+
                     break;
 
                 case PadraoNFSe.CENTI:
@@ -214,7 +226,7 @@ namespace Unimake.Business.DFe.Servicos.NFSe
 
         #region NACIONAL
 
-        private void NACIONAL()
+        private void NACIONAL(string nomeServico = null)
         {
             Configuracoes.RequestURI = Configuracoes.TipoAmbiente == TipoAmbiente.Homologacao ? Configuracoes.RequestURIHomologacao : Configuracoes.RequestURIProducao;
 
@@ -223,7 +235,10 @@ namespace Unimake.Business.DFe.Servicos.NFSe
             foreach (Match match in Regex.Matches(Configuracoes.RequestURI, @"\{(\w+)\}"))
             {
                 var tagName = match.Groups[1].Value;
-                var value = GetXMLElementInnertext(tagName);
+                var value = tagName == "chNFSe" && Configuracoes.SchemaVersao == "1.02" &&
+                    Configuracoes.EhEnvioEventoNacional(nomeServico)
+                    ? ConteudoXML.DocumentElement?["infPedReg", NfseNs.Ns]?["chNFSe", NfseNs.Ns]?.InnerText
+                    : GetXMLElementInnertext(tagName);
                 if (value != null)
                     Configuracoes.RequestURI = Configuracoes.RequestURI.Replace(match.Value, value);
             }
@@ -745,6 +760,8 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         /// </summary>
         protected override void XmlValidar()
         {
+            RestaurarRotaConsultaNacional();
+            ValidarRotaEventoNacional102();
             XmlValidarConteudo(); // Efetuar a validação antes de validar schema para evitar alguns erros que não ficam claros para o desenvolvedor.
 
             EncriptarTagAssinaturaPaulistanaAntesDaAssinaturaXML();
@@ -760,6 +777,58 @@ namespace Unimake.Business.DFe.Servicos.NFSe
 
                 return;
             }
+        }
+
+        private void RestaurarRotaConsultaNacional()
+        {
+            if (!consultaNacional.HasValue)
+            {
+                return;
+            }
+
+            var consulta = consultaNacional.Value;
+            if (!Configuracoes.Definida || Configuracoes.ConsultaNacionalPreparada != consulta.Identificador ||
+                Configuracoes.Servico != consulta.Operacao ||
+                !Configuracoes.RotaNacionalCarregada(consulta.Nome, consulta.Versao))
+            {
+                Configuracoes.Servico = consulta.Operacao;
+                Configuracoes.SchemaVersao = consulta.Versao;
+                Configuracoes.Definida = false;
+                DefinirConfiguracao();
+            }
+        }
+
+        private void ValidarRotaEventoNacional102()
+        {
+            var raiz = ConteudoXML?.DocumentElement;
+            if (Configuracoes.PadraoNFSe != PadraoNFSe.NACIONAL ||
+                (!(this is CancelarNfse) && !(this is RecepcionarEvento) && raiz?.LocalName != "pedRegEvento") ||
+                Configuracoes.ObterVersaoConsultaOuEventoNacional(nameof(CancelarNfse), ConteudoXML) != "1.02")
+            {
+                return;
+            }
+
+            var operacao = ObterNomeTagServico();
+            if (!Configuracoes.EhEnvioEventoNacional(operacao))
+            {
+                return;
+            }
+
+            var ambienteXml = raiz["infPedReg", NfseNs.Ns]?["tpAmb", NfseNs.Ns]?.InnerText.Trim();
+            var ambiente = XmlConvert.ToString((int)Configuracoes.TipoAmbiente);
+            if (raiz.LocalName != "pedRegEvento" || raiz.NamespaceURI != NfseNs.Ns || ambienteXml != ambiente)
+            {
+                Configuracoes.RequestURI = string.Empty;
+                throw new ValidarXMLException($"O pedido de evento da NFS-e Nacional 1.02 deve conter pedRegEvento/infPedReg/tpAmb correspondente ao ambiente configurado ({ambiente}).");
+            }
+
+            if (!Configuracoes.RotaNacionalCarregada(operacao, "1.02"))
+            {
+                Configuracoes.Definida = false;
+                DefinirConfiguracao();
+            }
+
+            NACIONAL(operacao);
         }
 
         private void EncriptarTagAssinaturaPaulistanaAntesDaAssinaturaXML()
@@ -807,12 +876,16 @@ namespace Unimake.Business.DFe.Servicos.NFSe
         {
             Configuracoes = configuracao ?? throw new ArgumentNullException(nameof(configuracao));
             ConteudoXML = conteudoXML ?? throw new ArgumentNullException(nameof(conteudoXML));
+            consultaNacional = null;
 
-            if (Configuracoes.Definida && Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL &&
-                GetType().Name.StartsWith("Consulta", StringComparison.Ordinal))
+            if (Configuracoes.Definida && Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL)
             {
-                var versaoConsulta = Configuracoes.ObterVersaoConsultaNacional(ObterNomeTagServico(), ConteudoXML);
-                if (versaoConsulta != null && (versaoConsulta == "1.02" || Configuracoes.SchemaVersao == "1.02"))
+                var nomeServico = ConteudoXML.DocumentElement?.LocalName == "pedRegEvento"
+                    ? nameof(CancelarNfse)
+                    : GetType().Name;
+                var versao = Configuracoes.ObterVersaoConsultaOuEventoNacional(nomeServico, ConteudoXML);
+                if (Configuracoes.ConsultaNacionalPreparada != null ||
+                    (versao != null && (versao == "1.02" || Configuracoes.SchemaVersao == "1.02")))
                 {
                     Configuracoes.Definida = false;
                 }

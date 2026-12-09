@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 #if INTEROP
@@ -114,10 +115,9 @@ namespace Unimake.Business.DFe.Servicos.NFSe
 
         /// <summary>
         /// Processa o retorno do webservice.
-        /// Descomprime: Base64 → Base64 → GZIP → XML
-        /// Ou trata erros HTTP (404, etc.) em formato JSON
+        /// Converte o XML compactado no contrato da consulta e trata erros HTTP em JSON.
         /// </summary>
-        private void ProcessarRetorno()
+        internal void ProcessarRetorno()
         {
             if (string.IsNullOrWhiteSpace(RetornoWSString) || RetornoWSXML == null)
                 return;
@@ -126,6 +126,15 @@ namespace Unimake.Business.DFe.Servicos.NFSe
             {
                 if (TratarErroJson())
                     return;
+
+                var raiz = RetornoWSXML.DocumentElement;
+                var eventoCompactado = raiz?["eventoXmlGZipB64", string.Empty];
+                if (Configuracoes.PadraoNFSe == PadraoNFSe.NACIONAL && Configuracoes.SchemaVersao == "1.02" &&
+                    raiz?.Name == "temp" && raiz.NamespaceURI.Length == 0 && eventoCompactado != null)
+                {
+                    NormalizarRetornoNacional102(raiz, eventoCompactado);
+                    return;
+                }
 
                 var arquivoXmlNode = RetornoWSXML.GetElementsByTagName("arquivoXml");
                 if (arquivoXmlNode?.Count == 0)
@@ -152,6 +161,43 @@ namespace Unimake.Business.DFe.Servicos.NFSe
             {
                 // Mantém retorno original
             }
+        }
+
+        private void NormalizarRetornoNacional102(XmlElement raiz, XmlElement eventoCompactado)
+        {
+            var xmlEvento = new XmlDocument { PreserveWhitespace = true };
+            xmlEvento.LoadXml(Compress.GZIPDecompress(eventoCompactado.InnerText));
+            var evento = xmlEvento.DocumentElement;
+            var consulta = ConteudoXML?.DocumentElement?["infConsPedRegEvento", NfseNs.Ns];
+            var info = evento?["infEvento", NfseNs.Ns];
+            var pedido = info?["pedRegEvento", NfseNs.Ns]?["infPedReg", NfseNs.Ns];
+            var chave = consulta?["chNFSe", NfseNs.Ns]?.InnerText.Trim();
+            var tipo = consulta?["tipoEvento", NfseNs.Ns]?.InnerText.Trim();
+            var sequencial = consulta?["numSeqEvento", NfseNs.Ns]?.InnerText.Trim();
+            if (evento?.LocalName != "evento" || evento.NamespaceURI != NfseNs.Ns ||
+                string.IsNullOrEmpty(chave) || chave != pedido?["chNFSe", NfseNs.Ns]?.InnerText.Trim() ||
+                string.IsNullOrEmpty(tipo) || pedido?["e" + tipo, NfseNs.Ns] == null ||
+                !int.TryParse(sequencial, NumberStyles.None, CultureInfo.InvariantCulture, out var numeroSolicitado) ||
+                !int.TryParse(info?["nSeqEvento", NfseNs.Ns]?.InnerText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var numeroRecebido) ||
+                numeroSolicitado != numeroRecebido)
+            {
+                var erro = RetornoWSXML.CreateElement("erro");
+                erro.AppendChild(RetornoWSXML.CreateElement("codigo")).InnerText = "RETORNO_INVALIDO";
+                erro.AppendChild(RetornoWSXML.CreateElement("descricao")).InnerText =
+                    "O evento retornado pela NFS-e Nacional 1.02 não corresponde à chave, ao tipo ou ao sequencial consultado.";
+                raiz.ReplaceChild(erro, eventoCompactado);
+                RetornoWSString = RetornoWSXML.OuterXml;
+                return;
+            }
+
+            var eventos = RetornoWSXML.CreateElement("eventos");
+            eventos.AppendChild(RetornoWSXML.CreateElement("chaveAcesso")).InnerText = chave;
+            eventos.AppendChild(RetornoWSXML.CreateElement("tipoEvento")).InnerText = tipo;
+
+            var arquivo = eventos.AppendChild(RetornoWSXML.CreateElement("arquivoXml"));
+            arquivo.AppendChild(RetornoWSXML.ImportNode(evento, true));
+            raiz.ReplaceChild(eventos, eventoCompactado);
+            RetornoWSString = RetornoWSXML.OuterXml;
         }
 
         /// <summary>

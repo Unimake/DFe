@@ -8812,15 +8812,17 @@
 				<TagLoteAtributoID>infNFSe</TagLoteAtributoID>
 				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			</Servico>
-			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="e101101" somenteValidacao="true">
+			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="e101101">
 				<Descricao>Envio do cancelamento de NFSe</Descricao>
+				<TipoServico>NFSeCancelarNfse</TipoServico>
 				<SchemaArquivo>1.02.pedRegEvento_v1.02.xsd</SchemaArquivo>
 				<TagAssinatura>pedRegEvento</TagAssinatura>
 				<TagAtributoID>infPedReg</TagAtributoID>
 				<TargetNS>http://www.sped.fazenda.gov.br/nfse</TargetNS>
 			</Servico>
-			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="infPedReg" somenteValidacao="true">
+			<Servico tagRaiz="pedRegEvento" versao="1.02" tagIdentificadora="infPedReg">
 				<Descricao>Recepcionar Eventos Diversos da NFSe NACIONAL</Descricao>
+				<TipoServico>NFSeRecepcionarEventosDiversos</TipoServico>
 				<SchemaArquivo>1.02.pedRegEvento_v1.02.xsd</SchemaArquivo>
 				<TagAssinatura>pedRegEvento</TagAssinatura>
 				<TagAtributoID>infPedReg</TagAtributoID>

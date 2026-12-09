@@ -29,6 +29,8 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         [MemberData(nameof(Parametros))]
         public void CancelarNfse(TipoAmbiente tipoAmbiente, PadraoNFSe padraoNFSe, string versaoSchema, int codMunicipio)
         {
+            Assert.SkipWhen(padraoNFSe == PadraoNFSe.NACIONAL && versaoSchema == "1.02",
+                "A massa nacional 1.02 contém um cancelamento sintético usado somente nos testes offline.");
             var nomeXMLEnvio = "CancelarNfseEnvio-ped-cannfse.xml";
 
             string arqXML;

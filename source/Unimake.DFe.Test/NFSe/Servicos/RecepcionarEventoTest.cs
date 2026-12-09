@@ -24,6 +24,8 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         [MemberData(nameof(Parametros))]
         public void RecepcionarEventos(TipoAmbiente tipoAmbiente, PadraoNFSe padraoNFSe, string versaoSchema, int codMunicipio)
         {
+            Assert.SkipWhen(padraoNFSe == PadraoNFSe.NACIONAL && versaoSchema == "1.02",
+                "Os pedidos nacionais 1.02 desta suíte são sintéticos e são verificados nos testes offline.");
             var nomeXMLEnvio = "EventoCancelar-ped-regev.xml";
             var arqXML = "..\\..\\..\\NFSe\\Resources\\" + padraoNFSe.ToString() + "\\" + versaoSchema + "\\" + nomeXMLEnvio;
 

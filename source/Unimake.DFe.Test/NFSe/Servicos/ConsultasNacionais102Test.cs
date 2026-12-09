@@ -1,8 +1,18 @@
 using System;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Xml;
+using Newtonsoft.Json;
+using Unimake.Business.DFe.ConsumirServico.Contracts;
+using Unimake.Business.DFe.ConsumirServico.Transport;
 using Unimake.Business.DFe.Servicos;
 using Unimake.Business.DFe.Servicos.NFSe;
+using Unimake.Business.DFe.Utility;
+using Unimake.Business.DFe.Xml.NFSe.NACIONAL;
 using Xunit;
 using ConsultaEventosXml = Unimake.Business.DFe.Xml.NFSe.NACIONAL.Consulta.ConsultaEventosNFSeChaveAcesso;
 using DistribuicaoXml = Unimake.Business.DFe.Xml.NFSe.NACIONAL.Consulta.DistribuicaoNFSe;
@@ -25,7 +35,7 @@ namespace Unimake.DFe.Test.NFSe.Servicos
         [InlineData(typeof(ConsultarBeneficioMunicipal), Servico.NFSeConsultarBeneficioMunicipal, "ConsultarBeneficioMunicipalEnvio-ped-beneficio.xml")]
         [InlineData(typeof(ConsultarDistribuicaoNFSeNSU), Servico.NFSeConsultarDistribuicaoNFSeNSU, "ConsultarDistribuicaoNFSeNSU-cons-nsunfse.xml")]
         [InlineData(typeof(ConsultaEventosNFSeChaveAcesso), Servico.NFSeConsultarEventosNFSeChaveAcesso, "ConsultarEventosNFSeChaveAcesso-cons-chaveacesso.xml")]
-        public void DeveManterXmlEEndpointDaConsultaNaVersao102(Type tipoServico, Servico operacao, string arquivo)
+        public void DeveManterXmlESelecionarEndpointDaConsultaNaVersao102(Type tipoServico, Servico operacao, string arquivo)
         {
             var xml101 = CarregarXml("1.01", arquivo);
             var xml102 = CarregarXml("1.02", arquivo);
@@ -42,7 +52,15 @@ namespace Unimake.DFe.Test.NFSe.Servicos
 
                 Assert.Equal("1.02", atual.Configuracoes.SchemaVersao);
                 Assert.Equal("get", atual.Configuracoes.MetodoAPI);
-                Assert.Equal(legado.Configuracoes.RequestURI, atual.Configuracoes.RequestURI);
+                var rotaLegada = legado.Configuracoes.RequestURI;
+                var rota102 = operacao switch
+                {
+                    Servico.NFSeConsultarNfse or Servico.NFSeConsultarNfsePorRps or Servico.NFSeConsultarEventosDiversos
+                        when ambiente == TipoAmbiente.Producao => rotaLegada.Replace("/sefinnacional/", "/v2/", StringComparison.Ordinal),
+                    Servico.NFSeConsultarEventosDiversos => rotaLegada.Replace("/API/SefinNacional/", "/SefinNacional/", StringComparison.Ordinal),
+                    _ => rotaLegada
+                };
+                Assert.Equal(rota102, atual.Configuracoes.RequestURI);
                 Assert.StartsWith("https://", atual.Configuracoes.RequestURI);
                 Assert.DoesNotContain("{", atual.Configuracoes.RequestURI);
                 Assert.Equal(envelope102, atual.ConteudoXMLAssinado.OuterXml);
@@ -96,6 +114,40 @@ namespace Unimake.DFe.Test.NFSe.Servicos
             Assert.Equal(url101, configuracao.RequestURI);
         }
 
+        [Theory]
+        [InlineData("1.01", "1.02")]
+        [InlineData("1.02", "1.01")]
+        [InlineData("1.02", "1.02")]
+        public void DeveEnviarCadaConsultaParaSuaRotaComConfiguracaoCompartilhada(string versaoInicial, string versaoSeguinte)
+        {
+            const string arquivo = "ConsultarNfseEnvio-ped-sitnfse.xml";
+            using var rsa = RSA.Create(2048);
+            var pedido = new CertificateRequest("CN=Consulta NFSe offline", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            var agora = DateTimeOffset.UtcNow;
+            using var certificado = pedido.CreateSelfSigned(agora.AddDays(-1), agora.AddDays(1));
+            var configuracao = CriarConfiguracao(TipoAmbiente.Producao, Servico.NFSeConsultarNfse);
+            configuracao.CertificadoDigital = certificado;
+            var transporte = new TransporteCaptura();
+            using var escopo = ApiTransportExecutorFactory.Override(() => transporte);
+            using var primeira = new ConsultarNfse(CarregarXml(versaoInicial, arquivo), configuracao);
+            var primeiraUri = configuracao.RequestURI;
+            var primeiroSchema = configuracao.SchemaVersao;
+            var outroXml = CarregarXml(versaoSeguinte, arquivo);
+            outroXml.DocumentElement["infNFSe", outroXml.DocumentElement.NamespaceURI].SetAttribute("Id", "NFS" + new string('8', 50));
+            using var segunda = new ConsultarNfse(outroXml, configuracao);
+            var segundaUri = configuracao.RequestURI;
+            var segundoSchema = configuracao.SchemaVersao;
+            Assert.NotEqual(primeiraUri, segundaUri);
+
+            primeira.Executar();
+            Assert.Equal(primeiraUri, transporte.UriCapturada);
+            Assert.Equal(primeiroSchema, configuracao.SchemaVersao);
+
+            segunda.Executar();
+            Assert.Equal(segundaUri, transporte.UriCapturada);
+            Assert.Equal(segundoSchema, configuracao.SchemaVersao);
+        }
+
         [Fact]
         public void DeveSelecionarVersao102PeloObjetoDeConsultaAdn()
         {
@@ -133,5 +185,28 @@ namespace Unimake.DFe.Test.NFSe.Servicos
 
         private static ServicoNFSe CriarServico(Type tipo, XmlDocument xml, Configuracao configuracao) =>
             (ServicoNFSe)Activator.CreateInstance(tipo, xml, configuracao);
+
+        private sealed class TransporteCaptura : IApiTransportExecutor
+        {
+            internal string UriCapturada { get; private set; }
+
+            public TransportResponse Execute(TransportRequest request)
+            {
+                UriCapturada = request.RequestUri;
+                var nfse = new XmlDocument();
+                var raiz = nfse.AppendChild(nfse.CreateElement("NFSe", NfseNs.Ns));
+                var info = raiz.AppendChild(nfse.CreateElement("infNFSe", NfseNs.Ns));
+                info.AppendChild(nfse.CreateElement("nNFSe", NfseNs.Ns)).InnerText = "1";
+                var json = JsonConvert.SerializeObject(new { nfseXmlGZipB64 = Compress.GZIPCompress(nfse) });
+                return new TransportResponse
+                {
+                    StatusCode = HttpStatusCode.OK,
+                    HttpResponseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(json, Encoding.UTF8, "application/json")
+                    }
+                };
+            }
+        }
     }
 }
