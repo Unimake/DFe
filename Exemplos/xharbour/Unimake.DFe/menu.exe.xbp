@@ -51,6 +51,16 @@ MYC_FLAGS =
 MYDEFINES = 
 MYPRG_FLAGS = 
 
+[AACBSGerarDarfAdquirente.prg]
+MYC_FLAGS =
+MYDEFINES =
+MYPRG_FLAGS =
+
+[AACBSGerarDarfContribuinte.prg]
+MYC_FLAGS =
+MYDEFINES =
+MYPRG_FLAGS =
+
 [AACBSConsultarSituacao.prg]
 MYC_FLAGS = 
 MYDEFINES = 

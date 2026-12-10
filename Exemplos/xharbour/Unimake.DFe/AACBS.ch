@@ -10,5 +10,10 @@
 #define AACBS_URL             6
 #define AACBS_EXPIRACAO       7
 #define AACBS_XML             8
+#define AACBS_CHAVES          9
+#define AACBS_VALORES_PARCIAIS 10
+#define AACBS_OPCAO_PAGAMENTO  11
+#define AACBS_PA              12
+#define AACBS_VALOR_PARCIAL   13
 
 #endif

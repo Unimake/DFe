@@ -6,7 +6,7 @@
 #endif
 
 Function AACBSNovoContexto()
-Return { "", "", "", 1, "", "", "", "" }
+Return { "", "", "", 1, "", "", "", "", {}, {}, "PAGAMENTO_TOTAL", "", "" }
 
 Function AACBSExemplos()
    Local aContexto := AACBSNovoContexto()
@@ -17,6 +17,8 @@ Function AACBSExemplos()
       "Autenticar (opcional; as consultas ja autenticam na DLL)", ;
       "1. Solicitar debitos", ;
       "1. Solicitar creditos", ;
+      "1. Solicitar DARF RAD (adquirente)", ;
+      "1. Solicitar DARF PCONT (contribuinte)", ;
       "2. Consultar situacao do tiquete", ;
       "3. Consultar link e expiracao", ;
       "4. Baixar arquivo de retorno", ;
@@ -27,9 +29,9 @@ Function AACBSExemplos()
    Do While .T.
       Cls
       @ 0, 1 Say "AACBS - Apuracao Assistida da CBS | Producao Beta"
-      @ 1, 1 Say "Consultas incrementais. Cada escolha executa uma etapa, sem polling."
+      @ 1, 1 Say "Cada escolha executa uma etapa. DARFs exigem confirmacao, sem polling."
       nOpcao := AChoice(3, 1, Min(16, MaxRow() - 3), MaxCol() - 1, aOpcoes)
-      If LastKey() == 27 .or. nOpcao == 11
+      If LastKey() == 27 .or. nOpcao == Len(aOpcoes)
          Exit
       Endif
       Do Case
@@ -44,14 +46,22 @@ Function AACBSExemplos()
       Case nOpcao == 5
          AACBSConsultarCreditos(aContexto)
       Case nOpcao == 6
-         AACBSConsultarSituacao(aContexto)
+         If AACBSInformarDarf(aContexto, .T.)
+            AACBSGerarDarfAdquirente(aContexto)
+         Endif
       Case nOpcao == 7
-         AACBSConsultarLink(aContexto)
+         If AACBSInformarDarf(aContexto, .F.)
+            AACBSGerarDarfContribuinte(aContexto)
+         Endif
       Case nOpcao == 8
-         AACBSBaixarArquivo(aContexto)
+         AACBSConsultarSituacao(aContexto)
       Case nOpcao == 9
-         AACBSExibirResumo(aContexto[AACBS_XML])
+         AACBSConsultarLink(aContexto)
       Case nOpcao == 10
+         AACBSBaixarArquivo(aContexto)
+      Case nOpcao == 11
+         AACBSExibirResumo(aContexto[AACBS_XML])
+      Case nOpcao == 12
          AACBSSalvarXML(aContexto)
       Endcase
    Enddo
@@ -103,12 +113,12 @@ Static Function AACBSInformarContexto(aContexto)
    Local cCnpj := "", cTipo := "", cTiquete := "", cUrl := "", cExpira := ""
    Cls
    ? "Base da matriz: exatamente 8 digitos, preservando zeros."
-   ? "Familia: 1=Debitos, 2=Creditos. Tiquete pode ficar vazio para abrir consulta."
+   ? "Familia: 1=Debitos, 2=Creditos, 5=RAD, 6=PCONT."
    ? "Ao retomar, copie os dados da mesma solicitacao. Nada sera chamado agora."
    Accept "CNPJ base: " To cCnpj
-   Accept "Familia (1 ou 2): " To cTipo
-   If !AACBSBaseValida(cCnpj) .or. !(cTipo == "1" .or. cTipo == "2")
-      AACBSExibirResumo("Contexto invalido. Informe base de 8 digitos e familia 1 ou 2.")
+   Accept "Familia (1, 2, 5 ou 6): " To cTipo
+   If !AACBSBaseValida(cCnpj) .or. !(cTipo == "1" .or. cTipo == "2" .or. cTipo == "5" .or. cTipo == "6")
+      AACBSExibirResumo("Contexto invalido. Informe base de 8 digitos e familia 1, 2, 5 ou 6.")
       Return NIL
    Endif
    Accept "Tiquete (opcional na abertura): " To cTiquete
@@ -183,8 +193,9 @@ Function AACBSValidarContexto(aContexto, lDownload)
       AACBSExibirResumo("Informe o CNPJ base da matriz com exatamente 8 digitos. Nao use 14 digitos.")
       Return .F.
    Endif
-   If !(aContexto[AACBS_TIPO] == 1 .or. aContexto[AACBS_TIPO] == 2)
-      AACBSExibirResumo("Este exemplo contempla arquivos de debitos ou creditos.")
+   If !(aContexto[AACBS_TIPO] == 1 .or. aContexto[AACBS_TIPO] == 2 .or. ;
+        aContexto[AACBS_TIPO] == 5 .or. aContexto[AACBS_TIPO] == 6)
+      AACBSExibirResumo("Este exemplo contempla arquivos de debitos, creditos, RAD ou PCONT.")
       Return .F.
    Endif
    If lDownload
@@ -194,6 +205,215 @@ Function AACBSValidarContexto(aContexto, lDownload)
       Endif
    Endif
 Return .T.
+
+* Parametros sao textos/arrays em memoria. Nao converter dinheiro com Val().
+Static Function AACBSInformarDarf(aContexto, lAdquirente)
+   Local aPedido := AClone(aContexto), cOpcao := "", cItem := ""
+   Local nI
+   Cls
+   ? IIf(lAdquirente, "AACBS - Parametros de DARF RAD", "AACBS - Parametros de DARF PCONT")
+   ? "CNPJ base atual: " + aContexto[AACBS_CNPJ]
+   ? "A abertura sera confirmada em seguida. Nenhum pagamento sera efetuado."
+   If lAdquirente
+      aPedido[AACBS_CHAVES] := {}
+      aPedido[AACBS_VALORES_PARCIAIS] := {}
+      ? "Informe de 1 a 99 chaves distintas, na ordem desejada (44 caracteres)."
+      Do While Len(aPedido[AACBS_CHAVES]) < 99
+         Accept "Chave DFE (Enter encerra a lista): " To cItem
+         If Empty(cItem)
+            Exit
+         Endif
+         AAdd(aPedido[AACBS_CHAVES], cItem)
+      Enddo
+   Else
+      Accept "Periodo de apuracao (MM/AAAA): " To cItem
+      aPedido[AACBS_PA] := cItem
+   Endif
+   Accept "Opcao global: T=TOTAL, P=PARCIAL (Enter cancela): " To cOpcao
+   Do Case
+   Case cOpcao == "T" .or. cOpcao == "t"
+      aPedido[AACBS_OPCAO_PAGAMENTO] := "PAGAMENTO_TOTAL"
+   Case cOpcao == "P" .or. cOpcao == "p"
+      aPedido[AACBS_OPCAO_PAGAMENTO] := "PAGAMENTO_PARCIAL"
+      ? "Valores textuais com ponto decimal, ate 2 casas; sem arredondamento."
+      If lAdquirente
+         For nI := 1 To Len(aPedido[AACBS_CHAVES])
+            ? "Chave " + LTrim(Str(nI)) + ": " + aPedido[AACBS_CHAVES][nI]
+            Accept "Valor parcial desta chave: " To cItem
+            AAdd(aPedido[AACBS_VALORES_PARCIAIS], cItem)
+         Next
+      Else
+         Accept "Valor parcial: " To cItem
+         aPedido[AACBS_VALOR_PARCIAL] := cItem
+      Endif
+   Otherwise
+      Return .F.
+   Endcase
+   If !AACBSValidarDarf(aPedido, lAdquirente)
+      Return .F.
+   Endif
+   aContexto[AACBS_CHAVES] := aPedido[AACBS_CHAVES]
+   aContexto[AACBS_VALORES_PARCIAIS] := aPedido[AACBS_VALORES_PARCIAIS]
+   aContexto[AACBS_OPCAO_PAGAMENTO] := aPedido[AACBS_OPCAO_PAGAMENTO]
+   aContexto[AACBS_PA] := aPedido[AACBS_PA]
+   aContexto[AACBS_VALOR_PARCIAL] := aPedido[AACBS_VALOR_PARCIAL]
+Return .T.
+
+Function AACBSValidarValorParcial(cValor)
+   Local nI, nPonto := 0, cInteiro
+   If ValType(cValor) != "C"
+      Return .F.
+   Endif
+   If Empty(cValor)
+      Return .F.
+   Endif
+   For nI := 1 To Len(cValor)
+      If SubStr(cValor, nI, 1) == "."
+         If nPonto != 0
+            Return .F.
+         Endif
+         nPonto := nI
+      ElseIf !(SubStr(cValor, nI, 1) $ "0123456789")
+         Return .F.
+      Endif
+   Next
+   If nPonto != 0
+      If nPonto == 1 .or. Len(cValor) - nPonto < 1 .or. Len(cValor) - nPonto > 2
+         Return .F.
+      Endif
+      cInteiro := Left(cValor, nPonto - 1)
+   Else
+      cInteiro := cValor
+   Endif
+   Do While Len(cInteiro) > 1 .and. Left(cInteiro, 1) == "0"
+      cInteiro := SubStr(cInteiro, 2)
+   Enddo
+Return Len(cInteiro) <= 16
+
+Function AACBSValidarDarf(aContexto, lAdquirente)
+   Local nI, nJ, cPa
+   If !AACBSBaseValida(aContexto[AACBS_CNPJ])
+      AACBSExibirResumo("Informe o CNPJ base da matriz com exatamente 8 digitos.")
+      Return .F.
+   Endif
+   If ValType(aContexto[AACBS_OPCAO_PAGAMENTO]) != "C"
+      AACBSExibirResumo("Opcao global deve ser PAGAMENTO_TOTAL ou PAGAMENTO_PARCIAL.")
+      Return .F.
+   Endif
+   If !(aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_TOTAL" .or. ;
+        aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_PARCIAL")
+      AACBSExibirResumo("Opcao global deve ser PAGAMENTO_TOTAL ou PAGAMENTO_PARCIAL.")
+      Return .F.
+   Endif
+   If lAdquirente
+      If ValType(aContexto[AACBS_CHAVES]) != "A"
+         AACBSExibirResumo("RAD exige uma lista de chaves DFE.")
+         Return .F.
+      Endif
+      If Len(aContexto[AACBS_CHAVES]) < 1 .or. Len(aContexto[AACBS_CHAVES]) > 99
+         AACBSExibirResumo("RAD exige de 1 a 99 chaves DFE.")
+         Return .F.
+      Endif
+      For nI := 1 To Len(aContexto[AACBS_CHAVES])
+         If ValType(aContexto[AACBS_CHAVES][nI]) != "C"
+            AACBSExibirResumo("Cada chave DFE deve ser um texto de 44 caracteres.")
+            Return .F.
+         Endif
+         If Len(aContexto[AACBS_CHAVES][nI]) != 44
+            AACBSExibirResumo("Cada chave DFE deve ter exatamente 44 caracteres.")
+            Return .F.
+         Endif
+         For nJ := 1 To nI - 1
+            If aContexto[AACBS_CHAVES][nI] == aContexto[AACBS_CHAVES][nJ]
+               AACBSExibirResumo("Nao repita chaves DFE no mesmo pedido RAD.")
+               Return .F.
+            Endif
+         Next
+      Next
+      If aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_PARCIAL"
+         If ValType(aContexto[AACBS_VALORES_PARCIAIS]) != "A"
+            AACBSExibirResumo("RAD parcial exige uma lista de valores textuais.")
+            Return .F.
+         Endif
+         If Len(aContexto[AACBS_VALORES_PARCIAIS]) != Len(aContexto[AACBS_CHAVES])
+            AACBSExibirResumo("Informe exatamente um valor parcial por chave, na mesma ordem.")
+            Return .F.
+         Endif
+         For nI := 1 To Len(aContexto[AACBS_VALORES_PARCIAIS])
+            If !AACBSValidarValorParcial(aContexto[AACBS_VALORES_PARCIAIS][nI])
+               AACBSExibirResumo("Valor parcial invalido: use texto nao negativo, ponto, ate 16 inteiros e 2 casas.")
+               Return .F.
+            Endif
+         Next
+      Endif
+   Else
+      cPa := aContexto[AACBS_PA]
+      If ValType(cPa) != "C"
+         AACBSExibirResumo("PA deve ser um texto MM/AAAA com mes valido.")
+         Return .F.
+      Endif
+      If Len(cPa) != 7 .or. SubStr(cPa, 3, 1) != "/"
+         AACBSExibirResumo("PA deve estar no formato MM/AAAA com mes valido.")
+         Return .F.
+      Endif
+      For nI := 1 To Len(cPa)
+         If nI != 3 .and. !(SubStr(cPa, nI, 1) $ "0123456789")
+            AACBSExibirResumo("PA deve estar no formato MM/AAAA com mes valido.")
+            Return .F.
+         Endif
+      Next
+      If Left(cPa, 2) < "01" .or. Left(cPa, 2) > "12"
+         AACBSExibirResumo("PA deve estar no formato MM/AAAA com mes valido.")
+         Return .F.
+      Endif
+      If aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_PARCIAL"
+         If !AACBSValidarValorParcial(aContexto[AACBS_VALOR_PARCIAL])
+            AACBSExibirResumo("Valor parcial invalido: use texto nao negativo, ponto, ate 16 inteiros e 2 casas.")
+            Return .F.
+         Endif
+      Endif
+   Endif
+Return .T.
+
+Function AACBSConfirmarDarf(aContexto, cOperacao)
+   Local nI, nTecla
+   Cls
+   ? "CONFIRMAR ABERTURA DE DARF " + cOperacao + " | Producao Beta"
+   ? "CNPJ base: " + aContexto[AACBS_CNPJ]
+   ? "Opcao global: " + aContexto[AACBS_OPCAO_PAGAMENTO]
+   If cOperacao == "RAD"
+      For nI := 1 To Len(aContexto[AACBS_CHAVES])
+         ? LTrim(Str(nI)) + ": " + aContexto[AACBS_CHAVES][nI]
+         If aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_PARCIAL"
+            ? "Valor parcial: " + aContexto[AACBS_VALORES_PARCIAIS][nI]
+         Endif
+         * Mantem lotes grandes revisaveis em um console pequeno.
+         If nI % 5 == 0 .and. nI < Len(aContexto[AACBS_CHAVES])
+            ? "Enter continua a revisao; qualquer outra tecla cancela."
+            If Inkey(0) != 13
+               Return .F.
+            Endif
+            Cls
+         Endif
+      Next
+   Else
+      ? "PA: " + aContexto[AACBS_PA]
+      If aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_PARCIAL"
+         ? "Valor parcial: " + aContexto[AACBS_VALOR_PARCIAL]
+      Endif
+   Endif
+   ? "Abrir solicitacao real? S=SIM, qualquer outra tecla=NAO (padrao)."
+   ? "Sem pagamento automatico. Se o resultado for incerto, reconciliar antes de repetir."
+   nTecla := Inkey(0)
+Return nTecla == Asc("S") .or. nTecla == Asc("s")
+
+Function AACBSLimparAbertura(aContexto, nTipo)
+   aContexto[AACBS_TIPO] := nTipo
+   aContexto[AACBS_TIQUETE] := ""
+   aContexto[AACBS_URL] := ""
+   aContexto[AACBS_EXPIRACAO] := ""
+   aContexto[AACBS_XML] := ""
+Return NIL
 
 Function AACBSCriarConfiguracao(aContexto, lExigirCredenciais)
    Local oConfiguracao
@@ -230,7 +450,7 @@ Function AACBSExibirRetorno(oServico, aContexto, cTitulo)
    aContexto[AACBS_XML] := oServico:RetornoWSString
    AACBSExibirResumo(cTitulo + cNL + "HTTP fiscal/download: " + ;
       LTrim(Str(oServico:HttpStatusCode)) + cNL + ;
-      "Confira os erros de negocio no XML. Lista de apuracao vazia pode ser valida." + ;
+      "Confira o recibo, o resultado final e os erros de negocio no XML." + ;
       cNL + cNL + aContexto[AACBS_XML])
 Return NIL
 
@@ -301,7 +521,8 @@ Function AACBSExibirFalha(oErro, nEtapa, lXMLPreservado, nHRESULT)
       IIf(lXMLPreservado == .T., "XML fiscal preservado em memoria; use Visualizar/Salvar ultimo XML fiscal." + cNL, "") + ;
       "Nao foi possivel concluir a operacao. Confira os campos, a instalacao COM, " + ;
       "o ambiente e o acesso a rede. Uma falha tecnica nao confirma credencial invalida. " + ;
-      "Nao houve repeticao automatica. Confira o tiquete existente antes de abrir nova consulta.")
+      "Nao houve repeticao automatica. Reconcilie uma abertura inconclusiva antes de reenviar. " + ;
+      "Um tiquete de outra solicitacao nao identifica esta tentativa.")
 Return NIL
 
 Static Function AACBSSalvarXML(aContexto)

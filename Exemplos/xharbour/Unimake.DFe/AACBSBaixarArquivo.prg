@@ -38,7 +38,7 @@ Function AACBSBaixarArquivo(aContexto)
       * Preservar o XML antes de ler Result: uma falha local nao desfaz a chamada.
       aContexto[AACBS_XML] := oServico:RetornoWSString
       nEtapa := 6
-      AACBSExibirRetorno(oServico, aContexto, "Arquivo convertido para XML. Uma lista vazia pode ser valida.")
+      AACBSExibirRetorno(oServico, aContexto, "Arquivo convertido para XML. Confira a familia e o resultado final, inclusive cdRetorno nos DARFs.")
       Endif
    Catch oErro
       AACBSExibirFalha(oErro, nEtapa, !Empty(aContexto[AACBS_XML]), nHRESULT)
