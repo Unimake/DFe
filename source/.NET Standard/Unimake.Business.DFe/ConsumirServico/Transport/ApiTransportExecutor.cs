@@ -74,8 +74,11 @@ namespace Unimake.Business.DFe.ConsumirServico.Transport
                 client.DefaultRequestHeaders.Add(header.Key, header.Value);
             }
 
-            ServicePointManager.Expect100Continue = request.Expect100Continue;
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+            if (request.ConfigureServicePointManager)
+            {
+                ServicePointManager.Expect100Continue = request.Expect100Continue;
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+            }
 
             return client;
         }
