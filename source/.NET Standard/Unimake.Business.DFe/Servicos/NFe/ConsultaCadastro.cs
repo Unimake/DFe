@@ -2,7 +2,9 @@
 using System.Runtime.InteropServices;
 #endif
 using System;
+using System.Net;
 using System.Xml;
+using Unimake.Business.DFe.Lookup;
 using Unimake.Business.DFe.Servicos.Interop;
 using Unimake.Business.DFe.Utility;
 using Unimake.Business.DFe.Xml.NFe;
@@ -20,7 +22,42 @@ namespace Unimake.Business.DFe.Servicos.NFe
 #endif
     public class ConsultaCadastro : ServicoBase, IInteropService<ConsCadBase>
     {
+        private const string NamespaceNFe = "http://www.portalfiscal.inf.br/nfe";
+        private InfCons consultaCnpj;
+
         #region Protected Methods
+
+        /// <inheritdoc/>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        protected override void Inicializar(XmlDocument conteudoXML, Configuracao configuracao)
+        {
+            consultaCnpj = null;
+            LimparRetornoWS();
+            if (configuracao != null && PermiteConsultaAlternativa(configuracao.TipoDFe))
+            {
+                var consulta = XMLUtility.Deserializar<ConsCad>(conteudoXML);
+                var uf = (int)(consulta.InfCons?.UF ?? 0);
+                if (consulta.Versao == "2.00" && uf >= 11 && uf <= 53 && !string.IsNullOrWhiteSpace(consulta.InfCons.CNPJ))
+                {
+                    consultaCnpj = consulta.InfCons;
+                }
+            }
+
+            base.Inicializar(conteudoXML, configuracao);
+        }
+
+        private bool PermiteConsultaAlternativa(TipoDFe tipoConfigurado)
+        {
+            var classe = GetType();
+            // Os construtores herdados também aceitam a configuração padrão, que aponta para NF-e.
+            var usaNFe = tipoConfigurado == TipoDFe.NFe;
+            return (classe == typeof(ConsultaCadastro) && usaNFe) ||
+                   (classe == typeof(NFCe.ConsultaCadastro) && (usaNFe || tipoConfigurado == TipoDFe.NFCe)) ||
+                   (classe == typeof(CTe.ConsultaCadastro) && (usaNFe || tipoConfigurado == TipoDFe.CTe)) ||
+                   (classe == typeof(CTeOS.ConsultaCadastro) && (usaNFe || tipoConfigurado == TipoDFe.CTeOS));
+        }
 
         /// <summary>
         /// Definir o valor de algumas das propriedades do objeto "Configuracoes"
@@ -39,7 +76,14 @@ namespace Unimake.Business.DFe.Servicos.NFe
                 Configuracoes.TipoAmbiente = TipoAmbiente.Producao;
                 Configuracoes.TipoEmissao = TipoEmissao.Normal;
 
-                base.DefinirConfiguracao();
+                if (consultaCnpj == null)
+                {
+                    base.DefinirConfiguracao();
+                }
+                else
+                {
+                    Configuracoes.Carregar(nameof(ConsultaCadastro), null, permitirConsultaCadastroSemRota: true);
+                }
             }
         }
 
@@ -163,7 +207,92 @@ namespace Unimake.Business.DFe.Servicos.NFe
 #endif
         public override void Executar()
         {
-            base.Executar();
+            LimparRetornoWS();
+            if (consultaCnpj != null && !Configuracoes.IsAPI && string.IsNullOrWhiteSpace(
+                Configuracoes.TipoAmbiente == TipoAmbiente.Homologacao ? Configuracoes.WebEnderecoHomologacao : Configuracoes.WebEnderecoProducao))
+            {
+                ExecutarConsultaAlternativa(null);
+                return;
+            }
+
+            try
+            {
+                base.Executar();
+                AjustarRetornoSefaz();
+            }
+            catch (Exception ex) when (consultaCnpj != null)
+            {
+                if (!EhFalhaTecnica(ex))
+                {
+                    throw;
+                }
+                ExecutarConsultaAlternativa(ex);
+                return;
+            }
+
+            if (consultaCnpj != null && DeveConsultarAlternativa())
+            {
+                ExecutarConsultaAlternativa(null);
+            }
+        }
+
+        private bool EhFalhaTecnica(Exception ex)
+        {
+            if (ex is CertificadoDigitalException || ex is ValidarXMLException)
+            {
+                return false;
+            }
+
+            return (int)UltimoHttpSoap >= 500 ||
+                   (UltimoHttpSoap == HttpStatusCode.OK && (ex is ValidarXMLRetornoException || ex is XmlException)) ||
+                   (ex is WebException web && (web.Status == WebExceptionStatus.Timeout ||
+                                               web.Status == WebExceptionStatus.ConnectFailure ||
+                                               web.Status == WebExceptionStatus.ReceiveFailure));
+        }
+
+        private bool DeveConsultarAlternativa()
+        {
+            var raiz = RetornoWSXML?.DocumentElement;
+            var status = raiz?.SelectSingleNode("./*[local-name()='infCons' and namespace-uri()='" + NamespaceNFe +
+                                               "']/*[local-name()='cStat' and namespace-uri()='" + NamespaceNFe + "']");
+            if (raiz?.LocalName == "retConsCad" && raiz.NamespaceURI == NamespaceNFe &&
+                int.TryParse(status?.InnerText, out var codigo) && codigo > 0)
+            {
+                return ClassificadorDisponibilidade.EhIndisponibilidadeFiscal(codigo);
+            }
+
+            return (int)HttpStatusCode >= 500 || HttpStatusCode == HttpStatusCode.OK;
+        }
+
+        private void ExecutarConsultaAlternativa(Exception falhaSefaz)
+        {
+            RetConsCad retorno;
+            var status = HttpStatusCode.OK;
+            try
+            {
+                retorno = ConsultaCadastroCnpjWs.Consultar(consultaCnpj, Configuracoes);
+            }
+            catch (PessoaLookupException)
+            {
+                retorno = ConsultaCadastroCnpjWs.SemDados(consultaCnpj);
+                status = 0;
+            }
+
+            var xml = retorno.GerarXML();
+            SessaoObservacaoDisponibilidade.ConcluirTentativaFiscalAntesDaConsultaAlternativa(
+                Configuracoes, RetornoWSXML, HttpStatusCode != 0 ? HttpStatusCode : UltimoHttpSoap, falhaSefaz);
+            RetornoWSXML = xml;
+            RetornoWSString = xml.OuterXml;
+            RetornoWSRawString = null;
+            HttpStatusCode = status;
+        }
+
+        private void AjustarRetornoSefaz()
+        {
+            if (RetornoWSXML == null)
+            {
+                return;
+            }
 
             //Mato Grosso do Sul está retornando o XML da consulta cadastro fora do padrão, vou ter que intervir neste ponto para fazer a correção
             if (Configuracoes.CodigoUF == (int)UFBrasil.MT)

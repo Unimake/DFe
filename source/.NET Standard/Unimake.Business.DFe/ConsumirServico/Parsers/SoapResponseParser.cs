@@ -168,7 +168,7 @@ namespace Unimake.Business.DFe.ConsumirServico.Parsers
 
             if (retornoXml.GetElementsByTagName(tagRetorno)[0] == null)
             {
-                throw new Exception("Não foi possível localizar a tag <" + tagRetorno + "> no XML retornado pelo web-service.\r\n\r\n" +
+                throw new ValidarXMLRetornoException("Não foi possível localizar a tag <" + tagRetorno + "> no XML retornado pelo web-service.\r\n\r\n" +
                     "Conteúdo retornado pelo servidor:\r\n\r\n" + retornoXml.InnerXml);
             }
 

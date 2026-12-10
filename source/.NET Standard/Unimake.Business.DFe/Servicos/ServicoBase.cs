@@ -207,6 +207,8 @@ namespace Unimake.Business.DFe.Servicos
         /// </summary>
         public HttpStatusCode HttpStatusCode { get; protected set; }
 
+        private protected HttpStatusCode UltimoHttpSoap { get; private set; }
+
         /// <summary>
         /// Conteúdo do XML original, para os que tem assinatura este está sem. Original conforme foi criado.
         /// </summary>
@@ -242,6 +244,7 @@ namespace Unimake.Business.DFe.Servicos
         /// <summary>Descarta o retorno armazenado antes de uma nova tentativa de execução.</summary>
         private protected void LimparRetornoWS()
         {
+            UltimoHttpSoap = 0;
             RetornoWSString = null;
             RetornoWSRawString = null;
             RetornoWSXML = null;
@@ -297,14 +300,20 @@ namespace Unimake.Business.DFe.Servicos
                 var soap = new ConfiguracaoWSSoapMapper().Map(Configuracoes);
                 var conteudoXMLAssinado = ConteudoXMLAssinado;
 
-                var consumirWS = new ConsumirWS();
-                consumirWS.ExecutarServico(conteudoXMLAssinado, soap, Configuracoes.CertificadoDigital);
-
-                RetornoWSString = consumirWS.RetornoServicoString;
-                RetornoWSXML = consumirWS.RetornoServicoXML;
-                HttpStatusCode = consumirWS.HttpStatusCode;
-
-                consumirWS.Dispose();
+                using (var consumirWS = new ConsumirWS())
+                {
+                    try
+                    {
+                        consumirWS.ExecutarServico(conteudoXMLAssinado, soap, Configuracoes.CertificadoDigital);
+                        RetornoWSString = consumirWS.RetornoServicoString;
+                        RetornoWSXML = consumirWS.RetornoServicoXML;
+                        HttpStatusCode = consumirWS.HttpStatusCode;
+                    }
+                    finally
+                    {
+                        UltimoHttpSoap = consumirWS.HttpStatusCode;
+                    }
+                }
             }
         }
 

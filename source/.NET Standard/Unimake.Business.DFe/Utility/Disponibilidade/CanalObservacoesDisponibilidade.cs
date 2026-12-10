@@ -132,6 +132,16 @@ namespace Unimake.Business.DFe.Utility
         public void Falhar(Exception exception, HttpStatusCode httpStatusCode = 0)
             => Finalizar(null, httpStatusCode, exception);
 
+        internal static void ConcluirTentativaFiscalAntesDaConsultaAlternativa(Configuracao configuracao,
+            XmlDocument retorno, HttpStatusCode httpStatusCode, Exception exception)
+        {
+            var sessao = Atual.Value;
+            if (sessao != null && ReferenceEquals(sessao.configuracao, configuracao))
+            {
+                sessao.Finalizar(retorno, httpStatusCode, exception);
+            }
+        }
+
         private void Finalizar(XmlDocument retorno, HttpStatusCode httpStatusCode, Exception exception)
         {
             if (Volatile.Read(ref descartada) != 0 || Interlocked.Exchange(ref finalizada, 1) != 0) return;

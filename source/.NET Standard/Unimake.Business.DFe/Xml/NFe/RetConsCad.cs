@@ -198,6 +198,8 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
     public class InfCad
     {
+        private int? cSit;
+
         /// <summary>
         /// Número da inscrição estadual do contribuinte
         /// </summary>
@@ -224,10 +226,15 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         /// <summary>
         /// Situação cadastral do contribuinte:
-        /// 0 - Não habilitado, 1 - Habilitado
+        /// 0 - Não habilitado, 1 - Habilitado.
+        /// -1 - Situação desconhecida em consulta parcial, omitida no XML.
         /// </summary>
         [XmlElement("cSit")]
-        public int CSit { get; set; }
+        public int CSit
+        {
+            get => cSit ?? (IE == string.Empty ? -1 : 0);
+            set => cSit = value;
+        }
 
         /// <summary>
         /// Indicador de contribuinte credenciado a emitir NFe/NFCe:
@@ -339,6 +346,10 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         public bool ShouldSerializeCNPJ() => !string.IsNullOrWhiteSpace(CNPJ);
         public bool ShouldSerializeCPF() => !string.IsNullOrWhiteSpace(CPF);
+        public bool ShouldSerializeCSit() => CSit != -1;
+        public bool ShouldSerializeDIniAtivField() => DIniAtiv != default;
+        public bool ShouldSerializeDUltSitField() => DUltSit != default;
+        public bool ShouldSerializeDBaixaField() => DBaixa != default;
 
         #endregion
     }
@@ -396,5 +407,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// </summary>
         [XmlElement("CEP")]
         public string CEP { get; set; }
+
+        public bool ShouldSerializeCMun() => CMun != 0;
     }
 }

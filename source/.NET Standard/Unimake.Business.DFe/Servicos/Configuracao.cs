@@ -166,7 +166,8 @@ namespace Unimake.Business.DFe.Servicos
         /// <param name="doc">Documento XML</param>
         /// <param name="arqConfig">Nome do arquivo de configuração</param>
         /// <param name="lerConfigPadrao">Efetua a leitura do XML que contem as configurações padrões?</param>
-        private void LerConfig(XmlDocument doc, string arqConfig, bool lerConfigPadrao)
+        /// <param name="permitirConsultaCadastroSemRota">Permite inicializar a Consulta Cadastro para usar a fonte alternativa quando faltar a rota.</param>
+        private void LerConfig(XmlDocument doc, string arqConfig, bool lerConfigPadrao, bool permitirConsultaCadastroSemRota = false)
         {
             if (lerConfigPadrao && doc.GetElementsByTagName("Servicos")[0] != null)
             {
@@ -450,18 +451,31 @@ namespace Unimake.Business.DFe.Servicos
 
             if (!achouConfigVersao)
             {
+                if (permitirConsultaCadastroSemRota && doc.GetElementsByTagName(NomeTagServico).Count == 0)
+                {
+                    return;
+                }
+
                 throw new Exception("Não foi localizado as configurações para a versão de schema " + SchemaVersao + " no arquivo de configuração do serviço de " + TipoDFe.ToString() + ".\r\n\r\n" + arqConfig);
             }
             else
             {
                 if (Servico == Servico.NFeConsultaCadastro)
                 {
-                    //Estados que não disponibilizam a coinsulta cadastro e que usam SVRS, como SVRS tem a consulta mas não para estes estados, tenho que tratar a exceção manualmente, conforma baixo.
-                    if (CodigoUF.Equals(14) || CodigoUF.Equals(16) ||
+                    // O mesmo endpoint atende o RS e as UFs que delegam a Consulta Cadastro à SVRS.
+                    if (permitirConsultaCadastroSemRota && arqConfig.EndsWith(".SVRS.xml", StringComparison.OrdinalIgnoreCase) &&
+                        CodigoUF != (int)UFBrasil.AC && CodigoUF != (int)UFBrasil.ES && CodigoUF != (int)UFBrasil.PB &&
+                        CodigoUF != (int)UFBrasil.RN && CodigoUF != (int)UFBrasil.RS && CodigoUF != (int)UFBrasil.SC)
+                    {
+                        WebEnderecoProducao = WebEnderecoHomologacao = null;
+                    }
+
+                    // Preserva o comportamento das consultas que não usam a fonte alternativa.
+                    if (!permitirConsultaCadastroSemRota && (CodigoUF.Equals(14) || CodigoUF.Equals(16) ||
                         CodigoUF.Equals(33) || CodigoUF.Equals(11) ||
                         CodigoUF.Equals(15) || CodigoUF.Equals(22) ||
                         CodigoUF.Equals(27) || CodigoUF.Equals(18) ||
-                        CodigoUF.Equals(17))
+                        CodigoUF.Equals(17)))
                     {
                         throw new Exception(Nome + " não disponibiliza o serviço de " + Servico.GetAttributeDescription() + " para o ambiente de " + (TipoAmbiente == TipoAmbiente.Homologacao ? "homologação." : "produção."));
                     }
@@ -576,7 +590,8 @@ namespace Unimake.Business.DFe.Servicos
         /// Efetua a leitura do XML que contem configurações específicas de cada web-service e atribui o conteúdo nas propriedades do objeto "Configuracoes"
         /// </summary>
         /// <param name="xmlConfigEspecifico">Nome do XML de configuração específica embutido na DLL</param>
-        private void LerXmlConfigEspecifico(string xmlConfigEspecifico)
+        /// <param name="permitirConsultaCadastroSemRota">Permite inicializar a Consulta Cadastro sem rota SEFAZ.</param>
+        private void LerXmlConfigEspecifico(string xmlConfigEspecifico, bool permitirConsultaCadastroSemRota = false)
         {
             rotaNacionalCarregada = null;
             ConsultaNacionalPreparada = null;
@@ -632,7 +647,7 @@ namespace Unimake.Business.DFe.Servicos
                     temHeranca = true;
 
                     doc = BuscarArquivoConfiguracao(arqConfigHeranca);
-                    LerConfig(doc, arqConfigHeranca, true);
+                    LerConfig(doc, arqConfigHeranca, true, permitirConsultaCadastroSemRota);
 
                     doc = BuscarArquivoConfiguracao(xmlConfigEspecifico);
                 }
@@ -641,7 +656,7 @@ namespace Unimake.Business.DFe.Servicos
 
                 try
                 {
-                    LerConfig(doc, xmlConfigEspecifico, !temHeranca);
+                    LerConfig(doc, xmlConfigEspecifico, !temHeranca, permitirConsultaCadastroSemRota);
                 }
                 catch
                 {
@@ -1608,7 +1623,7 @@ namespace Unimake.Business.DFe.Servicos
                 : SchemaVersao;
         }
 
-        internal void Carregar(string nomeTagServico, XmlDocument conteudoNFSe)
+        internal void Carregar(string nomeTagServico, XmlDocument conteudoNFSe, bool permitirConsultaCadastroSemRota = false)
         {
             NomeTagServico = nomeTagServico;
 
@@ -1666,7 +1681,14 @@ namespace Unimake.Business.DFe.Servicos
                             WebEnderecoProducao = WebEnderecoHomologacao = null;
                         }
 
-                        LerXmlConfigEspecifico(GetConfigFile(elementArquivos.GetElementsByTagName("ArqConfig")[0].InnerText));
+                        if (permitirConsultaCadastroSemRota)
+                        {
+                            // A configuração pode ser reaproveitada em outra UF.
+                            WebEnderecoProducao = WebEnderecoHomologacao = null;
+                        }
+
+                        LerXmlConfigEspecifico(GetConfigFile(elementArquivos.GetElementsByTagName("ArqConfig")[0].InnerText),
+                            permitirConsultaCadastroSemRota);
 
                         break;
                     }
