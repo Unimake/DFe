@@ -6,16 +6,17 @@ mais recentes de CIOT e dos demais documentos. As pastas `APP` e `APP2` mantêm
 outros exemplos e não são os pontos de entrada desta implementação.
 
 O formulário principal contém as abas **Demais documentos**, com os 61 botões
-anteriores, e **AACBS**, com os campos e os botões deste fluxo. Criar a tela não
-autentica nem executa uma consulta. Os exemplos usam chamadas COM da DLL, como
-os demais programas do projeto.
+anteriores, e **AACBS**, com consultas de débitos/créditos e geração assíncrona
+de DARF RAD/PCONT. Criar a tela não autentica nem abre uma solicitação. Os
+exemplos usam chamadas COM da DLL, como os demais programas do projeto.
 
 ## Instalação necessária
 
 Visual FoxPro 9 é um aplicativo de **32 bits**. Instale e registre a versão
 INTEROP/COM da Unimake.DFe para **x86**, com suas dependências, em versão que
-contenha AACBS. Ter somente o pacote NuGet ou o registro COM de 64 bits não
-disponibiliza os ProgIDs ao FoxPro. O exemplo não registra DLLs nem modifica a
+contenha as classes AACBS de RAD e PCONT e os respectivos auxiliares COM. Ter
+somente o pacote NuGet ou o registro COM de 64 bits não disponibiliza os ProgIDs
+ao FoxPro. O exemplo não registra DLLs nem modifica a
 instalação de outros aplicativos.
 
 O fluxo usa **Produção Beta**, `TipoAmbiente = 1`, e acesso direto,
@@ -32,10 +33,14 @@ o exemplo não carrega certificado digital.
 | `aacbsautenticar.prg` | `AACBSAutenticar`: diagnóstico opcional da autenticação, com HTTP, código OAuth sanitizado e indicação de token utilizável. |
 | `aacbsconsultardebitos.prg` | `AACBSConsultarDebitos`: abre uma solicitação de débitos e recebe seu tíquete. |
 | `aacbsconsultarcreditos.prg` | `AACBSConsultarCreditos`: abre uma solicitação de créditos e recebe seu tíquete. |
+| `aacbsgerardarfadquirente.prg` | `AACBSGerarDarfAdquirente`: abre uma solicitação RAD para um lote de chaves DF-e. |
+| `aacbsgerardarfcontribuinte.prg` | `AACBSGerarDarfContribuinte`: abre uma solicitação PCONT para um período de apuração. |
 | `aacbsconsultarsituacao.prg` | `AACBSConsultarSituacao`: consulta o processamento do tíquete original. |
 | `aacbsconsultarlink.prg` | `AACBSConsultarLink`: obtém a URL assinada e sua expiração. |
 | `aacbsbaixararquivo.prg` | `AACBSBaixarArquivo`: baixa o arquivo e recebe o XML convertido e validado pela DLL. |
 
+São sete operações de negócio e um diagnóstico opcional de autenticação.
+**Salvar XML de retorno** é uma gravação local solicitada pelo usuário.
 `aacbscomum.prg` contém contexto, resultado, configuração e funções auxiliares.
 `aacbsinterface.prg` contém o painel e seus controles. Cada programa cria os
 objetos de XML e serviço e chama `Executar(modelo, configuracao)` uma única vez.
@@ -52,24 +57,78 @@ Não há implementação própria de HTTP, Basic ou Bearer no exemplo.
    transportados integralmente, sem aplicar `TRIM` às credenciais.
 2. Informe o **CNPJ base da matriz com oito dígitos**, preservando zeros iniciais.
    Um CNPJ completo de 14 dígitos é rejeitado, sem truncamento.
-3. Clique em **Solicitar débitos** ou **Solicitar créditos**. O retorno contém o
-   tíquete da solicitação; o arquivo de lançamentos será obtido em outra etapa.
-   A tela preenche o tíquete e a família e limpa o link anterior.
+3. Para consultas, clique em **Solicitar débitos** ou **Solicitar créditos**.
+   Para DARF, preencha o bloco RAD ou PCONT conforme a próxima seção e confirme
+   a abertura. O retorno inicial é um recibo; o arquivo será obtido em outra
+   etapa. Em uma abertura bem-sucedida, a tela preenche o tíquete e a família.
 4. Consulte a situação do mesmo tíquete. Se ainda estiver pendente ou em
    processamento, aguarde antes de consultar novamente. Quando estiver
    `CONCLUIDA`, consulte o link.
 5. Baixe o arquivo com a **mesma base, família e tíquete**. Confira os erros no
-   XML de retorno, além do HTTP. O XML pode conter `retArquivoDebitos` ou
-   `retArquivoCreditos` dentro de `retBaixarArquivoRetorno`.
+   XML de retorno, além do HTTP. O ramo dentro de `retBaixarArquivoRetorno`
+   depende da família original da solicitação, conforme a tabela abaixo.
 6. Use **Salvar XML de retorno** para gravá-lo explicitamente em uma pasta
    privada. O arquivo é gravado em UTF-8 sem BOM.
+
+| Família na tela e no contexto VFP | `TipoConsulta` | Ramo XML do arquivo |
+| --- | --- | --- |
+| Débitos | `1` | `retArquivoDebitos` |
+| Créditos | `2` | `retArquivoCreditos` |
+| DARF adquirente / RAD | `5` | `retArquivoDarfAdquirente` |
+| DARF contribuinte / PCONT | `6` | `retArquivoDarfContribuinte` |
+
+O download deste exemplo aceita somente as famílias `1`, `2`, `5` e `6`.
+Situação e link continuam sendo consultas explícitas do tíquete original;
+a família é preservada para selecionar o arquivo correto no download.
 
 Cada clique executa apenas a etapa escolhida. As chamadas são síncronas e os
 controles ficam bloqueados durante a execução. Não há polling, retentativas ou
 abertura automática de outra solicitação. Abrir novamente pode consumir limites
 e avançar o fluxo incremental: guarde o tíquete antes de fazer isso.
 
-**Testar autenticação é opcional.** As consultas obtêm e reutilizam o token na
+## Abrir um DARF RAD ou PCONT
+
+Os blocos RAD e PCONT ficam lado a lado na aba AACBS. Cada um tem sua própria
+opção **Total** ou **Parcial**. A geração exige confirmação antes de criar o
+serviço ou limpar o contexto anterior; a resposta padrão é **Não**. Cancelar
+preserva o último XML, tíquete, família, URL e expiração. Ao confirmar, a tela
+limpa o tíquete e o link anteriores antes da tentativa, para que eles não sejam
+confundidos com o resultado da nova abertura. Confirmar a geração autoriza um
+único POST; não inicia situação, link ou download automaticamente.
+
+| Preenchimento | RAD — adquirente | PCONT — contribuinte |
+| --- | --- | --- |
+| Identificação | De 1 a 99 chaves DF-e, uma por linha, cada uma com 44 caracteres, sem duplicadas e na ordem desejada. | Período de apuração no formato `MM/AAAA`, com mês de `01` a `12`. |
+| Total | Selecione **Total**. A lista de valores parciais fica fora do pedido. | Selecione **Total**. O valor parcial fica fora do pedido. |
+| Parcial | Selecione **Parcial** e informe um valor por linha, na mesma ordem e quantidade das chaves. | Selecione **Parcial** e informe o valor no campo de valor parcial. |
+
+Chaves e valores são textos. Preserve os zeros iniciais das chaves. Informe os
+valores com dígitos ASCII, ponto decimal quando necessário, até duas casas e
+até 16 dígitos inteiros significativos, sem separadores de milhar. Zero explícito,
+como `0.00`, é um valor informado; campo vazio não o substitui. No pagamento
+total, qualquer valor parcial residual é ignorado. O exemplo mantém o texto,
+sem conversão com `VAL` nem uso de `Currency` ou `Double` para transportar esses
+valores. A DLL aplica o contrato decimal sem arredondamento; a Receita decide
+a elegibilidade fiscal. No RAD, a situação pode informar
+`DADOS_PAGAMENTO_RAD_INVALIDOS`, inclusive quando o principal agregado não
+atingir o mínimo fiscal de R$ 10,00.
+
+HTTP **201** com `tiqueteSolicitacao` e `tEASegundos` confirma a abertura. A
+estimativa está no XML do recibo; `-1` significa estimativa indisponível. Esse
+recibo não contém o DARF final. Guarde o tíquete com família, CNPJ base,
+ambiente e contexto de acesso para retomar as etapas seguintes. O campo de
+URL de retorno para webhook é mantido vazio pelas funções deste exemplo; a tela não
+configura um webhook.
+
+Uma falha ou perda de resposta após a tentativa pode deixar o resultado
+indeterminado. Preserve os registros para conciliação antes de repetir o POST;
+não conclua que o DARF deixou de ser solicitado apenas porque o VFP apresentou
+uma exceção. O exemplo não faz retentativas nem usa um tíquete anterior como
+resultado da tentativa atual.
+
+## Autenticação e diagnóstico local
+
+**Testar autenticação é opcional.** Os serviços obtêm e reutilizam o token na
 DLL. O botão exibe somente HTTP, código OAuth permitido e indicação de token
 utilizável. Quando há cache, HTTP zero significa que não houve nova chamada.
 Token, XML de autenticação, descrição OAuth e URI de erro não são exibidos nem
@@ -94,10 +153,10 @@ Esse diagnóstico é opcional nas funções sem tela: atribua ao contexto um
 `Etapa`, `HttpStatusCode` e `CodigoVFP`. Contextos anteriores sem essa propriedade
 continuam aceitos.
 
-Se uma abertura de débitos ou créditos falhar, preserve os registros e reconcilie
-a tentativa antes de repetir o POST. A falha pode ocorrer após processamento
+Se uma abertura de débitos, créditos, RAD ou PCONT falhar, preserve os registros
+e reconcilie a tentativa antes de repetir o POST. A falha pode ocorrer após processamento
 remoto. Um tíquete de outra solicitação que permaneça nos campos da tela não
-identifica essa tentativa; não use um tíquete de débitos para consultar créditos.
+identifica essa tentativa; mantenha a família original do tíquete.
 O exemplo não consulta `ThrowHelper` para diagnosticar a falha e não exibe
 `Message`, `Details`, corpo remoto ou cabeçalhos.
 
@@ -124,6 +183,43 @@ Não os inclua em logs públicos ou no Git. Uma lista `apuracao` vazia pode ser
 um retorno válido de consulta incremental; não comprova a ausência de todo o
 histórico fiscal do contribuinte.
 
+## Interpretar o arquivo final de DARF
+
+O download HTTP **200** confirma a resposta do armazenamento. Confira também
+`cdRetorno` no ramo de RAD ou PCONT: um arquivo válido pode trazer erro de
+negócio, como `DFE_NAO_ENCONTRADO`, `VALOR_PARCIAL_SUPERIOR_DFE`,
+`CNPJ_NAO_ADQUIRENTE` ou `DADOS_DE_ENTRADA_INVALIDOS`. A DLL preserva o código
+e a mensagem da família selecionada, inclusive códigos com referência a DF-e
+no PCONT. O tíquete do arquivo deve ser idêntico ao do pedido de download.
+
+Para `DARF_GERADO`, leia os grupos com cuidado:
+
+- No RAD, `darf` e `informacoesPagamento` são opcionais, independentemente.
+  Confira a presença de cada grupo antes de acessar seus membros ou tratar o
+  resultado como uma guia completa. O resultado é do lote, sem individualizar
+  o desfecho de cada chave.
+- No PCONT, ambos os grupos são obrigatórios no sucesso. As informações de
+  pagamento incluem principal, multa, juros e total, inclusive zeros explícitos.
+- A data vem como `dataMaximaPagamento` ou `dataVencimento`, exatamente uma
+  delas, no formato civil `yyyy-MM-dd`. Preserve a variante recebida.
+- PIX, código de barras e link do PDF são textos do retorno. Preserve o link
+  inteiro e leia valores monetários pelas propriedades `...Field` textuais,
+  sem recalcular o total recebido.
+
+`dadosInvalidos` muda de formato conforme a fase. Na abertura e na situação,
+os itens são objetos com `Campo`, `Valor` e `Tipo` (`Texto = 1`, `Numero = 2`),
+projetados em XML como `dadosInvalidos/item` com `campo`, `valor` e atributo
+`tipo`. O valor numérico permanece texto para preservar sua grafia original.
+No arquivo final de DARF, os itens são textos; a lista é obrigatória em
+`DADOS_DE_ENTRADA_INVALIDOS` e pode aparecer nos demais erros. Ao usar COM,
+consulte `GetDadosInvalidosCount()` antes de chamar `GetDadosInvalidos(indice)`,
+cujos índices começam em zero. Interprete o tipo do item conforme a fase.
+
+O fluxo termina na leitura do arquivo final convertido e validado pela DLL.
+O exemplo não efetua pagamento, não acessa o link do PDF e não gera ou imprime
+uma guia a partir dos dados retornados. O contrato completo está em
+[DARF assíncrono](../../../docsplan/aacbs/contratos/DARF.md).
+
 ## Usar as funções sem a tela
 
 Execute a partir de `TreinamentoUnimake`, com a pasta `Progs` no caminho do VFP:
@@ -140,12 +236,60 @@ loRetorno = AACBSConsultarCreditos(loContexto)
 * Guardar loRetorno.Tiquete antes de passar a consulta de situacao.
 ```
 
+Para RAD parcial, as listas do contexto são `Collection` nativas do VFP, com
+índices de **1 a `Count`**. Preencha uma chave e um valor textual em cada posição:
+
+```foxpro
+loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+loContexto.ClientID = lcClientID
+loContexto.ClientSecret = lcClientSecret
+loContexto.Cnpj = lcCnpjBase
+loContexto.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+loContexto.ChavesDFE.Add(lcChaveDFE1)
+loContexto.ValoresParciais.Add("10.00")
+* Confirmar o efeito fiscal na aplicacao antes desta abertura.
+loRetorno = AACBSGerarDarfAdquirente(loContexto)
+* Persistir o tiquete com a familia 5 e o contexto original.
+```
+
+Para PCONT parcial, use `Pa` e `ValorParcial` textuais:
+
+```foxpro
+loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+loContexto.ClientID = lcClientID
+loContexto.ClientSecret = lcClientSecret
+loContexto.Cnpj = lcCnpjBase
+loContexto.Pa = "12/2026"
+loContexto.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+loContexto.ValorParcial = "10.00"
+* Confirmar o efeito fiscal na aplicacao antes desta abertura.
+loRetorno = AACBSGerarDarfContribuinte(loContexto)
+* Persistir o tiquete com a familia 6 e o contexto original.
+```
+
+Para total, atribua `"PAGAMENTO_TOTAL"` a `OpcaoPagamento`. Os valores parciais
+não são enviados. As duas funções mantêm `UrlRetorno` vazio e abrem a
+solicitação sem webhook. As funções sem tela não
+exibem confirmação: a aplicação chamadora controla a autorização de cada
+abertura e a persistência do recibo antes de continuar.
+
+As listas VFP não são as coleções do objeto COM. A função RAD percorre as
+`Collection` do contexto e chama `AddChaveDFE(string)` e, no parcial,
+`AddValorDarfParcial(string)` do modelo da DLL. PCONT atribui o texto a
+`ValorDarfParcialField`. Os auxiliares COM de leitura, como `GetChaveDFE(indice)`
+e `GetValorDarfParcial(indice)`, usam índice inicial **zero**. Preserve essa
+diferença ao adaptar os exemplos.
+
 As funções aceitam uma fábrica opcional no segundo parâmetro, somente para
 testes. Na utilização normal, omita esse argumento: os objetos são criados por
 `CREATEOBJECT` com os ProgIDs da DLL. O resultado tem `HttpStatusCode`, `Xml`,
 `Tiquete`, `Situacao`, `UrlAssinada`, `UrlAssinadaExpiraEm`, `CodigoOAuth` e
 `TokenDisponivel`, conforme a operação executada. Para a autenticação, `Xml`
 fica vazio; `CodigoOAuth` aceita somente os seis códigos OAuth padronizados.
+As aberturas RAD/PCONT retornam o recibo em `Xml` e o tíquete em `Tiquete`;
+`tEASegundos` permanece no XML. Para continuar sem nova abertura, atribua ao
+contexto `Tiquete` e `TipoConsulta = 5` ou `6`, consulte situação e link
+explicitamente e então chame `AACBSBaixarArquivo` com a URL integral.
 
 Ao percorrer os objetos tipados da DLL, confira primeiro os erros e a família
 retornada. Verifique a referência com `VARTYPE(objeto) == "O"` antes de chamar
@@ -167,9 +311,8 @@ Execute no PowerShell a partir desta pasta:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSOffline.ps1
 ```
 
-O runner passou com **373 verificações, sem falhas**, no Visual FoxPro 9.
-A cobertura inclui os seis serviços, uma execução por etapa, autenticação e
-cache, whitelist OAuth com comparação exata, URL acima de 255 caracteres,
+O runner usa cenários sintéticos para os serviços, uma execução por etapa,
+autenticação e cache, whitelist OAuth com comparação exata, URL acima de 255 caracteres,
 expiração integral/opcional, CNPJ base, retorno vazio, gravação UTF-8 e mensagens
 sanitizadas. Também abre o formulário SCX real, ativa a aba AACBS e confere os
 limites do painel e a preservação dos 61 botões anteriores, sem acioná-los.
@@ -189,10 +332,13 @@ exemplo. Abra novamente e reconstrua o projeto com a opção de recompilar todos
 os arquivos antes de abrir a aba novamente.
 Isso evita reutilizar classes ou programas compilados da versão anterior.
 
-A compilação completa do projeto para APP também passou no VFP 9, sem arquivos
-de erro. Foi realizada em uma cópia isolada, sem executar a aplicação gerada;
-os fontes originais foram conferidos por hash antes e depois da compilação.
+Resultados de execuções anteriores e contagens do runner não comprovam esta
+versão após alterações. Registre o resultado efetivamente produzido pelo runner
+atual. A compilação do projeto completo pode depender de bibliotecas externas
+do ambiente VFP; preserve as referências existentes no PJX e mantenha os
+artefatos de validação na cópia isolada.
 
-Pagamentos, recolhimentos e DARFs RAD/PCONT ficam fora deste exemplo, conforme
-as pendências reais do plano AACBS. O fluxo não inclui conversão TXT, FTP ou
-impressão pelo UniDANFE.
+Este exemplo inclui a abertura e a continuidade assíncrona de RAD/PCONT, sem
+chamadas reais necessárias à validação offline. Consultas de pagamentos e
+recolhimentos, pagamento de DARF, download de PDF, conversão TXT, FTP e impressão
+pelo UniDANFE ficam fora deste fluxo.
