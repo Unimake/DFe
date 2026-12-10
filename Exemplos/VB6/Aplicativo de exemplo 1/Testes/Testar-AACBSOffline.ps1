@@ -10,7 +10,15 @@ Set-StrictMode -Version Latest
 
 function Iniciar-ProcessoLimitado {
     param([string] $Executavel, [string[]] $Argumentos, [int] $Segundos)
-    $processo = Start-Process -FilePath $Executavel -ArgumentList $Argumentos -WindowStyle Hidden -PassThru
+    # Evitar ShellExecute/DDE do Windows PowerShell, que pode reter o VB6
+    # antes do Sub Main. Os argumentos contem somente caminhos locais.
+    $inicio = New-Object System.Diagnostics.ProcessStartInfo
+    $inicio.FileName = $Executavel
+    $inicio.Arguments = $Argumentos -join ' '
+    $inicio.UseShellExecute = $false
+    $inicio.CreateNoWindow = $true
+    $inicio.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    $processo = [System.Diagnostics.Process]::Start($inicio)
     try {
         if (-not $processo.WaitForExit($Segundos * 1000)) {
             $processo.Kill()
@@ -49,6 +57,8 @@ $arquivos = @(
     'Module\AACBSConsultarSituacao.bas',
     'Module\AACBSConsultarLink.bas',
     'Module\AACBSBaixarArquivo.bas',
+    'Module\AACBSGerarDarfAdquirente.bas',
+    'Module\AACBSGerarDarfContribuinte.bas',
     'Controls\ctlAACBS.ctl',
     'Testes\AACBSOffline.vbp',
     'Testes\AACBSOffline.bas',

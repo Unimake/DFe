@@ -9,6 +9,7 @@ Private mUltimoNumero As Long
 Private mUltimaFonte As String
 Private mUltimaDescricao As String
 Private mFase As String
+Private mCaminhoProgresso As String
 
 Public Sub Main()
     Dim caminho As String
@@ -21,13 +22,15 @@ Public Sub Main()
         End If
     End If
     If Len(caminho) = 0 Then caminho = App.Path & "\resultado.log"
+    mCaminhoProgresso = caminho & ".progresso.log"
     On Error GoTo FalhaInesperada
-    mFase = "CONSULTAS": TestarConsultas
-    mFase = "DOWNLOAD": TestarDownload
-    mFase = "AUTENTICACAO": TestarAutenticacao
-    mFase = "VALIDACAO": TestarValidacao
-    mFase = "DIAGNOSTICO": TestarDiagnostico
-    mFase = "INTERFACE": TestarInterface caminho
+    MarcarFase "CONSULTAS": TestarConsultas
+    MarcarFase "DARF": TestarDARFs
+    MarcarFase "DOWNLOAD": TestarDownload
+    MarcarFase "AUTENTICACAO": TestarAutenticacao
+    MarcarFase "VALIDACAO": TestarValidacao
+    MarcarFase "DIAGNOSTICO": TestarDiagnostico
+    MarcarFase "INTERFACE": TestarInterface caminho
     GoTo Gravar
 FalhaInesperada:
     numero = Err.Number
@@ -78,6 +81,8 @@ Private Function Invocar(ByVal operacao As String, ByVal c As CAACBSContexto, By
         Case "ConsultarSituacaoSolicitacao": Set Invocar = AACBSConsultarSituacao(c, f)
         Case "ConsultarLinkDownload": Set Invocar = AACBSConsultarLink(c, f)
         Case "BaixarArquivoRetorno": Set Invocar = AACBSBaixarArquivo(c, f)
+        Case "GerarDarfAdquirente": Set Invocar = AACBSGerarDarfAdquirente(c, f)
+        Case "GerarDarfContribuinte": Set Invocar = AACBSGerarDarfContribuinte(c, f)
         Case Else: Err.Raise 5, "AACBS.TESTE", "Operacao de teste inexistente."
     End Select
 End Function
@@ -148,14 +153,14 @@ Private Sub TestarDownload()
     Dim c As CAACBSContexto
     Dim r As CAACBSResultado
     Dim f As CFabricaAACBSTeste
-    Dim familia As Long
+    Dim familia As Variant
     Dim textoLongo As String
     Set c = Contexto()
     textoLongo = "https://storage.example.test/a%2Fb?sig=" & String$(1400, "x") & "&z=%2B&z=%20&raw=+"
     c.UrlAssinada = textoLongo
     c.ClientID = ""
     c.ClientSecret = ""
-    For familia = 1 To 2
+    For Each familia In Array(1, 2, 5, 6)
         c.TipoConsulta = familia
         Set f = New CFabricaAACBSTeste
         Set r = AACBSBaixarArquivo(c, f)
@@ -167,7 +172,13 @@ Private Sub TestarDownload()
         ConferirTexto f.UltimoModelo.UrlAssinada, textoLongo, "Download URL acima de 1024 caracteres"
         Conferir f.UltimoModelo.TipoConsulta = familia, "Download familia original"
         ConferirTexto f.UltimoModelo.UrlAssinadaExpiraEmField, c.UrlAssinadaExpiraEm, "Download fracao e fuso integrais"
-        Conferir InStr(1, r.Xml, "apuracao", vbBinaryCompare) > 0, "Download vazio preserva XML"
+        If familia = 1 Or familia = 2 Then
+            Conferir InStr(1, r.Xml, "apuracao", vbBinaryCompare) > 0, "Download vazio preserva XML"
+        Else
+            Conferir InStr(1, r.Xml, "darf", vbBinaryCompare) > 0, "Download DARF preserva guia no XML"
+            Conferir InStr(1, r.Xml, "informacoesPagamento", vbBinaryCompare) > 0, "Download DARF preserva informacoesPagamento"
+            Conferir InStr(1, r.Xml, "apuracao", vbBinaryCompare) = 0, "Download DARF nao exige apuracao"
+        End If
     Next familia
     c.UrlAssinadaExpiraEm = ""
     Set f = New CFabricaAACBSTeste
@@ -238,7 +249,7 @@ Private Sub TestarValidacao()
         Conferir n <> 0, "Base invalida rejeitada"
         Conferir f.Chamadas = 0, "Base invalida sem transporte"
     Next valor
-    For Each valor In Array(0, 3)
+    For Each valor In Array(0, 3, 4, 7)
         Set c = Contexto()
         c.TipoConsulta = CLng(valor)
         Set f = New CFabricaAACBSTeste
@@ -324,7 +335,7 @@ Private Sub TestarInterface(ByVal caminho As String)
     Dim tamanho As Variant
     Dim id As String, segredo As String, url As String, expiracao As String
     Dim texto As String, arquivoXML As String
-    Dim i As Long, nome As Variant
+    Dim i As Long, nome As Variant, dimensao As Variant
     Load frmAACBSTeste
     ' Evitar cobrir a janela do usuario; usar controles VB6 reais e seus eventos.
     frmAACBSTeste.Move -30000, -30000
@@ -342,16 +353,22 @@ Private Sub TestarInterface(ByVal caminho As String)
     Conferir campo.Locked, "UI retorno somente leitura"
     Set campo = painel.ControleParaTeste("cmdSalvar")
     Conferir Not campo.Enabled, "UI sem XML inicial para salvar"
-    frmAACBSTeste.ComponenteAACBS.Move 120, 120, 10300, 8100
-    DoEvents
-    For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar")
-        Set campo = painel.ControleParaTeste(CStr(nome))
-        Conferir campo.Left >= 0 And campo.Top >= 0, "UI escala minima preserva origem " & CStr(nome)
-        Conferir campo.Left + campo.Width <= 10300, "UI escala minima preserva largura " & CStr(nome)
-        Conferir campo.Top + campo.Height <= 8100, "UI escala minima preserva altura " & CStr(nome)
-    Next nome
-    frmAACBSTeste.ComponenteAACBS.Move 120, 120, 14640, 11520
-    DoEvents
+    For Each dimensao In Array(Array(10380, 8700), Array(11580, 10800), Array(14640, 11520))
+        frmAACBSTeste.ComponenteAACBS.Move 120, 120, CLng(dimensao(0)), CLng(dimensao(1))
+        DoEvents
+        For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar", "txtChavesDFE", "txtValoresParciais", "cmbOpcaoRAD", "cmbOpcaoPCONT", "txtPaPCONT", "txtValorPCONT", "cmdDarfAdquirente", "cmdDarfContribuinte")
+            Set campo = painel.ControleParaTeste(CStr(nome))
+            Conferir campo.Visible, "UI controle visivel " & CStr(nome)
+            Conferir campo.Left >= 0 And campo.Top >= 0, "UI escala preserva origem " & CStr(nome)
+            Conferir campo.Left + campo.Width <= CLng(dimensao(0)), "UI escala preserva largura " & CStr(nome)
+            Conferir campo.Top + campo.Height <= CLng(dimensao(1)), "UI escala preserva altura " & CStr(nome)
+        Next nome
+        ConferirNaoSobrepostos painel, "txtChavesDFE", "txtPaPCONT"
+        ConferirNaoSobrepostos painel, "txtValoresParciais", "txtValorPCONT"
+        ConferirNaoSobrepostos painel, "cmdDarfAdquirente", "cmdDarfContribuinte"
+        ConferirNaoSobrepostos painel, "txtChavesDFE", "txtRetorno"
+    Next dimensao
+    MarcarFase "INTERFACE_ENTRADA"
     For Each tamanho In Array(40, 400, 1500)
         id = " ID +/:=" & String$(CLng(tamanho), "i") & " "
         segredo = " SEGREDO +/:=" & String$(CLng(tamanho), "s") & " "
@@ -465,6 +482,9 @@ Private Sub TestarInterface(ByVal caminho As String)
     Conferir InStr(1, campo.Text, "429", vbBinaryCompare) = 0, "UI nao reutiliza status de outra chamada"
     Conferir InStr(1, campo.Text, "HTTP fiscal/download", vbBinaryCompare) = 0, "UI autenticacao auxiliar sem HTTP fiscal inventado"
 
+    MarcarFase "INTERFACE_DARF"
+    TestarInterfaceDARFs painel
+
     Set f = New CFabricaAACBSTeste
     f.Cenario = "unicode_xml"
     Set painel.FabricaTeste = f
@@ -542,4 +562,345 @@ Private Sub ConferirUTF8(ByVal caminho As String)
     For i = 1 To Len(sufixo)
         Conferir dados(inicio + i - 1) = AscW(Mid$(sufixo, i, 1)), "Arquivo XML sufixo integral"
     Next i
+End Sub
+
+Private Function ContextoDarf() As CAACBSContexto
+    Dim c As CAACBSContexto
+    Set c = Contexto()
+    c.OpcaoPagamento = "PAGAMENTO_TOTAL"
+    c.Pa = "12/2099"
+    c.ChavesDFE.Add String$(43, "0") & "1"
+    c.ChavesDFE.Add String$(43, "0") & "2"
+    Set ContextoDarf = c
+End Function
+
+Private Sub TestarDARFs()
+    Dim c As CAACBSContexto, f As CFabricaAACBSTeste
+    Dim r As CAACBSResultado, d As CAACBSDiagnostico
+    Dim nome As Variant, valor As Variant, i As Long, j As Long, n As Long
+    For Each nome In Array("GerarDarfAdquirente", "GerarDarfContribuinte")
+        Set c = ContextoDarf()
+        ' Residuos de parcial devem ser omitidos no pagamento total.
+        c.ValoresParciais.Add "RESIDUO-INVALIDO"
+        c.ValorParcial = "RESIDUO-INVALIDO"
+        Set f = New CFabricaAACBSTeste
+        Set r = Invocar(CStr(nome), c, f)
+        ConferirChamada f, CStr(nome)
+        ConferirTexto f.UltimoModelo.Cnpj, "00000001", "DARF base8 integral"
+        ConferirTexto f.UltimoModelo.OpcaoPagamento, "PAGAMENTO_TOTAL", "DARF opcao total global"
+        ConferirTexto f.UltimoModelo.UrlRetorno, "", "DARF sem webhook inventado"
+        ConferirTexto f.UltimaConfiguracao.ClientID, c.ClientID, "DARF ClientID integral"
+        ConferirTexto f.UltimaConfiguracao.ClientSecret, c.ClientSecret, "DARF segredo integral"
+        Conferir r.HttpStatusCode = 201, "DARF abertura HTTP201"
+        ConferirTexto r.Tiquete, "TIQUETE-SINTETICO", "DARF abertura devolve tiquete"
+        Conferir InStr(1, r.Xml, "tEASegundos", vbBinaryCompare) > 0, "DARF preserva estimativa no recibo XML"
+        Conferir InStr(1, r.Xml, "<darf", vbBinaryCompare) = 0, "DARF abertura nao devolve guia"
+        Conferir f.UltimoModelo.ValoresParciais.Count = 0, "RAD total omite lista parcial residual"
+        Conferir f.UltimoModelo.GravacoesValorParcial = 0, "PCONT total omite valor escalar residual"
+        If CStr(nome) = "GerarDarfAdquirente" Then
+            Conferir f.UltimoModelo.ChavesDFE.Count = 2, "RAD total envia duas chaves"
+            ConferirTexto CStr(f.UltimoModelo.ChavesDFE(1)), String$(43, "0") & "1", "RAD primeira chave na ordem"
+            ConferirTexto CStr(f.UltimoModelo.ChavesDFE(2)), String$(43, "0") & "2", "RAD segunda chave na ordem"
+        Else
+            ConferirTexto f.UltimoModelo.Pa, "12/2099", "PCONT periodo literal"
+            Conferir f.UltimoModelo.ChavesDFE.Count = 0, "PCONT sem lista de chaves RAD"
+        End If
+        For Each valor In Array("00000001000100", "1234A678", " 0000001", "")
+            Set c = ContextoDarf()
+            c.Cnpj = CStr(valor)
+            Set f = New CFabricaAACBSTeste
+            n = Falhar(CStr(nome), c, f)
+            Conferir n <> 0 And f.Chamadas = 0, "DARF base invalida bloqueada localmente"
+        Next valor
+        For Each valor In Array("", "PAGAMENTO_total", "PAGAMENTO_TOTAL ", "OUTRA")
+            Set c = ContextoDarf()
+            c.OpcaoPagamento = CStr(valor)
+            Set f = New CFabricaAACBSTeste
+            n = Falhar(CStr(nome), c, f)
+            Conferir n <> 0 And f.Chamadas = 0, "DARF opcao invalida nao transportada"
+        Next valor
+        Set c = ContextoDarf()
+        Set d = New CAACBSDiagnostico
+        Set c.Diagnostico = d
+        Set f = New CFabricaAACBSTeste
+        f.Cenario = "executar_429"
+        n = Falhar(CStr(nome), c, f)
+        Conferir n = vbObjectError + 9101, "DARF preserva erro original"
+        Conferir d.HttpStatusCode = 429, "DARF preserva HTTP original"
+        ConferirTexto d.Etapa, "EXECUTAR_SERVICO", "DARF preserva etapa original"
+        ConferirTexto mUltimaDescricao, "SENTINELA-ERRO-ORIGINAL", "DARF erro original nao substituido"
+        Conferir f.Chamadas = 1, "DARF nao repete abertura com HTTP429"
+    Next nome
+
+    For Each valor In Array("0", "0.00", "9999999999999999.99", "00000000000000000000001.20")
+        Set c = ContextoDarf()
+        c.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+        c.ValoresParciais.Add CStr(valor)
+        c.ValoresParciais.Add "1.23"
+        c.ValorParcial = CStr(valor)
+        For Each nome In Array("GerarDarfAdquirente", "GerarDarfContribuinte")
+            Set f = New CFabricaAACBSTeste
+            Set r = Invocar(CStr(nome), c, f)
+            Conferir f.Chamadas = 1, "DARF parcial executa uma vez"
+            ConferirTexto f.UltimoModelo.OpcaoPagamento, "PAGAMENTO_PARCIAL", "DARF parcial opcao integral"
+            If CStr(nome) = "GerarDarfAdquirente" Then
+                Conferir f.UltimoModelo.ValoresParciais.Count = 2, "RAD um valor por chave"
+                ConferirTexto CStr(f.UltimoModelo.ValoresParciais(1)), CStr(valor), "RAD valor BSTR preciso sem arredondar"
+                ConferirTexto CStr(f.UltimoModelo.ValoresParciais(2)), "1.23", "RAD segunda parcela mantem ordem"
+            Else
+                ConferirTexto CStr(f.UltimoModelo.ValorDarfParcialField), CStr(valor), "PCONT valor BSTR preciso sem arredondar"
+                Conferir f.UltimoModelo.GravacoesValorParcial = 1, "PCONT uma atribuicao escalar"
+                Conferir f.UltimoModelo.ValoresParciais.Count = 0, "PCONT sem array de parcelas RAD"
+            End If
+        Next nome
+    Next valor
+    For Each valor In Array("", "-1", "+1", "1,23", "1.001", "1e2", " 1.00", "1.00 ", "10000000000000000", ".10", "1.", "NaN")
+        For Each nome In Array("GerarDarfAdquirente", "GerarDarfContribuinte")
+            Set c = ContextoDarf()
+            c.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+            c.ValoresParciais.Add CStr(valor)
+            c.ValoresParciais.Add "1.00"
+            c.ValorParcial = CStr(valor)
+            Set f = New CFabricaAACBSTeste
+            n = Falhar(CStr(nome), c, f)
+            Conferir n <> 0 And f.Chamadas = 0, "DARF parcial invalido sem transporte ou arredondamento"
+        Next nome
+    Next valor
+    For Each valor In Array(1.23, 1, True, Null, Empty)
+        Set c = ContextoDarf()
+        c.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+        c.ValoresParciais.Add valor
+        c.ValoresParciais.Add "1.00"
+        Set f = New CFabricaAACBSTeste
+        n = Falhar("GerarDarfAdquirente", c, f)
+        Conferir n <> 0 And f.Chamadas = 0, "RAD rejeita Variant nao textual antes de conversao"
+    Next valor
+    For i = 0 To 3
+        If i <> 2 Then
+            Set c = ContextoDarf()
+            c.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+            For j = 1 To i
+                c.ValoresParciais.Add "1.00"
+            Next j
+            Set f = New CFabricaAACBSTeste
+            n = Falhar("GerarDarfAdquirente", c, f)
+            Conferir n <> 0 And f.Chamadas = 0, "RAD cardinalidade parcial diferente das chaves bloqueada"
+        End If
+    Next i
+    Set c = ContextoDarf()
+    Set c.ChavesDFE = New Collection
+    Set f = New CFabricaAACBSTeste
+    n = Falhar("GerarDarfAdquirente", c, f)
+    Conferir n <> 0 And f.Chamadas = 0, "RAD zero chaves bloqueado"
+    For i = 1 To 99
+        c.ChavesDFE.Add String$(41, "0") & Format$(i, "000")
+    Next i
+    Set f = New CFabricaAACBSTeste
+    Set r = AACBSGerarDarfAdquirente(c, f)
+    Conferir f.Chamadas = 1 And f.UltimoModelo.ChavesDFE.Count = 99, "RAD permite lote de99chaves"
+    c.ChavesDFE.Add String$(41, "0") & "100"
+    Set f = New CFabricaAACBSTeste
+    n = Falhar("GerarDarfAdquirente", c, f)
+    Conferir n <> 0 And f.Chamadas = 0, "RAD centesima chave bloqueada"
+    Set c = ContextoDarf()
+    Set c.ChavesDFE = New Collection
+    c.ChavesDFE.Add String$(43, "0") & ChrW$(&H4E2D)
+    Set f = New CFabricaAACBSTeste
+    Set r = AACBSGerarDarfAdquirente(c, f)
+    ConferirTexto CStr(f.UltimoModelo.ChavesDFE(1)), CStr(c.ChavesDFE(1)), "RAD BSTR chave nao e convertido em numero"
+
+    For Each valor In Array(123, True, Null, Empty)
+        Set c = ContextoDarf()
+        Set c.ChavesDFE = New Collection
+        c.ChavesDFE.Add valor
+        Set f = New CFabricaAACBSTeste
+        n = Falhar("GerarDarfAdquirente", c, f)
+        Conferir n <> 0 And f.Chamadas = 0, "RAD chave numerica ou nula nao convertida silenciosamente"
+    Next valor
+    Set c = ContextoDarf()
+    Set c.ChavesDFE = Nothing
+    Set f = New CFabricaAACBSTeste
+    n = Falhar("GerarDarfAdquirente", c, f)
+    Conferir n <> 0 And f.Chamadas = 0, "RAD colecao nula sem transporte"
+    Set c = ContextoDarf()
+    c.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+    Set c.ValoresParciais = Nothing
+    Set f = New CFabricaAACBSTeste
+    n = Falhar("GerarDarfAdquirente", c, f)
+    Conferir n <> 0 And f.Chamadas = 0, "RAD parcelas nulas sem transporte"
+
+    Set c = Contexto()
+    c.TipoConsulta = 5
+    Set f = New CFabricaAACBSTeste
+    f.Cenario = "darf_negado"
+    Set r = AACBSBaixarArquivo(c, f)
+    Conferir r.HttpStatusCode = 200, "DARF erro negocio pode ter HTTP200"
+    Conferir InStr(1, r.Xml, "<cdRetorno>DADOS_DE_ENTRADA_INVALIDOS</cdRetorno>", vbBinaryCompare) > 0, "DARF erro negocio preserva cdRetorno"
+    Conferir InStr(1, r.Xml, "CAMPO-SINTETICO", vbBinaryCompare) > 0, "DARF erro negocio preserva dadosInvalidos textual"
+    ConferirTexto r.Tiquete, "", "Download nao inventa novo tiquete"
+    Conferir f.Chamadas = 1, "DARF erro negocio nao abre ou repete pedido"
+End Sub
+Private Sub TestarInterfaceDARFs(ByVal painel As ctlAACBS)
+    Dim f As CFabricaAACBSTeste
+    Dim campo As Object, outro As Object
+    Dim nome As Variant, operacao As String, anterior As String
+    Dim familia As Variant, i As Long, xml As String
+    Dim chave1 As String, chave2 As String
+    chave1 = String$(43, "0") & "1"
+    chave2 = String$(43, "0") & "2"
+    Digitar painel, "txtClientID", "ID-SINTETICO", "txtClientSecret"
+    Digitar painel, "txtClientSecret", "SEGREDO-SINTETICO", "txtCnpj"
+    Digitar painel, "txtCnpj", "00000001", "txtTiquete"
+    Set campo = painel.ControleParaTeste("cmbFamilia")
+    Conferir campo.ListCount = 4, "UI quatro familias"
+    MarcarFase "INTERFACE_FAMILIAS"
+    familiasUI painel
+    Set campo = painel.ControleParaTeste("cmbOpcaoRAD")
+    Conferir campo.ListIndex = 0, "UI RAD inicia pagamento total"
+    Set campo = painel.ControleParaTeste("txtValoresParciais")
+    Conferir Not campo.Enabled, "UI total RAD desabilita valores parciais"
+    Set campo = painel.ControleParaTeste("cmbOpcaoPCONT")
+    Conferir campo.ListIndex = 0, "UI PCONT inicia pagamento total"
+    Set campo = painel.ControleParaTeste("txtValorPCONT")
+    Conferir Not campo.Enabled, "UI total PCONT desabilita valor parcial"
+    Digitar painel, "txtChavesDFE", chave1 & vbCrLf & chave2, "txtPaPCONT"
+    Digitar painel, "txtPaPCONT", "12/2099", "txtCnpj"
+    Set campo = painel.ControleParaTeste("txtChavesDFE")
+    Conferir campo.MultiLine And campo.MaxLength = 0, "UI lote RAD sem truncar chaves multilinha"
+    Set campo = painel.ControleParaTeste("txtValoresParciais")
+    Conferir campo.MultiLine And campo.MaxLength = 0, "UI parcelas RAD sem truncar valores multilinha"
+    MarcarFase "INTERFACE_DARF_CONFIRMACAO"
+    For Each nome In Array("cmdDarfAdquirente", "cmdDarfContribuinte")
+        If CStr(nome) = "cmdDarfAdquirente" Then
+            operacao = "GerarDarfAdquirente"
+        Else
+            operacao = "GerarDarfContribuinte"
+        End If
+        Set f = New CFabricaAACBSTeste
+        Set painel.FabricaTeste = f
+        Clicar painel, "cmdDebitos"
+        anterior = painel.UltimoXML
+        Digitar painel, "txtTiquete", "TICKET-ANTERIOR", "txtUrl"
+        Digitar painel, "txtUrl", "https://example.test/anterior?sig=SINTETICO", "txtExpiracao"
+        Digitar painel, "txtExpiracao", "2099-12-31T01:02:03.123-03:00", "txtCnpj"
+        Set f = New CFabricaAACBSTeste
+        Set painel.FabricaTeste = f
+        Clicar painel, CStr(nome)
+        Conferir f.ContagemConfirmacoes = 1, "UI DARF exige uma confirmacao"
+        ConferirTexto f.OperacaoConfirmada, operacao, "UI confirma operacao exata"
+        Conferir f.Criacoes = 0 And f.Chamadas = 0, "UI cancelar DARF nao cria COM ou executa"
+        Set campo = painel.ControleParaTeste("txtTiquete")
+        ConferirTexto campo.Text, "TICKET-ANTERIOR", "UI cancelar preserva tiquete"
+        Set campo = painel.ControleParaTeste("txtUrl")
+        ConferirTexto campo.Text, "https://example.test/anterior?sig=SINTETICO", "UI cancelar preserva URL"
+        Set campo = painel.ControleParaTeste("txtExpiracao")
+        ConferirTexto campo.Text, "2099-12-31T01:02:03.123-03:00", "UI cancelar preserva expiracao"
+        ConferirTexto painel.UltimoXML, anterior, "UI cancelar preserva XML"
+        Set f = New CFabricaAACBSTeste
+        f.AprovacaoDarfs = True
+        Set painel.FabricaTeste = f
+        Clicar painel, CStr(nome)
+        Conferir f.ContagemConfirmacoes = 1, "UI DARF confirmado uma vez"
+        ConferirChamada f, operacao
+        ConferirTexto f.UltimoModelo.OpcaoPagamento, "PAGAMENTO_TOTAL", "UI DARF total"
+        Set campo = painel.ControleParaTeste("txtTiquete")
+        ConferirTexto campo.Text, "TIQUETE-SINTETICO", "UI DARF recibo substitui tiquete"
+        Set campo = painel.ControleParaTeste("txtUrl")
+        ConferirTexto campo.Text, "", "UI DARF abertura elimina URL anterior"
+        Set campo = painel.ControleParaTeste("txtExpiracao")
+        ConferirTexto campo.Text, "", "UI DARF abertura elimina expiracao anterior"
+        Conferir InStr(1, painel.UltimoXML, "tEASegundos", vbBinaryCompare) > 0, "UI DARF preserva estimativa no XML"
+        Set campo = painel.ControleParaTeste("cmbFamilia")
+        If CStr(nome) = "cmdDarfAdquirente" Then
+            Conferir campo.ListIndex = 2, "UI abertura RAD seleciona familia5"
+        Else
+            Conferir campo.ListIndex = 3, "UI abertura PCONT seleciona familia6"
+        End If
+        Digitar painel, "txtUrl", "https://example.test/anterior?sig=SINTETICO", "txtExpiracao"
+        Digitar painel, "txtExpiracao", "2099-12-31T01:02:03.123-03:00", "txtCnpj"
+        Set f = New CFabricaAACBSTeste
+        f.AprovacaoDarfs = True
+        f.Cenario = "executar_429"
+        Set painel.FabricaTeste = f
+        Clicar painel, CStr(nome)
+        Conferir f.Chamadas = 1, "UI falha DARF nao repete"
+        Set campo = painel.ControleParaTeste("txtTiquete")
+        ConferirTexto campo.Text, "", "UI DARF falho nao reaproveita tiquete"
+        Set campo = painel.ControleParaTeste("txtUrl")
+        ConferirTexto campo.Text, "", "UI DARF falho nao reaproveita URL"
+        Set campo = painel.ControleParaTeste("txtExpiracao")
+        ConferirTexto campo.Text, "", "UI DARF falho nao reaproveita expiracao"
+        Set campo = painel.ControleParaTeste("txtRetorno")
+        Conferir InStr(1, campo.Text, "429", vbBinaryCompare) > 0, "UI DARF falho preserva HTTP"
+        Conferir InStr(1, campo.Text, "EXECUTAR_SERVICO", vbBinaryCompare) > 0, "UI DARF falho preserva etapa"
+        ConferirInterfaceSegura painel, "ID-SINTETICO", "SEGREDO-SINTETICO"
+    Next nome
+    Set campo = painel.ControleParaTeste("cmbOpcaoRAD")
+    campo.ListIndex = 1
+    MarcarFase "INTERFACE_DARF_PARCIAL"
+    Digitar painel, "txtValoresParciais", "9999999999999999.99" & vbCrLf & "0", "txtCnpj"
+    Set f = New CFabricaAACBSTeste
+    f.AprovacaoDarfs = True
+    Set painel.FabricaTeste = f
+    Clicar painel, "cmdDarfAdquirente"
+    ConferirChamada f, "GerarDarfAdquirente"
+    ConferirTexto CStr(f.UltimoModelo.ValoresParciais(1)), "9999999999999999.99", "UI RAD maximo16.2 sem arredondar"
+    ConferirTexto CStr(f.UltimoModelo.ValoresParciais(2)), "0", "UI RAD parcial zero permitido"
+    Set campo = painel.ControleParaTeste("cmbOpcaoPCONT")
+    campo.ListIndex = 1
+    Digitar painel, "txtValorPCONT", "9999999999999999.99", "txtCnpj"
+    Set f = New CFabricaAACBSTeste
+    f.AprovacaoDarfs = True
+    Set painel.FabricaTeste = f
+    Clicar painel, "cmdDarfContribuinte"
+    ConferirChamada f, "GerarDarfContribuinte"
+    ConferirTexto CStr(f.UltimoModelo.ValorDarfParcialField), "9999999999999999.99", "UI PCONT maximo16.2 sem arredondar"
+    ConferirTexto f.UltimoModelo.Pa, "12/2099", "UI PCONT periodo preservado"
+    ' Nao ocultar linhas vazias internas: cardinalidade precisa continuar visivel.
+    Digitar painel, "txtValoresParciais", "1.00" & vbCrLf & vbCrLf & "2.00", "txtCnpj"
+    Set f = New CFabricaAACBSTeste
+    f.AprovacaoDarfs = True
+    Set painel.FabricaTeste = f
+    Clicar painel, "cmdDarfAdquirente"
+    Conferir f.Chamadas = 0, "UI RAD linha vazia interna nao removida silenciosamente"
+    Set campo = painel.ControleParaTeste("cmbOpcaoRAD")
+    campo.ListIndex = 0
+    Set campo = painel.ControleParaTeste("cmbOpcaoPCONT")
+    campo.ListIndex = 0
+End Sub
+
+Private Sub familiasUI(ByVal painel As ctlAACBS)
+    Dim campo As Object, f As CFabricaAACBSTeste
+    Dim familias As Variant, i As Long
+    familias = Array(1, 2, 5, 6)
+    For i = 0 To 3
+        Set campo = painel.ControleParaTeste("cmbFamilia")
+        campo.ListIndex = i
+        Digitar painel, "txtTiquete", "TIQUETE-FAMILIA", "txtUrl"
+        Digitar painel, "txtUrl", "https://storage.example.test/a%2Fb?sig=" & String$(1500, "x"), "txtExpiracao"
+        Digitar painel, "txtExpiracao", "2099-12-31T01:02:03.123-03:00", "txtCnpj"
+        Set f = New CFabricaAACBSTeste
+        Set painel.FabricaTeste = f
+        Clicar painel, "cmdBaixar"
+        ConferirChamada f, "BaixarArquivoRetorno"
+        Conferir f.UltimoModelo.TipoConsulta = CLng(familias(i)), "UI familia mapeada explicitamente"
+        Conferir Len(f.UltimoModelo.UrlAssinada) > 255, "UI familia preserva URL longa"
+    Next i
+End Sub
+Private Sub ConferirNaoSobrepostos(ByVal painel As ctlAACBS, ByVal nomeA As String, ByVal nomeB As String)
+    Dim a As Object, b As Object
+    Set a = painel.ControleParaTeste(nomeA)
+    Set b = painel.ControleParaTeste(nomeB)
+    Conferir a.Left + a.Width <= b.Left Or b.Left + b.Width <= a.Left Or _
+             a.Top + a.Height <= b.Top Or b.Top + b.Height <= a.Top, _
+             "UI campos nao se sobrepoem " & nomeA & " e " & nomeB
+End Sub
+Private Sub MarcarFase(ByVal Fase As String)
+    Dim arquivo As Integer
+    mFase = Fase
+    ' Apenas etapa/contagem sintetica para localizar uma interrupcao do teste.
+    arquivo = FreeFile
+    Open mCaminhoProgresso For Append As #arquivo
+    Print #arquivo, Fase & ": " & CStr(mVerificacoes) & " verificacoes"
+    Close #arquivo
 End Sub

@@ -10,6 +10,8 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Public TiqueteSolicitacao As Variant
+Public TEASegundosField As String
+Public TEASegundos As Long
 Public Situacao As Long
 Public UrlAssinada As Variant
 Public UrlAssinadaExpiraEmField As Variant
@@ -21,6 +23,8 @@ Public ErrorUri As Variant
 
 Private Sub Class_Initialize()
     TiqueteSolicitacao = "TIQUETE-SINTETICO"
+    TEASegundos = 14405
+    TEASegundosField = "14405"
     Situacao = 2
     UrlAssinada = "https://storage.example.test/a%2Fb?sig=SINTETICO%2F%3D&z=%2B&z=%20"
     UrlAssinadaExpiraEmField = "2099-12-02T10:11:12.123456789-03:00"

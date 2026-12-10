@@ -31,6 +31,10 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
         ElseIf Fabrica.Cenario = "cache" Then
             mHTTP = 0
         End If
+    ElseIf InStr(1, ProgID, ".GerarDarfAdquirente", vbBinaryCompare) > 0 Then
+        mXML = "<retGerarDarfAdquirente><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao><tEASegundos>14405</tEASegundos></retGerarDarfAdquirente>"
+    ElseIf InStr(1, ProgID, ".GerarDarfContribuinte", vbBinaryCompare) > 0 Then
+        mXML = "<retGerarDarfContribuinte><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao><tEASegundos>-1</tEASegundos></retGerarDarfContribuinte>"
     ElseIf InStr(1, ProgID, ".ConsultarSituacaoSolicitacao", vbBinaryCompare) > 0 Then
         mHTTP = 200
         mXML = "<retConsultarSituacaoSolicitacao><situacao>EM_PROCESSAMENTO</situacao></retConsultarSituacaoSolicitacao>"
@@ -39,7 +43,13 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
         mXML = "<retConsultarLinkDownload />"
     ElseIf InStr(1, ProgID, ".BaixarArquivoRetorno", vbBinaryCompare) > 0 Then
         mHTTP = 200
-        mXML = "<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>"
+        Select Case modelo.TipoConsulta
+            Case 1: mXML = "<retBaixarArquivoRetorno><retArquivoDebitos><apuracao /></retArquivoDebitos></retBaixarArquivoRetorno>"
+            Case 2: mXML = "<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>"
+            Case 5: mXML = "<retBaixarArquivoRetorno><retArquivoDarfAdquirente><cdRetorno>DARF_GERADO</cdRetorno><darf><chavePIX>PIX-SINTETICO</chavePIX><codigoBarras>00000000000000000001</codigoBarras><linkDarfPDF>https://example.test/darf.pdf</linkDarfPDF></darf><informacoesPagamento><dataVencimento>2099-12-31</dataVencimento><valorDarfPrincipal>1.23</valorDarfPrincipal><valorDarfMulta>0</valorDarfMulta><valorDarfJuros>0</valorDarfJuros><valorDarfTotal>1.23</valorDarfTotal></informacoesPagamento></retArquivoDarfAdquirente></retBaixarArquivoRetorno>"
+            Case 6: mXML = "<retBaixarArquivoRetorno><retArquivoDarfContribuinte><cdRetorno>DARF_GERADO</cdRetorno><darf><chavePIX>PIX-SINTETICO</chavePIX><codigoBarras>00000000000000000001</codigoBarras><linkDarfPDF>https://example.test/darf.pdf</linkDarfPDF></darf><informacoesPagamento><dataVencimento>2099-12-31</dataVencimento><valorDarfPrincipal>1.23</valorDarfPrincipal><valorDarfMulta>0</valorDarfMulta><valorDarfJuros>0</valorDarfJuros><valorDarfTotal>1.23</valorDarfTotal></informacoesPagamento></retArquivoDarfContribuinte></retBaixarArquivoRetorno>"
+            Case Else: Err.Raise 5, "AACBS.TESTE", "Familia nao prevista no transporte simulado."
+        End Select
     End If
 
     Select Case Fabrica.Cenario
@@ -64,6 +74,9 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
             mHTTP = 201
         Case "xml_202"
             mHTTP = 202
+        Case "darf_negado"
+            mHTTP = 200
+            mXML = "<retBaixarArquivoRetorno><retArquivoDarfAdquirente><cdRetorno>DADOS_DE_ENTRADA_INVALIDOS</cdRetorno><mensagem>NEGADO-SINTETICO</mensagem><dadosInvalidos><item>CAMPO-SINTETICO</item></dadosInvalidos></retArquivoDarfAdquirente></retBaixarArquivoRetorno>"
         Case "unicode_xml"
             mXML = "<retConsultarCreditos><mensagem>a" & ChrW$(&HE7) & ChrW$(&HE3) & "o " & ChrW$(&H4E2D) & "</mensagem></retConsultarCreditos>"
     End Select
