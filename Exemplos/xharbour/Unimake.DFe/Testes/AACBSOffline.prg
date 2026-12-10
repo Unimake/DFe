@@ -4,6 +4,8 @@
 #include "hbclass.ch"
 
 Static aExecucoes := {}
+Static aObjetos := {}
+Static cUltimoMetodo := ""
 Static cCenario := ""
 Static cExibido := ""
 Static nAssercoes := 0
@@ -13,6 +15,9 @@ Function Main()
    Local aContexto, oChamada, oConfiguracao, oProtecao, oErro
    Local lProtegido := .F.
 
+   * Erro nao tratado deve falhar o processo; nunca abrir o dialogo modal padrao.
+   ErrorBlock({| oFatal | AACBSTesteErroFatal(oFatal)})
+   Checkpoint("Inicio do harness")
    * Sem a macro de substituicao, encerra antes de qualquer servico da DLL.
    Try
       oProtecao := CreateObject("AACBS.TESTE.OFFLINE")
@@ -25,7 +30,15 @@ Function Main()
       ErrorLevel(2)
       Return NIL
    Endif
+   Checkpoint("Fabrica simulada validada")
 
+   aContexto := AACBSNovoContexto()
+   Conferir(Len(aContexto) == 13, "Contexto preserva oito slots e acrescenta cinco entradas DARF")
+   Conferir(aContexto[AACBS_TIPO] == 1, "Familia inicial permanece debitos")
+   Conferir(ValType(aContexto[AACBS_CHAVES]) == "A" .and. Empty(aContexto[AACBS_CHAVES]), "Contexto inicia lista de chaves vazia")
+   Conferir(ValType(aContexto[AACBS_VALORES_PARCIAIS]) == "A" .and. Empty(aContexto[AACBS_VALORES_PARCIAIS]), "Contexto inicia lista de valores vazia")
+   Conferir(aContexto[AACBS_OPCAO_PAGAMENTO] == "PAGAMENTO_TOTAL", "Contexto inicia pagamento total")
+   Conferir(aContexto[AACBS_PA] == "" .and. aContexto[AACBS_VALOR_PARCIAL] == "", "Contexto inicia PA e valor parcial como texto vazio")
    aContexto := ContextoTeste()
    oConfiguracao := AACBSCriarConfiguracao(aContexto, .T.)
    Conferir(oConfiguracao:TipoAmbiente == 1, "Ambiente Producao Beta")
@@ -132,13 +145,351 @@ Function Main()
    AACBSBaixarArquivo(aContexto)
    Conferir(Empty(aExecucoes), "Familia pendente bloqueada sem executar")
 
+   Checkpoint("Consultas anteriores concluidas; entrada de URL longa")
    TestarEntradaURLLonga()
+   Checkpoint("Diagnostico seguro anterior")
    TestarDiagnosticoSeguro()
+   Checkpoint("Aberturas DARF")
+   TestarAberturasDarf()
+   Checkpoint("Validacao de entradas DARF")
+   TestarEntradasDarf()
+   Checkpoint("Confirmacao DARF")
+   TestarConfirmacaoDarf()
+   Checkpoint("Diagnostico DARF")
+   TestarDiagnosticoDarf()
+   Checkpoint("Continuidade DARF")
+   TestarContinuidadeDarf()
 
    OutStd(Chr(13) + Chr(10) + "AACBS offline: " + LTrim(Str(nAssercoes)) + " verificacoes; " + LTrim(Str(Len(aFalhas))) + " falhas." + Chr(13) + Chr(10))
    AEval(aFalhas, {| cFalha | OutStd("FALHOU: " + cFalha + Chr(13) + Chr(10))})
    ErrorLevel(IIf(Empty(aFalhas), 0, 1))
 Return NIL
+
+Static Procedure Checkpoint(cTexto)
+   OutStd("CHECKPOINT: " + cTexto + Chr(13) + Chr(10))
+Return
+
+Function AACBSTesteErroFatal(oErro)
+   Local nI, cCodigo := "", cNL := Chr(13) + Chr(10)
+   If ValType(oErro) == "O"
+      If ValType(oErro:GenCode) == "N"
+         cCodigo += " GenCode=" + LTrim(Str(oErro:GenCode, 20, 0))
+      Endif
+      If ValType(oErro:SubCode) == "N"
+         cCodigo += " SubCode=" + LTrim(Str(oErro:SubCode, 20, 0))
+      Endif
+   Endif
+   OutStd("ERRO FATAL NO HARNESS OFFLINE:" + cCodigo + cNL)
+   For nI := 1 To 12
+      If Empty(ProcName(nI))
+         Exit
+      Endif
+      OutStd("PILHA: " + ProcName(nI) + ":" + LTrim(Str(ProcLine(nI))) + cNL)
+   Next
+   ErrorLevel(3)
+   Quit
+Return .F.
+
+Static Procedure TestarAberturasDarf()
+   Local lAdquirente, cOpcao, aContexto, oXml, cOperacao, nFamilia
+   For Each lAdquirente In { .T., .F. }
+      cOperacao := OperacaoDarf(lAdquirente)
+      nFamilia := IIf(lAdquirente, 5, 6)
+      For Each cOpcao In { "PAGAMENTO_TOTAL", "PAGAMENTO_PARCIAL" }
+         aContexto := ContextoDarf(cOpcao)
+         If cOpcao == "PAGAMENTO_TOTAL"
+            * Residuos de outra escolha nao podem chegar ao modelo em pagamento total.
+            aContexto[AACBS_VALORES_PARCIAIS] := { "RESIDUO-INVALIDO", 12.34 }
+            aContexto[AACBS_VALOR_PARCIAL] := "RESIDUO-INVALIDO"
+         Endif
+         Reiniciar("")
+         ExecutarDarfTeste(aContexto, lAdquirente)
+         Conferir(Len(aExecucoes) == 1, cOperacao + " abre uma vez, sem acompanhar ou baixar")
+         If Len(aExecucoes) == 1
+            Conferir(aExecucoes[1][1] == "Unimake.Business.DFe.Servicos.AACBS." + cOperacao, "ProgId do servico " + cOperacao)
+            oXml := aExecucoes[1][2]
+            Conferir(oXml:Versao == "1.00", cOperacao + " usa versao 1.00")
+            Conferir(oXml:Cnpj == "00000001", cOperacao + " preserva base textual com zeros")
+            Conferir(oXml:UrlRetorno == "", cOperacao + " nao inventa webhook")
+            Conferir(oXml:OpcaoPagamento == cOpcao, cOperacao + " envia opcao global exata")
+            If lAdquirente
+               Conferir(Len(oXml:ChaveDFE) == 2, "RAD envia todas as chaves")
+               If Len(oXml:ChaveDFE) == 2
+                  Conferir(oXml:ChaveDFE[1] == ChaveTeste(2) .and. oXml:ChaveDFE[2] == ChaveTeste(1), "RAD preserva ordem das chaves")
+               Endif
+               If cOpcao == "PAGAMENTO_PARCIAL"
+                  Conferir(Len(oXml:ValorDarfParcial) == 2, "RAD envia um valor por chave")
+                  If Len(oXml:ValorDarfParcial) == 2
+                     Conferir(oXml:ValorDarfParcial[1] == "0", "RAD preserva zero textual")
+                     Conferir(oXml:ValorDarfParcial[2] == "9999999999999999.99", "RAD preserva precisao decimal maxima sem conversao")
+                  Endif
+               Else
+                  Conferir(Empty(oXml:ValorDarfParcial), "RAD total ignora lista parcial residual")
+               Endif
+            Else
+               Conferir(oXml:Pa == "02/2028", "PCONT preserva PA como MM/AAAA")
+               If cOpcao == "PAGAMENTO_PARCIAL"
+                  Conferir(oXml:ValorDarfParcialField == "0", "PCONT preserva zero textual pelo Field COM")
+               Else
+                  Conferir(oXml:ValorDarfParcialField == NIL, "PCONT total omite valor parcial residual")
+               Endif
+            Endif
+         Endif
+         Conferir(aContexto[AACBS_TIPO] == nFamilia, cOperacao + " associa recibo a familia correta")
+         Conferir(aContexto[AACBS_TIQUETE] == "TIQUETE-SINTETICO", cOperacao + " preserva recibo assincrono")
+         Conferir(Empty(aContexto[AACBS_URL]) .and. Empty(aContexto[AACBS_EXPIRACAO]), cOperacao + " invalida link de solicitacao anterior")
+         Conferir("<ret" + cOperacao + ">" $ aContexto[AACBS_XML], cOperacao + " preserva XML de recibo")
+         Conferir(!("<darf>" $ aContexto[AACBS_XML]), cOperacao + " nao apresenta recibo como guia pronta")
+      Next
+
+      aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+      aContexto[AACBS_VALOR_PARCIAL] := "9999999999999999.99"
+      Reiniciar("")
+      ExecutarDarfTeste(aContexto, lAdquirente)
+      If !lAdquirente .and. Len(aExecucoes) == 1
+         Conferir(aExecucoes[1][2]:ValorDarfParcialField == "9999999999999999.99", "PCONT preserva valor maximo em string sem Currency/float")
+      Endif
+
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      Reiniciar("erro-darf")
+      ExecutarDarfTeste(aContexto, lAdquirente)
+      Conferir(Len(aExecucoes) == 1, cOperacao + " nao repete erro de negocio")
+      Conferir("DADOS_DE_ENTRADA_INVALIDOS" $ aContexto[AACBS_XML], cOperacao + " preserva erro fiscal estruturado no XML")
+      Conferir(Empty(aContexto[AACBS_TIQUETE]), cOperacao + " nao reutiliza tiquete quando abertura retorna erro")
+      Conferir(Empty(aContexto[AACBS_URL]) .and. Empty(aContexto[AACBS_EXPIRACAO]), cOperacao + " nao reutiliza link apos erro")
+   Next
+Return
+
+Static Procedure TestarEntradasDarf()
+   Local lAdquirente, cValor, cOpcao, aContexto, nI
+   Local aValoresInvalidos := { "", "1,25", "1e2", "-1", "+1", " 1", "1 ", ".5", "1.", ;
+      "1.001", "10000000000000000", "1..2", "0x10", Chr(163) + "1", 1, NIL, .F. }
+   For Each lAdquirente In { .T., .F. }
+      For Each cValor In aValoresInvalidos
+         aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+         aContexto[AACBS_VALORES_PARCIAIS] := { "0", cValor }
+         aContexto[AACBS_VALOR_PARCIAL] := cValor
+         ConferirDarfInvalido(aContexto, lAdquirente, "Valor parcial invalido bloqueado antes do COM")
+      Next
+      For Each cOpcao In { "", "pagamento_total", "PAGAMENTO_TOTAL ", "TOTAL", 1, NIL }
+         aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+         aContexto[AACBS_OPCAO_PAGAMENTO] := cOpcao
+         ConferirDarfInvalido(aContexto, lAdquirente, "Opcao de pagamento invalida bloqueada antes do COM")
+      Next
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      aContexto[AACBS_CNPJ] := "00000001000100"
+      ConferirDarfInvalido(aContexto, lAdquirente, "DARF rejeita CNPJ completo sem truncar")
+   Next
+
+   For Each cValor In { "0", "0.00", "1.2", "9999999999999999.99", "00009999999999999999.99" }
+      For Each lAdquirente In { .T., .F. }
+         aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+         aContexto[AACBS_VALORES_PARCIAIS] := { cValor, cValor }
+         aContexto[AACBS_VALOR_PARCIAL] := cValor
+         Reiniciar("")
+         ExecutarDarfTeste(aContexto, lAdquirente)
+         Conferir(Len(aExecucoes) == 1, "Valor decimal ASCII valido aceito: " + cValor)
+      Next
+   Next
+
+   For Each cValor In { NIL, "NAO-E-ARRAY", {}, { ChaveTeste(1), NIL }, { ChaveTeste(1), 123 } }
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      aContexto[AACBS_CHAVES] := cValor
+      ConferirDarfInvalido(aContexto, .T., "RAD rejeita tipo/lista de chaves invalida")
+   Next
+   For Each cValor In { { Replicate("0", 43) }, { Replicate("0", 45) }, { ChaveTeste(1), ChaveTeste(1) } }
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      aContexto[AACBS_CHAVES] := cValor
+      ConferirDarfInvalido(aContexto, .T., "RAD rejeita tamanho ou duplicidade exata de chave")
+   Next
+   For Each cValor In { NIL, "NAO-E-ARRAY", {}, { "0" }, { "0", "1", "2" } }
+      aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+      aContexto[AACBS_VALORES_PARCIAIS] := cValor
+      ConferirDarfInvalido(aContexto, .T., "RAD rejeita tipo/cardinalidade dos valores parciais")
+   Next
+   aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+   aContexto[AACBS_CHAVES] := {}
+   For nI := 1 To 100
+      AAdd(aContexto[AACBS_CHAVES], ChaveTeste(nI))
+   Next
+   ConferirDarfInvalido(aContexto, .T., "RAD rejeita mais de 99 chaves")
+
+   ASize(aContexto[AACBS_CHAVES], 99)
+   Reiniciar("")
+   Checkpoint("RAD lote de 99 chaves, antes da confirmacao paginada")
+   ExecutarDarfTeste(aContexto, .T.)
+   Checkpoint("RAD lote de 99 chaves, apos a confirmacao paginada")
+   Conferir(Len(aExecucoes) == 1, "RAD aceita limite de 99 chaves")
+   If Len(aExecucoes) == 1
+      Conferir(Len(aExecucoes[1][2]:ChaveDFE) == 99, "RAD envia as 99 chaves na ordem de inclusao")
+   Endif
+   aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+   aContexto[AACBS_CHAVES] := { ChaveTeste(1) }
+   aContexto[AACBS_VALORES_PARCIAIS] := { "0" }
+   Reiniciar("")
+   ExecutarDarfTeste(aContexto, .T.)
+   Conferir(Len(aExecucoes) == 1, "RAD aceita minimo de uma chave com valor zero")
+   For Each cValor In { "", "1/2028", "01/028", "00/2028", "13/2028", "01-2028", "01/202A", " 01/2028", 12028, NIL }
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      aContexto[AACBS_PA] := cValor
+      ConferirDarfInvalido(aContexto, .F., "PCONT rejeita PA invalido antes do COM")
+   Next
+Return
+
+Static Procedure TestarConfirmacaoDarf()
+   Local lAdquirente, cTeclas, aContexto, nI
+   For Each lAdquirente In { .T., .F. }
+      For Each cTeclas In { Chr(13), "N" + Chr(13), Chr(27) }
+         aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+         Reiniciar("")
+         ExecutarDarfTeste(aContexto, lAdquirente, cTeclas)
+         ConferirCancelamentoDarf(aContexto, OperacaoDarf(lAdquirente))
+      Next
+
+      aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+      Reiniciar("")
+      ExecutarDarfTeste(aContexto, lAdquirente, "s")
+      Conferir(Len(aExecucoes) == 1, OperacaoDarf(lAdquirente) + " aceita s minusculo como confirmacao afirmativa")
+      Conferir(aContexto[AACBS_TIQUETE] == "TIQUETE-SINTETICO", "Confirmacao minuscula preserva o recibo da nova abertura")
+   Next
+
+   aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+   aContexto[AACBS_CHAVES] := {}
+   For nI := 1 To 6
+      AAdd(aContexto[AACBS_CHAVES], ChaveTeste(nI))
+   Next
+   Reiniciar("")
+   * A primeira pausa ocorre apos a quinta chave, antes da confirmacao final.
+   ExecutarDarfTeste(aContexto, .T., Chr(27))
+   ConferirCancelamentoDarf(aContexto, "RAD durante revisao paginada")
+Return
+
+Static Procedure ConferirCancelamentoDarf(aContexto, cDescricao)
+   Conferir(Empty(aExecucoes) .and. Empty(aObjetos), cDescricao + " cancela sem criar COM")
+   Conferir(aContexto[AACBS_XML] == "XML-ANTERIOR", cDescricao + " preserva XML anterior ao cancelar")
+   Conferir(aContexto[AACBS_TIQUETE] == "TIQUETE-ANTERIOR", cDescricao + " preserva tiquete anterior ao cancelar")
+   Conferir(aContexto[AACBS_TIPO] == 2, cDescricao + " preserva familia anterior ao cancelar")
+   Conferir(aContexto[AACBS_URL] == UrlTeste(), cDescricao + " preserva URL anterior integral ao cancelar")
+   Conferir(aContexto[AACBS_EXPIRACAO] == ExpiracaoTeste(), cDescricao + " preserva expiracao anterior ao cancelar")
+Return
+
+Static Procedure TestarDiagnosticoDarf()
+   Local lAdquirente, cCenarioTeste, aContexto
+   For Each lAdquirente In { .T., .F. }
+      For Each cCenarioTeste In { "falha", "falha-com", "falha-retorno", "falha-apresentacao" }
+         aContexto := ContextoDarf("PAGAMENTO_TOTAL")
+         Reiniciar(cCenarioTeste)
+         ExecutarDarfTeste(aContexto, lAdquirente)
+         Conferir(Len(aExecucoes) == 1, OperacaoDarf(lAdquirente) + " falha sem retry: " + cCenarioTeste)
+         Conferir(!("SENTINELA" $ cExibido), "DARF sanitiza diagnostico: " + cCenarioTeste)
+         If cCenarioTeste == "falha-com"
+            Conferir("HRESULT=-2147352571" $ cExibido, "DARF preserva HRESULT retornado pelo Invoke")
+         Endif
+         If cCenarioTeste == "falha-retorno" .or. cCenarioTeste == "falha-apresentacao"
+            Conferir(!Empty(aContexto[AACBS_XML]), "DARF preserva XML apos falha local de retorno")
+         Else
+            Conferir(Empty(aContexto[AACBS_XML]), "DARF nao salva XML antigo apos falha no Executar")
+            Conferir(Empty(aContexto[AACBS_TIQUETE]), "DARF nao associa tiquete antigo a abertura que falhou")
+         Endif
+      Next
+   Next
+   For Each cCenarioTeste In { "falha-add-chave", "falha-add-valor" }
+      aContexto := ContextoDarf("PAGAMENTO_PARCIAL")
+      Reiniciar(cCenarioTeste)
+      ExecutarDarfTeste(aContexto, .T.)
+      Conferir(Empty(aExecucoes), "RAD nao executa apos HRESULT de metodo de lista: " + cCenarioTeste)
+      Conferir("HRESULT=-2147352571" $ cExibido, "RAD preserva HRESULT do Add via Invoke: " + cCenarioTeste)
+      Conferir("Criacao/preenchimento" $ cExibido, "Falha do Add e atribuida ao preenchimento do modelo")
+      Conferir(Empty(aContexto[AACBS_XML]), "Falha do Add nao reapresenta XML anterior")
+   Next
+Return
+
+Static Procedure TestarContinuidadeDarf()
+   Local aContexto := ContextoTeste(), nFamilia, cTiquete
+   For Each nFamilia In { 1, 2, 5, 6 }
+      cTiquete := "TIQUETE-FAMILIA-" + LTrim(Str(nFamilia))
+      aContexto[AACBS_URL] := UrlTeste()
+      aContexto[AACBS_EXPIRACAO] := ExpiracaoTeste()
+      aContexto[AACBS_XML] := "XML-DA-OUTRA-FAMILIA"
+      AACBSAtualizarContexto(aContexto, "00000001", nFamilia, cTiquete)
+      Conferir(Empty(aContexto[AACBS_URL]) .and. Empty(aContexto[AACBS_EXPIRACAO]) .and. Empty(aContexto[AACBS_XML]), "Troca de familia/tiquete invalida arquivo e link anteriores")
+      Reiniciar("")
+      AACBSBaixarArquivo(aContexto)
+      Conferir(Empty(aExecucoes), "Nao baixa arquivo da outra familia antes de obter novo link")
+      aContexto[AACBS_CLIENT_ID] := "CLIENTE-SINTETICO"
+      aContexto[AACBS_CLIENT_SECRET] := "SENTINELA-SEGREDO"
+      Reiniciar("")
+      AACBSConsultarSituacao(aContexto)
+      Conferir(Len(aExecucoes) == 1, "Situacao por familia e uma etapa separada")
+      If Len(aExecucoes) == 1
+         Conferir(aContexto[AACBS_TIPO] == nFamilia .and. aExecucoes[1][2]:TiqueteSolicitacao == cTiquete, "Situacao preserva familia local e envia o tiquete correspondente")
+         Conferir(aExecucoes[1][2]:TipoConsulta == NIL .and. Empty(aExecucoes[1][2]:Cnpj), "Situacao nao inventa familia/base no contrato por tiquete")
+      Endif
+      Reiniciar("")
+      AACBSConsultarLink(aContexto)
+      Conferir(Len(aExecucoes) == 1, "Link por familia nao encadeia download")
+      If Len(aExecucoes) == 1
+         Conferir(aContexto[AACBS_TIPO] == nFamilia .and. aExecucoes[1][2]:TiqueteSolicitacao == cTiquete, "Link preserva familia local e envia o tiquete correspondente")
+         Conferir(aExecucoes[1][2]:TipoConsulta == NIL .and. Empty(aExecucoes[1][2]:Cnpj), "Link nao inventa familia/base no contrato por tiquete")
+      Endif
+      Conferir(Len(aContexto[AACBS_URL]) > 255 .and. aContexto[AACBS_URL] == UrlTeste(), "Link preserva URL assinada maior que 255 caracteres")
+      Conferir(aContexto[AACBS_EXPIRACAO] == ExpiracaoTeste(), "Link preserva fracao e fuso da expiracao em todas familias")
+      aContexto[AACBS_CLIENT_ID] := ""
+      aContexto[AACBS_CLIENT_SECRET] := ""
+      Reiniciar("")
+      AACBSBaixarArquivo(aContexto)
+      Conferir(Len(aExecucoes) == 1, "Download por familia executa sem autenticar")
+      If Len(aExecucoes) == 1
+         Conferir(aExecucoes[1][2]:TipoConsulta == nFamilia .and. aExecucoes[1][2]:TiqueteSolicitacao == cTiquete, "Download nao cruza familia e tiquete")
+         Conferir(aExecucoes[1][2]:UrlAssinada == UrlTeste(), "Download preserva URL completa em todas familias")
+         Conferir(aExecucoes[1][2]:UrlAssinadaExpiraEmField == ExpiracaoTeste(), "Download preserva expiracao original em todas familias")
+         Conferir(Empty(aExecucoes[1][3]:ClientID) .and. Empty(aExecucoes[1][3]:ClientSecret), "Download de DARF nao envia credenciais ao storage")
+      Endif
+      If nFamilia == 5 .or. nFamilia == 6
+         Conferir("retArquivo" + StrTran(OperacaoDarf(nFamilia == 5), "Gerar", "") $ aContexto[AACBS_XML], "Download preserva XML da familia DARF correspondente")
+      Endif
+   Next
+Return
+
+Static Procedure ConferirDarfInvalido(aContexto, lAdquirente, cDescricao)
+   Reiniciar("")
+   ExecutarDarfTeste(aContexto, lAdquirente)
+   Conferir(Empty(aExecucoes) .and. Empty(aObjetos), cDescricao)
+Return
+
+Static Procedure ExecutarDarfTeste(aContexto, lAdquirente, cTeclas)
+   If ValType(cTeclas) != "C"
+      cTeclas := "S"
+      If lAdquirente
+         If ValType(aContexto[AACBS_CHAVES]) == "A"
+            * A confirmacao mostra cinco chaves por pagina antes do S final.
+            cTeclas := Replicate(Chr(13), Int((Max(1, Len(aContexto[AACBS_CHAVES])) - 1) / 5)) + "S"
+         Endif
+      Endif
+   Endif
+   Keyboard(cTeclas)
+   If lAdquirente
+      AACBSGerarDarfAdquirente(aContexto)
+   Else
+      AACBSGerarDarfContribuinte(aContexto)
+   Endif
+   Keyboard("")
+Return
+
+Static Function ContextoDarf(cOpcao)
+   Local aContexto := ContextoTeste()
+   aContexto[AACBS_CHAVES] := { ChaveTeste(2), ChaveTeste(1) }
+   aContexto[AACBS_VALORES_PARCIAIS] := { "0", "9999999999999999.99" }
+   aContexto[AACBS_OPCAO_PAGAMENTO] := cOpcao
+   aContexto[AACBS_PA] := "02/2028"
+   aContexto[AACBS_VALOR_PARCIAL] := "0"
+Return aContexto
+
+Static Function ChaveTeste(nIndice)
+Return PadL(LTrim(Str(nIndice)), 44, "0")
+
+Static Function OperacaoDarf(lAdquirente)
+Return IIf(lAdquirente, "GerarDarfAdquirente", "GerarDarfContribuinte")
 
 Static Procedure TestarDiagnosticoSeguro()
    Local aCaso, aContexto
@@ -245,8 +596,11 @@ Return aContexto
 
 Static Procedure Reiniciar(cNovoCenario)
    aExecucoes := {}
+   aObjetos := {}
+   cUltimoMetodo := ""
    cExibido := ""
    cCenario := cNovoCenario
+   Keyboard("")
 Return
 
 Static Procedure Conferir(lCondicao, cDescricao)
@@ -257,7 +611,8 @@ Static Procedure Conferir(lCondicao, cDescricao)
 Return
 
 Static Function UrlTeste()
-Return "https://storage.example.test/a%2Fb?signature=TESTE%2F%3D&z=%2B&z=%20"
+Return "https://storage.example.test/a%2Fb?signature=" + ;
+   Replicate("Ab9%2F%2B%20", 45) + "&z=%2B&z=%20&raw=+&tail=%3D"
 
 Static Function ExpiracaoTeste()
 Return "2099-12-01T10:11:12.123456789-03:00"
@@ -270,6 +625,7 @@ Function AACBSTesteObjeto(cProgId)
    If Left(cProgId, Len("Unimake.Business.DFe.")) != "Unimake.Business.DFe."
       Break("Objeto externo nao permitido no teste offline")
    Endif
+   AAdd(aObjetos, cProgId)
    If (cCenario == "falha-config" .and. cProgId == "Unimake.Business.DFe.Servicos.Configuracao") .or. ;
       (cCenario == "falha-modelo" .and. ".Xml.AACBS." $ cProgId) .or. ;
       (cCenario == "falha-servico" .and. ".Servicos.AACBS." $ cProgId)
@@ -282,7 +638,11 @@ Function AACBSTesteMemoEdit(cTexto)
 Return cTexto
 
 Function AACBSTesteOleError()
-Return IIf(cCenario == "falha-com", -2147352571, 0)
+   If (cCenario == "falha-add-chave" .and. cUltimoMetodo == "AddChaveDFE") .or. ;
+      (cCenario == "falha-add-valor" .and. cUltimoMetodo == "AddValorDarfParcial")
+      Return -2147352571
+   Endif
+Return IIf(cCenario == "falha-com" .and. cUltimoMetodo == "Executar", -2147352571, 0)
 
 Class AACBSObjetoFake
    Data ProgId
@@ -293,8 +653,16 @@ Class AACBSObjetoFake
    Data ClientSecret Init ""
    Data Versao
    Data Cnpj Init ""
+   Data Pa
+   Data OpcaoPagamento
+   Data ChaveDFE
+   Data ValorDarfParcial
+   Data ValorDarfParcialField
    Data TipoConsulta
    Data TiqueteSolicitacao Init ""
+   Data TEASegundos Init 0
+   Data CodigoErro Init ""
+   Data MensagemErro Init ""
    Data UrlRetorno
    Data UrlAssinada
    Data UrlAssinadaExpiraEmField
@@ -313,9 +681,22 @@ EndClass
 
 Method New(cProgId) Class AACBSObjetoFake
    ::ProgId := cProgId
+   ::ChaveDFE := {}
+   ::ValorDarfParcial := {}
 Return Self
 
 Method Invoke(cMetodo, oEnvio, oConfiguracao) Class AACBSObjetoFake
+   cUltimoMetodo := cMetodo
+   If cMetodo == "AddChaveDFE" .or. cMetodo == "AddValorDarfParcial"
+      Conferir(".Xml.AACBS.GerarDarfAdquirente" $ ::ProgId, "Listas COM pertencem ao modelo RAD")
+      Conferir(ValType(oEnvio) == "C", "Metodo de lista COM recebe texto sem conversao numerica")
+      If cMetodo == "AddChaveDFE"
+         AAdd(::ChaveDFE, oEnvio)
+      Else
+         AAdd(::ValorDarfParcial, oEnvio)
+      Endif
+      Return NIL
+   Endif
    Conferir(cMetodo == "Executar", "Despacho COM usa somente o metodo Executar")
    If cCenario == "falha-com"
       AAdd(aExecucoes, {::ProgId, oEnvio, oConfiguracao})
@@ -324,7 +705,7 @@ Method Invoke(cMetodo, oEnvio, oConfiguracao) Class AACBSObjetoFake
 Return ::Executar(oEnvio, oConfiguracao)
 
 Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
-   Local oErro
+   Local oErro, cOperacao, cRaizArquivo
    AAdd(aExecucoes, {::ProgId, oEnvio, oConfiguracao})
    Conferir(oEnvio:ProgId == StrTran(::ProgId, ".Servicos.", ".Xml."), "Modelo XML corresponde ao servico COM")
    If cCenario == "falha"
@@ -336,6 +717,23 @@ Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
    ::Result:UrlAssinada := UrlTeste()
    ::Result:UrlAssinadaExpiraEmField := ExpiracaoTeste()
    ::RetornoWSString := '<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>'
+   If "GerarDarf" $ ::ProgId
+      cOperacao := IIf("GerarDarfAdquirente" $ ::ProgId, "GerarDarfAdquirente", "GerarDarfContribuinte")
+      ::HttpStatusCode := 201
+      ::RetornoWSString := "<ret" + cOperacao + "><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao><tEASegundos>0</tEASegundos></ret" + cOperacao + ">"
+      If cCenario == "erro-darf"
+         ::HttpStatusCode := 400
+         ::Result:TiqueteSolicitacao := ""
+         ::Result:CodigoErro := "DADOS_DE_ENTRADA_INVALIDOS"
+         ::Result:MensagemErro := "Falha sintetica"
+         ::RetornoWSString := "<ret" + cOperacao + "><codigoErro>DADOS_DE_ENTRADA_INVALIDOS</codigoErro><mensagemErro>Falha sintetica</mensagemErro><dadosInvalidos><item><campo>pa</campo><valor>00/2028</valor></item></dadosInvalidos></ret" + cOperacao + ">"
+      Endif
+   ElseIf "BaixarArquivoRetorno" $ ::ProgId
+      If oEnvio:TipoConsulta == 5 .or. oEnvio:TipoConsulta == 6
+         cRaizArquivo := IIf(oEnvio:TipoConsulta == 5, "retArquivoDarfAdquirente", "retArquivoDarfContribuinte")
+         ::RetornoWSString := "<retBaixarArquivoRetorno><" + cRaizArquivo + "><tiqueteSolicitacao>" + oEnvio:TiqueteSolicitacao + "</tiqueteSolicitacao><cdRetorno>DARF_GERADO</cdRetorno></" + cRaizArquivo + "></retBaixarArquivoRetorno>"
+      Endif
+   Endif
    If "Autenticar" $ ::ProgId
       ::RetornoWSString := "SENTINELA-XML-TOKEN"
       If cCenario == "cache"

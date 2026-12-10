@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([string]$XHarbourRoot = 'C:\xHB')
+param(
+    [string]$XHarbourRoot = 'C:\xHB',
+    [switch]$SomenteCompilar
+)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -18,6 +21,8 @@ $sources = @(
     (Join-Path $examplesRoot 'AACBSAutenticar.prg')
     (Join-Path $examplesRoot 'AACBSConsultarDebitos.prg')
     (Join-Path $examplesRoot 'AACBSConsultarCreditos.prg')
+    (Join-Path $examplesRoot 'AACBSGerarDarfAdquirente.prg')
+    (Join-Path $examplesRoot 'AACBSGerarDarfContribuinte.prg')
     (Join-Path $examplesRoot 'AACBSConsultarSituacao.prg')
     (Join-Path $examplesRoot 'AACBSConsultarLink.prg')
     (Join-Path $examplesRoot 'AACBSBaixarArquivo.prg')
@@ -80,6 +85,23 @@ foreach ($source in $sources) {
 
 $executable = Join-Path $output 'AACBSOffline.exe'
 if (-not (Test-Path -LiteralPath $executable)) { throw 'Executavel de teste nao encontrado.' }
+# O harness exercita o exemplo xHarbour em x86. Conferir o arquivo gerado mesmo
+# no modo de compilacao, sem abrir o aplicativo/menu nem criar objeto COM real.
+$executableBytes = [IO.File]::ReadAllBytes($executable)
+if ($executableBytes.Length -lt 64) { throw 'Executavel PE invalido; execucao bloqueada.' }
+$peOffset = [BitConverter]::ToInt32($executableBytes, 60)
+if ($peOffset -lt 64 -or $peOffset -gt ($executableBytes.Length - 6)) {
+    throw 'Cabecalho PE invalido; execucao bloqueada.'
+}
+if ($executableBytes[$peOffset] -ne 80 -or $executableBytes[$peOffset + 1] -ne 69 -or
+    $executableBytes[$peOffset + 2] -ne 0 -or $executableBytes[$peOffset + 3] -ne 0 -or
+    [BitConverter]::ToUInt16($executableBytes, $peOffset + 4) -ne 0x014c) {
+    throw 'O harness deve ser compilado em 32 bits (x86); execucao bloqueada.'
+}
+if ($SomenteCompilar) {
+    Write-Host "Harness offline x86 compilado e pre-processamento auditado, sem execucao: $output"
+    return
+}
 $stdout = Join-Path $output 'resultado.log'
 $stderr = Join-Path $output 'erros.log'
 $process = New-Object Diagnostics.Process
@@ -89,13 +111,14 @@ $process.StartInfo.UseShellExecute = $false
 $process.StartInfo.CreateNoWindow = $true
 $process.StartInfo.RedirectStandardOutput = $true
 $process.StartInfo.RedirectStandardError = $true
+$timedOut = $false
 try {
     if (-not $process.Start()) { throw 'Nao foi possivel iniciar o harness.' }
     $readOutput = $process.StandardOutput.ReadToEndAsync()
     $readError = $process.StandardError.ReadToEndAsync()
     if (-not $process.WaitForExit(30000)) {
+        $timedOut = $true
         $process.Kill()
-        throw 'O harness excedeu 30 segundos. Nenhuma operacao real foi autorizada.'
     }
     $process.WaitForExit()
     [IO.File]::WriteAllText($stdout, $readOutput.GetAwaiter().GetResult())
@@ -105,5 +128,6 @@ try {
     $process.Dispose()
 }
 Get-Content -LiteralPath $stdout -Tail 12
+if ($timedOut) { throw "O harness excedeu 30 segundos. Saidas preservadas em $output. Nenhuma operacao real foi autorizada." }
 if ($exitCode -ne 0) { throw "O harness terminou com codigo $exitCode. Consulte $output" }
 Write-Host "Artefatos e resultados offline: $output"
