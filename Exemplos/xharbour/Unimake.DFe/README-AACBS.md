@@ -73,6 +73,8 @@ funcionar. Cada cenário roda em um processo separado. A cópia e o log ficam em
 | `AACBSAutenticar.prg` | Diagnóstico opcional de autenticação. Não exibe nem grava o token. |
 | `AACBSConsultarDebitos.prg` | Abre a solicitação de débitos e recebe o tíquete. |
 | `AACBSConsultarCreditos.prg` | Abre a solicitação de créditos e recebe o tíquete. |
+| `AACBSGerarDarfAdquirente.prg` | Abre a solicitação de DARF do adquirente (RAD) e recebe tíquete/TEA. |
+| `AACBSGerarDarfContribuinte.prg` | Abre a solicitação de DARF do contribuinte (PCONT) e recebe tíquete/TEA. |
 | `AACBSConsultarSituacao.prg` | Consulta o processamento do tíquete. |
 | `AACBSConsultarLink.prg` | Obtém a URL assinada e a expiração do arquivo. |
 | `AACBSBaixarArquivo.prg` | Baixa e recebe o arquivo convertido pela DLL para XML. |
@@ -92,21 +94,71 @@ HTTP, Basic, Bearer ou JSON por conta própria.
    é mascarado. Os valores permanecem na memória do submenu e não são salvos em
    configuração, XML ou log. Esc cancela a digitação do segredo.
 2. Use **Informar/retomar contexto**. Informe o CNPJ base da matriz com exatamente
-   **oito dígitos**, incluindo zeros iniciais, e a família: `1 = Debitos` ou
-   `2 = Creditos`. Para uma abertura nova, deixe tíquete e link vazios. A tela
+   **oito dígitos**, incluindo zeros iniciais, e a família conforme a tabela
+   abaixo. Para uma abertura nova, deixe tíquete e link vazios. A tela
    não chama a API ao receber os dados e não reduz um CNPJ de 14 para oito dígitos.
-3. Escolha **Solicitar débitos** ou **Solicitar créditos**. Essa chamada entrega
-   tíquete e estimativa de atendimento, não o arquivo com os itens. Em caso de
-   sucesso, o exemplo guarda o tíquete e a família e limpa o link anterior.
+3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar DARF RAD
+   (adquirente)** ou **Solicitar DARF PCONT (contribuinte)**. Para DARF,
+   informe os dados e confirme explicitamente a abertura; a opção inicial é
+   **Não**. As aberturas são assíncronas: um retorno HTTP 201 entrega tíquete e
+   estimativa de atendimento (TEA). O DARF final será obtido nas etapas seguintes.
+   Em caso de sucesso, o exemplo guarda o tíquete e a família e limpa o link
+   anterior. Não repita a abertura para procurar seu resultado.
 4. Escolha **Consultar situação** com o mesmo tíquete. Se o processamento ainda
    estiver pendente, aguarde antes de fazer uma nova consulta. O exemplo não
    executa polling ou repetição automática.
 5. Quando a situação for `CONCLUIDA`, escolha **Consultar link e expiração**.
    A URL e a expiração são copiadas integralmente para o contexto do download.
 6. Escolha **Baixar arquivo** com a mesma base, família e tíquete de origem.
-   A DLL devolve `retBaixarArquivoRetorno`, contendo `retArquivoDebitos` ou
-   `retArquivoCreditos`. Esse serviço usa a URL assinada e não recebe Client ID,
-   Client Secret, Bearer ou certificado na configuração do download.
+   A DLL devolve `retBaixarArquivoRetorno` com o arquivo da família informada.
+   Esse serviço usa a URL assinada e não recebe Client ID, Client Secret, Bearer
+   ou certificado na configuração do download.
+
+| Família COM | Operação de origem | Arquivo após o download |
+| --- | --- | --- |
+| `1` | Débitos | `retArquivoDebitos` / `ArquivoDebitos` |
+| `2` | Créditos | `retArquivoCreditos` / `ArquivoCreditos` |
+| `5` | RAD: DARF do adquirente | `retArquivoDarfAdquirente` / `ArquivoDarfAdquirente` |
+| `6` | PCONT: DARF do contribuinte | `retArquivoDarfContribuinte` / `ArquivoDarfContribuinte` |
+
+Guarde a família COM e a base no contexto original. Situação e link enviam
+somente o tíquete; o download envia base, família e tíquete. Cada escolha do
+operador executa uma etapa; o menu
+não faz polling, retentativas nem encadeia novas requisições automaticamente.
+
+### Dados para RAD e PCONT
+
+RAD recebe de **1 a 99 chaves de DFe**, cada uma com exatamente 44 caracteres,
+distintas e na ordem informada. A opção de pagamento é única para toda a
+solicitação: `PAGAMENTO_TOTAL` ou `PAGAMENTO_PARCIAL`. Em pagamento parcial,
+informe um valor para cada chave, mantendo a mesma ordem: o primeiro valor
+pertence à primeira chave, e assim por diante. Em pagamento total, os valores
+parciais são omitidos. Não ordene chaves e valores de forma independente nem
+misture opções de pagamento na mesma solicitação.
+
+PCONT recebe o período de apuração no formato **MM/AAAA**, como `01/2026`, e a
+opção `PAGAMENTO_TOTAL` ou `PAGAMENTO_PARCIAL`. Somente em pagamento parcial
+informe o valor do DARF parcial; em pagamento total, esse campo é omitido. Em
+ambas as operações, o CNPJ continua sendo a base de oito dígitos.
+
+Os valores monetários são textos com ponto decimal e até duas casas, por
+exemplo `10.25` ou `9007199254740993.01`, sem separador de milhares, vírgula,
+sinal ou notação exponencial. Preserve o texto até a DLL: RAD usa
+`AddValorDarfParcial(cValor)` e PCONT usa `ValorDarfParcialField := cValor`.
+Não aplique `VAL()` nem passe por `double`, para não arredondar valores grandes.
+O menu valida esses dados antes de criar objetos COM ou abrir a solicitação.
+Os valores podem ser zero, têm até 16 dígitos inteiros significativos e até
+duas casas decimais textuais. A tela rejeita casas adicionais mesmo se forem
+zeros; a DLL valida o valor decimal. A confirmação mostra todos os parâmetros,
+pagina lotes RAD a cada cinco chaves e aceita somente `S` ou `s` no final.
+Enter, `N`, Esc ou outra tecla cancelam sem limpar o contexto da solicitação
+anterior. Depois da confirmação, o exemplo limpa tíquete, URL, expiração e
+XML anteriores antes de tentar a abertura. Uma tentativa inconclusiva precisa
+ser reconciliada; o tíquete de outro pedido não comprova seu resultado.
+
+Nos testes e em demonstrações locais, use apenas bases, chaves e valores
+sintéticos. A compilação e o runner offline não demonstram habilitação real
+para emitir DARF no Beta.
 
 A autenticação explícita é opcional: as chamadas fiscais já autenticam quando
 necessário e reutilizam o cache da DLL. Se o token veio do cache, o exemplo
@@ -139,6 +191,19 @@ Guarde em armazenamento privado da aplicação o **XML fiscal**, o tíquete, a
 base e a família antes de abrir outra solicitação ou fechar o submenu. O exemplo
 mantém apenas o último XML fiscal em memória. Abrir outra consulta pode consumir
 limites da API e avançar o fluxo incremental; use o tíquete existente para retomar.
+Para RAD e PCONT, a abertura também pode criar outra solicitação de DARF.
+Retome pelo tíquete, sem emitir novamente para recuperar um retorno perdido.
+
+As posições `1` a `8` de `AACBS.ch` foram preservadas. O contexto dos exemplos
+usa estas posições adicionais, compartilhadas pelos módulos:
+
+| Posição | Constante | Conteúdo |
+| --- | --- | --- |
+| `9` | `AACBS_CHAVES` | Array das chaves RAD, na ordem informada. |
+| `10` | `AACBS_VALORES_PARCIAIS` | Array dos valores RAD como textos, alinhados às chaves. |
+| `11` | `AACBS_OPCAO_PAGAMENTO` | Texto `PAGAMENTO_TOTAL` ou `PAGAMENTO_PARCIAL`. |
+| `12` | `AACBS_PA` | Período PCONT no formato `MM/AAAA`. |
+| `13` | `AACBS_VALOR_PARCIAL` | Valor PCONT como texto; omitido do envio no pagamento total. |
 
 Ao reabrir o aplicativo, informe o contexto original manualmente. Alterar base,
 família ou tíquete limpa o link e a expiração anteriores. Para retomar diretamente
@@ -177,18 +242,28 @@ Endif
 ## Compilação
 
 O manifesto completo utilizado pelo xHarbour Builder é `menu.exe.xbp`. No
-diretório deste exemplo, compile sem abrir o aplicativo:
+diretório deste exemplo, compile e linke em uma cópia isolada, sem abrir o menu:
 
 ```powershell
-& 'C:\xHB\Bin\xBuild.exe' menu.exe.xbp -Link -All
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Compilar-AACBSMenu.ps1
 ```
 
-Os BATs de compilação existentes abrem `menu.exe` depois do build. Não os use
-como teste automatizado. Os sete módulos novos também foram incluídos em
-`menu.hbp` e `menu.bc`. Esses dois manifests antigos já possuíam módulos
-ausentes e uma lista incompleta frente ao menu atual; sua atualização integral
-continua separada deste exemplo. Os novos fontes usam ASCII para evitar problemas
-de codepage com os compiladores antigos.
+O script usa `C:\xHB\Bin\xBuild.exe` com `-Link -All`. Copia os PRGs do manifesto,
+os includes locais, o projeto e o perfil de compilação para
+`.local/aacbs-exemplos/menu-xharbour/<execução>`, ignorado pelo Git. O projeto
+copiado recebe `LAUTORUN = .F.`, o perfil `CINI` e as pastas de saída locais.
+Os fontes, manifests e executáveis existentes na pasta de exemplos permanecem
+preservados. Outro diretório do compilador pode ser indicado em
+`-XHarbourRoot`, sem editar o perfil versionado. O script apenas compila/linka;
+não executa `menu.exe` nem instancia objetos COM.
+
+Os BATs de compilação existentes abrem `menu.exe` depois do build. Para a
+compilação isolada, use o script acima. Os nove módulos AACBS estão em
+`menu.exe.xbp` e `menu.hbp`. O `menu.hbp` mantém uma lista histórica incompleta
+frente ao menu atual, inclusive referências a módulos ausentes; use o XBP para
+compilar o menu completo. O `menu.bc` histórico não foi adaptado para RAD/PCONT.
+Os fontes AACBS usam ASCII para evitar problemas de codepage com os compiladores
+antigos.
 
 Os testes em `Testes` usam dados sintéticos e objetos simulados. Eles não
 comprovam credenciais, habilitação ou disponibilidade real da Receita e não
@@ -200,15 +275,10 @@ Para compilar e executar somente os testes offline, no diretório deste exemplo:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSOffline.ps1
 ```
 
-O runner compila os mesmos sete fontes com fábricas COM, exibição e `OleError` substituídos
-na compilação, confere a substituição antes de executar e grava os artefatos em
-`.local`, ignorado pelo Git. Não executa `Menu.prg` nem os BATs existentes.
-
-Validação desta entrega: menu completo compilado e linkado pelo xHarbour Builder
-1.2.1 (108 objetos), e runner offline com 129 verificações aprovadas, sem falhas.
-Os seis modelos e serviços também foram criados pelo COM de 32 bits instalado,
-com serialização de XMLs sintéticos, sem chamar `Executar` e sem alterar registros
-do Windows. Essas verificações não fazem chamadas à Receita.
+O runner compila os mesmos nove fontes AACBS com fábricas COM, exibição e
+`OleError` substituídos na compilação, confere a substituição antes de executar
+e grava os artefatos em `.local`, ignorado pelo Git. Não executa `Menu.prg` nem
+os BATs existentes.
 
 As regressões cobrem falhas na configuração, no modelo, na criação do serviço,
 no despacho COM e na leitura/apresentação local. Conferem que não há repetição,
@@ -221,6 +291,28 @@ de 612 caracteres enviada por `Keyboard` e recebida por `Inkey` real. Confere
 igualdade integral, escapes e parâmetros repetidos até o download simulado,
 além de Backspace após 255 caracteres, Enter vazio e cancelamento por Esc.
 
-Pagamentos, recolhimentos e DARFs RAD/PCONT permanecem fora deste exemplo,
-conforme as pendências de comprovação real do plano AACBS. O AACBS não inclui
+Pagamentos e recolhimentos permanecem fora deste submenu. Os exemplos RAD e
+PCONT demonstram o contrato assíncrono da DLL; a qualificação real dos serviços
+e suas pendências continuam registradas no plano AACBS. O AACBS não inclui
 conversão TXT, FTP ou impressão UniDANFE.
+
+### Validação desta adaptação — 09/12/2026
+
+- Compilação/link do menu completo pelo XBP, incluindo os nove módulos AACBS,
+  em cópia isolada; o menu não foi executado. Artefatos em
+  `.local/aacbs-exemplos/menu-xharbour/88f769097ff24015b3fdb5c57eb13bdd`.
+- Harness xHarbour x86: **807 verificações, zero falhas**. Foram compilados os
+  nove módulos AACBS e o teste, com auditoria dos dez arquivos pré-processados
+  para conferir a substituição de COM, exibição e `OleError` por mocks.
+- Cobertura: RAD e PCONT total/parcial, decimais como texto, zero e limite
+  monetário, ordem das listas, 1/99/100 chaves, entradas inválidas, cancelamento
+  inicial e durante a revisão paginada, preservação do contexto ao cancelar,
+  HRESULT de preenchimento/execução, erros XML e etapas separadas de situação,
+  link e download nas famílias 1/2/5/6. A URL longa e a expiração permanecem
+  integrais, e o download não recebe credenciais.
+- Resultado em
+  `.local/aacbs-exemplos/testes-xharbour/8faa937392324a9fac9862bbe9dd31dd/resultado.log`,
+  SHA-256 `5CD06C1D583DC5D78822836765CB9F7934A8F17AE819F8086C4A0E097DF29AAE`.
+
+Esses artefatos locais são ignorados pelo Git. A validação não leu credenciais,
+não criou objetos fiscais COM reais e não chamou a Receita ou emitiu DARF.
