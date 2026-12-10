@@ -11,64 +11,160 @@ DEFINE CLASS AACBSPainel AS Container
 
     PROCEDURE Init
         This.Montar()
+        This.DefinirMinimoFormulario()
     ENDPROC
 
     PROCEDURE Montar
         This.Controle("lblAmbiente", "Label", ;
-            "AACBS - Producao Beta (ambiente 1). Cada botao executa uma etapa. Consultas incrementais podem retornar arquivo vazio.", ;
-            12, 10, This.Width - 24, 34)
-        This.lblAmbiente.Anchor = 11
-        This.Controle("lblClientID", "Label", "Client ID:", 12, 54, 140, 23)
-        This.Controle("txtClientID", "AACBSTexto", "", 160, 50, This.Width - 184, 26)
-        This.txtClientID.Anchor = 11
-        This.Controle("lblClientSecret", "Label", "Client Secret:", 12, 86, 140, 23)
-        This.Controle("txtClientSecret", "AACBSTexto", "", 160, 82, This.Width - 184, 26)
+            "AACBS - Producao Beta (ambiente 1). Cada botao executa uma etapa; a geracao de DARF exige confirmacao.", ;
+            12, 8, This.Width - 24, 28)
+        This.Controle("lblClientID", "Label", "Client ID:", 12, 42, 140, 23)
+        This.Controle("txtClientID", "AACBSTexto", "", 160, 38, This.Width - 184, 26)
+        This.Controle("lblClientSecret", "Label", "Client Secret:", 12, 74, 140, 23)
+        This.Controle("txtClientSecret", "AACBSTexto", "", 160, 70, This.Width - 184, 26)
         This.txtClientSecret.PasswordChar = "*"
-        This.txtClientSecret.Anchor = 11
-        This.Controle("lblCnpj", "Label", "CNPJ base (8 digitos):", 12, 122, 145, 23)
-        This.Controle("txtCnpj", "AACBSTextoContexto", "", 160, 118, 150, 26)
-        This.Controle("lblFamilia", "Label", "Familia do arquivo:", 340, 122, 140, 23)
-        This.Controle("cmbFamilia", "AACBSFamilia", "", 490, 118, 190, 26)
-        This.cmbFamilia.AddItem("Debitos")
-        This.cmbFamilia.AddItem("Creditos")
+        This.Controle("lblCnpj", "Label", "CNPJ base (8 digitos):", 12, 106, 145, 23)
+        This.Controle("txtCnpj", "AACBSTextoContexto", "", 160, 102, 150, 26)
+        This.Controle("lblFamilia", "Label", "Familia do arquivo:", 330, 106, 140, 23)
+        This.Controle("cmbFamilia", "AACBSFamilia", "", 478, 102, 280, 26)
+        This.cmbFamilia.AddItem("Debitos (1)")
+        This.cmbFamilia.AddItem("Creditos (2)")
+        This.cmbFamilia.AddItem("DARF adquirente - RAD (5)")
+        This.cmbFamilia.AddItem("DARF contribuinte - PCONT (6)")
         This.cmbFamilia.ListIndex = 1
-        This.Controle("lblTiquete", "Label", "Tiquete original:", 12, 158, 140, 23)
-        This.Controle("txtTiquete", "AACBSTextoContexto", "", 160, 154, This.Width - 184, 26)
-        This.txtTiquete.Anchor = 11
-        This.Controle("lblUrl", "Label", "URL assinada:", 12, 194, 140, 23)
+
+        This.Controle("lblRAD", "Label", "DARF adquirente (RAD)", 12, 138, 320, 20)
+        This.lblRAD.FontBold = .T.
+        This.Controle("lblOpcaoRAD", "Label", "Opcao de pagamento:", 12, 166, 150, 23)
+        This.Controle("cmbOpcaoRAD", "AACBSOpcaoPagamento", "", 174, 162, 160, 26)
+        This.cmbOpcaoRAD.AddItem("Total")
+        This.cmbOpcaoRAD.AddItem("Parcial")
+        This.cmbOpcaoRAD.ListIndex = 1
+        This.Controle("lblChavesDFE", "Label", "Chaves DFE (uma por linha):", 12, 194, 360, 20)
+        This.Controle("txtChavesDFE", "EditBox", "", 12, 216, 380, 66)
+        This.txtChavesDFE.Value = ""
+        This.txtChavesDFE.MaxLength = 0
+        This.Controle("lblValoresParciais", "Label", "Parciais por linha:", 404, 194, 190, 20)
+        This.Controle("txtValoresParciais", "EditBox", "", 404, 216, 190, 66)
+        This.txtValoresParciais.Value = ""
+        This.txtValoresParciais.MaxLength = 0
+        This.Botao("btnDarfAdquirente", "1. Gerar DARF adquirente (RAD)", "darfadquirente", 12, 290, 300)
+
+        This.Controle("lblPCONT", "Label", "DARF contribuinte (PCONT)", 606, 138, 320, 20)
+        This.lblPCONT.FontBold = .T.
+        This.Controle("lblOpcaoPCONT", "Label", "Opcao de pagamento:", 606, 166, 150, 23)
+        This.Controle("cmbOpcaoPCONT", "AACBSOpcaoPagamento", "", 768, 162, 160, 26)
+        This.cmbOpcaoPCONT.AddItem("Total")
+        This.cmbOpcaoPCONT.AddItem("Parcial")
+        This.cmbOpcaoPCONT.ListIndex = 1
+        This.Controle("lblPa", "Label", "PA (MM/AAAA):", 606, 202, 150, 23)
+        This.Controle("txtPa", "AACBSTexto", "", 768, 198, 160, 26)
+        This.Controle("lblValorParcial", "Label", "Valor parcial (texto):", 606, 238, 150, 23)
+        This.Controle("txtValorParcial", "AACBSTexto", "", 768, 234, 200, 26)
+        This.Botao("btnDarfContribuinte", "1. Gerar DARF contribuinte (PCONT)", "darfcontribuinte", 606, 290, 320)
+        This.Botao("btnAutenticar", "Testar autenticacao", "autenticar", 12, 332, 200)
+        This.Botao("btnDebitos", "1. Solicitar debitos", "debitos", 224, 332, 200)
+        This.Botao("btnCreditos", "1. Solicitar creditos", "creditos", 436, 332, 200)
+
+        This.Controle("lblTiquete", "Label", "Tiquete original:", 12, 376, 140, 23)
+        This.Controle("txtTiquete", "AACBSTextoContexto", "", 160, 372, This.Width - 184, 26)
+        This.Controle("lblUrl", "Label", "URL assinada:", 12, 410, 140, 23)
         * EditBox sem campo Character vinculado: preserva URLs acima de 255 caracteres.
-        This.Controle("txtUrl", "EditBox", "", 160, 190, This.Width - 184, 50)
+        This.Controle("txtUrl", "EditBox", "", 160, 406, This.Width - 184, 42)
         This.txtUrl.Value = ""
         This.txtUrl.MaxLength = 0
-        This.txtUrl.Anchor = 11
-        This.Controle("lblExpiracao", "Label", "Expiracao (opcional):", 12, 254, 145, 23)
-        This.Controle("txtExpiracao", "AACBSTexto", "", 160, 250, This.Width - 184, 26)
-        This.txtExpiracao.Anchor = 11
+        This.Controle("lblExpiracao", "Label", "Expiracao (opcional):", 12, 460, 145, 23)
+        This.Controle("txtExpiracao", "AACBSTexto", "", 160, 456, This.Width - 184, 26)
         This.Controle("lblLink", "Label", ;
-            "Copie a expiracao completa se vier no link. Download usa a URL assinada, sem credenciais OAuth.", ;
-            12, 282, This.Width - 24, 26)
-        This.lblLink.Anchor = 11
-        This.Botao("btnAutenticar", "Testar autenticacao", "autenticar", 12, 314, 200)
-        This.Botao("btnDebitos", "1. Solicitar debitos", "debitos", 224, 314, 200)
-        This.Botao("btnCreditos", "1. Solicitar creditos", "creditos", 436, 314, 200)
-        This.Botao("btnSituacao", "2. Consultar situacao", "situacao", 12, 356, 200)
-        This.Botao("btnLink", "3. Consultar link", "link", 224, 356, 200)
-        This.Botao("btnBaixar", "4. Baixar arquivo", "baixar", 436, 356, 200)
+            "Valores com ponto decimal, sem milhar. RAD parcial: um valor por chave, na mesma ordem. Download retorna XML, sem credenciais OAuth.", ;
+            12, 490, This.Width - 24, 28)
+        This.Botao("btnSituacao", "2. Consultar situacao", "situacao", 12, 524, 200)
+        This.Botao("btnLink", "3. Consultar link", "link", 224, 524, 200)
+        This.Botao("btnBaixar", "4. Baixar XML", "baixar", 436, 524, 200)
         This.Controle("lblOrientacao", "Label", ;
-            "Credenciais somente em memoria. A DLL autentica as consultas. Guarde base, familia e tiquete; nao ha polling ou repeticao automatica.", ;
-            12, 402, This.Width - 24, 34)
-        This.lblOrientacao.Anchor = 11
-        This.Controle("lblRetorno", "Label", "XML fiscal / resumo seguro de autenticacao:", 12, 450, 590, 23)
-        This.Botao("btnSalvar", "Salvar XML de retorno...", "salvar", This.Width - 248, 442, 224)
-        This.btnSalvar.Anchor = 9
+            "Guarde CNPJ base, familia e tiquete. Gerar DARF abre uma solicitacao; nao efetua pagamento. Consulte situacao, link e XML manualmente, sem polling ou repeticao automatica.", ;
+            12, 566, This.Width - 24, 34)
+        This.Controle("lblRetorno", "Label", "XML fiscal / resumo seguro de autenticacao:", 12, 612, 590, 23)
+        This.Botao("btnSalvar", "Salvar XML de retorno...", "salvar", This.Width - 248, 604, 224)
         This.btnSalvar.Enabled = .F.
-        This.Controle("txtRetorno", "EditBox", "", 12, 486, This.Width - 36, This.Height - 498)
+        This.Controle("txtRetorno", "EditBox", "", 12, 644, This.Width - 36, This.Height - 656)
         This.txtRetorno.Value = ""
         This.txtRetorno.ReadOnly = .T.
         This.txtRetorno.MaxLength = 0
         This.txtRetorno.FontName = "Consolas"
-        This.txtRetorno.Anchor = 15
+        This.AjustarLayout()
         This.Visible = .T.
+    ENDPROC
+
+    PROCEDURE Resize
+        IF PEMSTATUS(This, "txtRetorno", 5)
+            This.AjustarLayout()
+        ENDIF
+    ENDPROC
+
+    PROCEDURE DefinirMinimoFormulario
+        LOCAL loHost, lnAreaWidth, lnAreaHeight
+        * NEWOBJECT sem formulario continua valido; nao altera o SCX em disco.
+        TRY
+            loHost = This.Parent
+            DO WHILE VARTYPE(m.loHost) == "O"
+                IF UPPER(m.loHost.BaseClass) == "FORM"
+                    lnAreaWidth = This.Width
+                    lnAreaHeight = This.Height
+                    IF UPPER(This.Parent.BaseClass) == "PAGE"
+                        lnAreaWidth = This.Parent.Parent.PageWidth
+                        lnAreaHeight = This.Parent.Parent.PageHeight
+                    ENDIF
+                    loHost.MinWidth = MAX(m.loHost.MinWidth, 940, m.loHost.Width - m.lnAreaWidth + 900)
+                    loHost.MinHeight = MAX(m.loHost.MinHeight, 750, m.loHost.Height - m.lnAreaHeight + 700)
+                    EXIT
+                ENDIF
+                loHost = m.loHost.Parent
+            ENDDO
+        CATCH
+            * O painel tambem pode ser inspecionado sozinho pelo harness offline.
+        ENDTRY
+    ENDPROC
+
+    PROCEDURE AjustarLayout
+        LOCAL lnColuna, lnDireita, lnChaves, lnValores
+        * Mantem os controles publicos no painel, inclusive na abertura do SCX real.
+        lnColuna = INT((This.Width - 36) / 2)
+        lnDireita = 24 + m.lnColuna
+        lnChaves = INT(m.lnColuna * 0.65)
+        lnValores = m.lnColuna - m.lnChaves - 12
+        This.lblAmbiente.Width = This.Width - 24
+        This.txtClientID.Width = This.Width - 184
+        This.txtClientSecret.Width = This.Width - 184
+        This.cmbFamilia.Width = MIN(320, This.Width - This.cmbFamilia.Left - 24)
+        This.lblRAD.Width = m.lnColuna
+        This.lblChavesDFE.Width = m.lnChaves
+        This.txtChavesDFE.Width = m.lnChaves
+        This.lblValoresParciais.Left = 24 + m.lnChaves
+        This.lblValoresParciais.Width = m.lnValores
+        This.txtValoresParciais.Left = This.lblValoresParciais.Left
+        This.txtValoresParciais.Width = m.lnValores
+        This.btnDarfAdquirente.Width = MIN(320, m.lnColuna)
+        This.lblPCONT.Left = m.lnDireita
+        This.lblPCONT.Width = m.lnColuna
+        This.lblOpcaoPCONT.Left = m.lnDireita
+        This.cmbOpcaoPCONT.Left = m.lnDireita + 162
+        This.lblPa.Left = m.lnDireita
+        This.txtPa.Left = m.lnDireita + 162
+        This.lblValorParcial.Left = m.lnDireita
+        This.txtValorParcial.Left = m.lnDireita + 162
+        This.txtValorParcial.Width = MIN(200, m.lnColuna - 162)
+        This.btnDarfContribuinte.Left = m.lnDireita
+        This.btnDarfContribuinte.Width = MIN(340, m.lnColuna)
+        This.txtTiquete.Width = This.Width - 184
+        This.txtUrl.Width = This.Width - 184
+        This.txtExpiracao.Width = This.Width - 184
+        This.lblLink.Width = This.Width - 24
+        This.lblOrientacao.Width = This.Width - 24
+        This.lblRetorno.Width = MAX(200, This.Width - 284)
+        This.btnSalvar.Left = This.Width - 248
+        This.txtRetorno.Width = This.Width - 36
+        This.txtRetorno.Height = MAX(1, This.Height - This.txtRetorno.Top - 12)
     ENDPROC
 
     PROCEDURE Controle(tcNome, tcClasse, tcLegenda, tnLeft, tnTop, tnWidth, tnHeight)
@@ -94,18 +190,105 @@ DEFINE CLASS AACBSPainel AS Container
         loBotao.cOperacao = m.tcOperacao
     ENDPROC
 
-    PROCEDURE LerContexto
-        LOCAL loContexto
+    PROCEDURE LerContexto(tcOperacao)
+        LOCAL loContexto, lcOperacao
         loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
         loContexto.ClientID = This.txtClientID.Value
         loContexto.ClientSecret = This.txtClientSecret.Value
         loContexto.Cnpj = This.txtCnpj.Value
         loContexto.Tiquete = This.txtTiquete.Value
-        loContexto.TipoConsulta = This.cmbFamilia.ListIndex
+        * O indice visual nao e o enum COM: as familias DARF sao 5 e 6.
+        DO CASE
+        CASE This.cmbFamilia.ListIndex = 1
+            loContexto.TipoConsulta = 1
+        CASE This.cmbFamilia.ListIndex = 2
+            loContexto.TipoConsulta = 2
+        CASE This.cmbFamilia.ListIndex = 3
+            loContexto.TipoConsulta = 5
+        CASE This.cmbFamilia.ListIndex = 4
+            loContexto.TipoConsulta = 6
+        OTHERWISE
+            loContexto.TipoConsulta = 0
+        ENDCASE
         loContexto.UrlAssinada = This.txtUrl.Value
         loContexto.UrlAssinadaExpiraEm = This.txtExpiracao.Value
+        loContexto.ChavesDFE = This.ColecaoLinhas(This.txtChavesDFE.Value)
+        loContexto.ValoresParciais = This.ColecaoLinhas(This.txtValoresParciais.Value)
+        loContexto.Pa = This.txtPa.Value
+        loContexto.ValorParcial = This.txtValorParcial.Value
+        lcOperacao = ""
+        IF INLIST(VARTYPE(m.tcOperacao), "C", "M")
+            lcOperacao = m.tcOperacao
+        ENDIF
+        * Sem operacao explicita, a familia permite inspecionar o contexto na UI.
+        IF EMPTY(m.lcOperacao)
+            IF loContexto.TipoConsulta = 5
+                lcOperacao = "darfadquirente"
+            ENDIF
+            IF loContexto.TipoConsulta = 6
+                lcOperacao = "darfcontribuinte"
+            ENDIF
+        ENDIF
+        DO CASE
+        CASE m.lcOperacao == "darfadquirente"
+            loContexto.OpcaoPagamento = This.OpcaoPagamento(This.cmbOpcaoRAD.ListIndex)
+        CASE m.lcOperacao == "darfcontribuinte"
+            loContexto.OpcaoPagamento = This.OpcaoPagamento(This.cmbOpcaoPCONT.ListIndex)
+        ENDCASE
         RETURN m.loContexto
     ENDPROC
+
+    FUNCTION OpcaoPagamento(tnIndice)
+        DO CASE
+        CASE m.tnIndice = 1
+            RETURN "PAGAMENTO_TOTAL"
+        CASE m.tnIndice = 2
+            RETURN "PAGAMENTO_PARCIAL"
+        ENDCASE
+        RETURN ""
+    ENDFUNC
+
+    FUNCTION ColecaoLinhas(tcTexto)
+        LOCAL loLinhas, lcRestante, lnQuebra
+        loLinhas = CREATEOBJECT("Collection")
+        lcRestante = STRTRAN(STRTRAN(m.tcTexto, CHR(13) + CHR(10), CHR(10)), CHR(13), CHR(10))
+        * Nenhuma conversao numerica ou trim; a validacao rejeita entradas incorretas.
+        DO WHILE LEN(m.lcRestante) > 0
+            lnQuebra = AT(CHR(10), m.lcRestante)
+            IF m.lnQuebra = 0
+                loLinhas.Add(m.lcRestante)
+                EXIT
+            ENDIF
+            loLinhas.Add(LEFT(m.lcRestante, m.lnQuebra - 1))
+            lcRestante = SUBSTR(m.lcRestante, m.lnQuebra + 1)
+        ENDDO
+        RETURN m.loLinhas
+    ENDFUNC
+
+    FUNCTION ConfirmarGeracao(tcOperacao)
+        LOCAL lcFamilia, luConfirmacao
+        * A fabrica simulada decide sem dialogo e nunca cai no caminho COM real.
+        IF VARTYPE(This.oFabrica) == "O"
+            IF NOT PEMSTATUS(This.oFabrica, "ConfirmarGeracao", 5)
+                RETURN .F.
+            ENDIF
+            luConfirmacao = .F.
+            TRY
+                luConfirmacao = This.oFabrica.ConfirmarGeracao(m.tcOperacao)
+            CATCH
+                * Uma falha na confirmacao nao autoriza a abertura.
+                luConfirmacao = .F.
+            ENDTRY
+            IF VARTYPE(m.luConfirmacao) == "L"
+                RETURN m.luConfirmacao
+            ENDIF
+            RETURN .F.
+        ENDIF
+        lcFamilia = IIF(m.tcOperacao == "darfadquirente", "adquirente (RAD)", "contribuinte (PCONT)")
+        RETURN MESSAGEBOX("Confirmar a abertura de uma solicitacao de geracao de DARF " + m.lcFamilia + "?" + ;
+            CHR(13) + CHR(10) + "Esta acao pode criar uma solicitacao remota. Em falha tecnica, reconcilie antes de reenviar.", ;
+            292, "AACBS - confirmar geracao de DARF") = 6 && Sim/Nao; padrao Nao.
+    ENDFUNC
 
     PROCEDURE LimparLink
         IF PEMSTATUS(This, "txtUrl", 5)
@@ -123,6 +306,11 @@ DEFINE CLASS AACBSPainel AS Container
             This.SalvarXML()
             RETURN
         ENDIF
+        IF m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+            IF NOT This.ConfirmarGeracao(m.tcOperacao)
+                RETURN
+            ENDIF
+        ENDIF
         This.lExecutando = .T.
         This.cUltimoXML = ""
         lnMouse = This.MousePointer
@@ -132,8 +320,13 @@ DEFINE CLASS AACBSPainel AS Container
         loDiagnostico = .NULL.
         TRY
             loDiagnostico = NEWOBJECT("AACBSDiagnostico", "aacbscomum.prg")
-            loContexto = This.LerContexto()
+            loContexto = This.LerContexto(m.tcOperacao)
             loContexto.Diagnostico = m.loDiagnostico
+            IF m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+                * Somente apos confirmar: um tiquete anterior nao identifica esta abertura.
+                This.txtTiquete.Value = ""
+                This.LimparLink()
+            ENDIF
             IF m.tcOperacao == "link"
                 This.LimparLink()
             ENDIF
@@ -144,6 +337,10 @@ DEFINE CLASS AACBSPainel AS Container
                 loRetorno = AACBSConsultarDebitos(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "creditos"
                 loRetorno = AACBSConsultarCreditos(m.loContexto, This.oFabrica)
+            CASE m.tcOperacao == "darfadquirente"
+                loRetorno = AACBSGerarDarfAdquirente(m.loContexto, This.oFabrica)
+            CASE m.tcOperacao == "darfcontribuinte"
+                loRetorno = AACBSGerarDarfContribuinte(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "situacao"
                 loRetorno = AACBSConsultarSituacao(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "link"
@@ -224,15 +421,16 @@ DEFINE CLASS AACBSPainel AS Container
             m.lcRotuloHTTP + m.lcHTTP + m.lcNL + ;
             "A etapa indica onde ocorreu a falha local; nao confirma se houve envio ou processamento remoto. " + ;
             "Uma falha tecnica nao confirma credencial invalida. Nenhuma repeticao automatica foi realizada."
-        IF m.tcOperacao == "debitos" OR m.tcOperacao == "creditos"
+        IF m.tcOperacao == "debitos" OR m.tcOperacao == "creditos" OR ;
+            m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
             This.txtRetorno.Value = This.txtRetorno.Value + m.lcNL + ;
-                "A abertura pode ter sido processada. Um tiquete de outra solicitacao que permaneceu na tela nao identifica esta tentativa. " + ;
+                "A abertura pode ter sido processada. Um tiquete de outra solicitacao nao identifica esta tentativa. " + ;
                 "Reconcilie o pedido antes de reenviar."
         ENDIF
     ENDPROC
 
     PROCEDURE MostrarResultado(toRetorno, tcOperacao)
-        LOCAL lcResumo, lcCodigo, lcSituacao
+        LOCAL lcResumo, lcCodigo, lcSituacao, lcOrientacao
         IF m.tcOperacao == "autenticar"
             IF m.toRetorno.HttpStatusCode = 0
                 lcResumo = "Token reutilizado do cache; nenhuma chamada HTTP."
@@ -249,10 +447,22 @@ DEFINE CLASS AACBSPainel AS Container
                 "Token e XML de autenticacao nao sao exibidos nem salvos."
             RETURN
         ENDIF
-        IF INLIST(m.tcOperacao, "debitos", "creditos") AND NOT EMPTY(m.toRetorno.Tiquete)
-            This.txtTiquete.Value = m.toRetorno.Tiquete
-            This.cmbFamilia.ListIndex = IIF(m.tcOperacao == "debitos", 1, 2)
-            This.LimparLink()
+        IF m.tcOperacao == "debitos" OR m.tcOperacao == "creditos" OR ;
+            m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+            IF NOT EMPTY(m.toRetorno.Tiquete)
+                This.txtTiquete.Value = m.toRetorno.Tiquete
+                DO CASE
+                CASE m.tcOperacao == "debitos"
+                    This.cmbFamilia.ListIndex = 1
+                CASE m.tcOperacao == "creditos"
+                    This.cmbFamilia.ListIndex = 2
+                CASE m.tcOperacao == "darfadquirente"
+                    This.cmbFamilia.ListIndex = 3 && TipoConsulta COM = 5.
+                CASE m.tcOperacao == "darfcontribuinte"
+                    This.cmbFamilia.ListIndex = 4 && TipoConsulta COM = 6.
+                ENDCASE
+                This.LimparLink()
+            ENDIF
         ENDIF
         IF m.tcOperacao == "link"
             This.txtUrl.Value = m.toRetorno.UrlAssinada
@@ -276,9 +486,14 @@ DEFINE CLASS AACBSPainel AS Container
             ENDCASE
             lcSituacao = "Situacao: " + m.lcSituacao + "; consulte o link quando CONCLUIDA." + CHR(13) + CHR(10)
         ENDIF
+        lcOrientacao = "Confira os erros de negocio no XML. Apuracao vazia pode ser valida."
+        IF m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+            lcOrientacao = "Confira os erros de negocio no XML. O tiquete identifica a solicitacao; " + ;
+                "consulte a situacao manualmente. Ele nao comprova geracao ou pagamento do DARF."
+        ENDIF
         This.cUltimoXML = m.toRetorno.Xml
         This.txtRetorno.Value = "HTTP fiscal/download: " + TRANSFORM(m.toRetorno.HttpStatusCode) + CHR(13) + CHR(10) + ;
-            m.lcSituacao + "Confira os erros de negocio no XML. Apuracao vazia pode ser valida." + CHR(13) + CHR(10) + ;
+            m.lcSituacao + m.lcOrientacao + CHR(13) + CHR(10) + ;
             CHR(13) + CHR(10) + m.toRetorno.Xml
     ENDPROC
 
@@ -332,6 +547,10 @@ DEFINE CLASS AACBSFamilia AS ComboBox
     PROCEDURE ProgrammaticChange
         This.Parent.LimparLink()
     ENDPROC
+ENDDEFINE
+
+DEFINE CLASS AACBSOpcaoPagamento AS ComboBox
+    Style = 2
 ENDDEFINE
 
 DEFINE CLASS AACBSBotao AS CommandButton

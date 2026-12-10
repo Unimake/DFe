@@ -6,10 +6,20 @@ DEFINE CLASS AACBSContexto AS Custom
    ClientSecret = ""
    Cnpj = ""
    Tiquete = ""
-   TipoConsulta = 1 && 1=Debitos; 2=Creditos.
+   TipoConsulta = 1 && Valores COM: 1=Debitos; 2=Creditos; 5=RAD; 6=PCONT.
    UrlAssinada = ""
    UrlAssinadaExpiraEm = ""
    Diagnostico = .NULL.
+   ChavesDFE = .NULL.
+   ValoresParciais = .NULL.
+   OpcaoPagamento = "PAGAMENTO_TOTAL"
+   Pa = ""
+   ValorParcial = ""
+
+   PROCEDURE Init
+      THIS.ChavesDFE = CREATEOBJECT("Collection")
+      THIS.ValoresParciais = CREATEOBJECT("Collection")
+   ENDPROC
 ENDDEFINE
 
 * Somente metadados locais: nunca manter XML, credencial, URL ou servico aqui.
@@ -63,7 +73,8 @@ DEFINE CLASS AACBSExemplo AS Custom
          ENDIF
          IF lcOperacao == "Autenticar" OR lcOperacao == "ConsultarDebitos" OR ;
             lcOperacao == "ConsultarCreditos" OR lcOperacao == "ConsultarSituacaoSolicitacao" OR ;
-            lcOperacao == "ConsultarLinkDownload" OR lcOperacao == "BaixarArquivoRetorno"
+            lcOperacao == "ConsultarLinkDownload" OR lcOperacao == "BaixarArquivoRetorno" OR ;
+            lcOperacao == "GerarDarfAdquirente" OR lcOperacao == "GerarDarfContribuinte"
             IF LEFT(tcProgID, 31) == "Unimake.Business.DFe.Xml.AACBS."
                THIS.MarcarEtapa("CRIAR_MODELO")
             ELSE
@@ -237,6 +248,54 @@ DEFINE CLASS AACBSExemplo AS Custom
       THIS.MarcarEtapa("VALIDAR_CAMPOS")
       IF EMPTY(ALLTRIM(THIS.Texto(tcTiquete)))
          ERROR "Informe o tiquete da solicitacao original."
+      ENDIF
+   ENDPROC
+
+   PROCEDURE ValidarOpcaoPagamento(tcOpcao)
+      THIS.MarcarEtapa("VALIDAR_CAMPOS")
+      IF NOT INLIST(VARTYPE(tcOpcao), "C", "M")
+         ERROR "Informe a opcao de pagamento como texto."
+      ENDIF
+      * == tambem exige o token completo com SET EXACT OFF.
+      IF NOT (tcOpcao == "PAGAMENTO_TOTAL" OR tcOpcao == "PAGAMENTO_PARCIAL")
+         ERROR "Escolha PAGAMENTO_TOTAL ou PAGAMENTO_PARCIAL."
+      ENDIF
+   ENDPROC
+
+   PROCEDURE ValidarValorParcial(tcValor)
+      LOCAL lnIndice, lcCaractere, lnPonto, lnFimInteiro, lnInicioInteiro
+      THIS.MarcarEtapa("VALIDAR_CAMPOS")
+      * Somente texto: nunca VAL(), Double ou Currency antes do metodo COM.
+      IF NOT INLIST(VARTYPE(tcValor), "C", "M")
+         ERROR "Informe o valor parcial como texto com ponto decimal."
+      ENDIF
+      IF LEN(tcValor) = 0
+         ERROR "Informe o valor parcial, sem linhas vazias."
+      ENDIF
+      lnPonto = 0
+      FOR lnIndice = 1 TO LEN(tcValor)
+         lcCaractere = SUBSTR(tcValor, lnIndice, 1)
+         IF lcCaractere == "."
+            IF lnPonto <> 0
+               ERROR "Use somente um ponto decimal no valor parcial."
+            ENDIF
+            lnPonto = lnIndice
+         ELSE
+            IF NOT BETWEEN(ASC(lcCaractere), ASC("0"), ASC("9"))
+               ERROR "Use digitos e ponto decimal, sem virgula, sinal, milhar ou expoente."
+            ENDIF
+         ENDIF
+      ENDFOR
+      IF lnPonto = 1 OR (lnPonto > 0 AND (lnPonto = LEN(tcValor) OR LEN(tcValor) - lnPonto > 2))
+         ERROR "Informe o valor parcial com ate duas casas decimais."
+      ENDIF
+      lnFimInteiro = IIF(lnPonto = 0, LEN(tcValor), lnPonto - 1)
+      lnInicioInteiro = 1
+      DO WHILE lnInicioInteiro < lnFimInteiro AND SUBSTR(tcValor, lnInicioInteiro, 1) == "0"
+         lnInicioInteiro = lnInicioInteiro + 1
+      ENDDO
+      IF lnFimInteiro - lnInicioInteiro + 1 > 16
+         ERROR "O valor parcial admite ate 16 digitos inteiros e duas casas decimais."
       ENDIF
    ENDPROC
 

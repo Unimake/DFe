@@ -5,8 +5,8 @@ FUNCTION AACBSBaixarArquivo
    loExemplo = NEWOBJECT("AACBSExemplo", "aacbscomum.prg", "", toFabrica, toContexto)
    loExemplo.ValidarBase(toContexto.Cnpj)
    loExemplo.ValidarTiquete(toContexto.Tiquete)
-   IF NOT INLIST(toContexto.TipoConsulta, 1, 2)
-      ERROR "Este exemplo contempla arquivos de debitos ou creditos."
+   IF NOT INLIST(toContexto.TipoConsulta, 1, 2, 5, 6)
+      ERROR "Escolha debitos, creditos, DARF RAD ou DARF PCONT."
    ENDIF
    IF EMPTY(ALLTRIM(loExemplo.Texto(toContexto.UrlAssinada)))
       ERROR "Informe a URL assinada da solicitacao."
