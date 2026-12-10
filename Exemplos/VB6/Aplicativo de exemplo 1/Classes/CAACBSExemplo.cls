@@ -133,6 +133,48 @@ Public Sub ValidarTiquete(ByVal Tiquete As String)
     End If
 End Sub
 
+Public Sub ValidarOpcaoPagamento(ByVal Opcao As String)
+    MarcarEtapa "VALIDAR_CAMPOS"
+    If Opcao <> "PAGAMENTO_TOTAL" And Opcao <> "PAGAMENTO_PARCIAL" Then
+        Err.Raise 5, "AACBS.ValidarOpcaoPagamento", "Informe PAGAMENTO_TOTAL ou PAGAMENTO_PARCIAL."
+    End If
+End Sub
+
+' Subconjunto de entrada do exemplo: texto ASCII sem sinal, com ponto decimal,
+' ate 16 inteiros significativos e duas casas textuais. Nunca arredondar.
+Public Sub ValidarValorParcial(ByVal Valor As Variant)
+    Dim TextoValor As String, Indice As Long, Digito As Long
+    Dim Fracao As Boolean, Inteiros As Long, Decimais As Long
+    Dim Significativos As Long, TemSignificativo As Boolean
+    MarcarEtapa "VALIDAR_CAMPOS"
+    ' Checar o tipo ANTES de qualquer conversao, inclusive em Collections.
+    If VarType(Valor) <> vbString Then GoTo Invalido
+    TextoValor = CStr(Valor)
+    If Len(TextoValor) = 0 Then GoTo Invalido
+    For Indice = 1 To Len(TextoValor)
+        Digito = AscW(Mid$(TextoValor, Indice, 1))
+        If Digito = 46 Then
+            If Fracao Or Inteiros = 0 Then GoTo Invalido
+            Fracao = True
+        Else
+            If Digito < 48 Or Digito > 57 Then GoTo Invalido
+            If Fracao Then
+                Decimais = Decimais + 1
+                If Decimais > 2 Then GoTo Invalido
+            Else
+                Inteiros = Inteiros + 1
+                If Digito <> 48 Then TemSignificativo = True
+                If TemSignificativo Then Significativos = Significativos + 1
+                If Significativos > 16 Then GoTo Invalido
+            End If
+        End If
+    Next Indice
+    If Fracao And Decimais = 0 Then GoTo Invalido
+    Exit Sub
+Invalido:
+    Err.Raise 5, "AACBS.ValidarValorParcial", "Informe o valor como texto, com ponto, ate 16 inteiros e duas casas decimais, sem separador de milhar."
+End Sub
+
 Public Function ExecutarServico(ByVal ProgID As String, ByVal Modelo As Object, ByVal Configuracao As Object) As Object
     Dim Servico As Object
     Dim Numero As Long, Fonte As String, Descricao As String

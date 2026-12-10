@@ -9,8 +9,9 @@ Public Function AACBSBaixarArquivo(ByVal Contexto As CAACBSContexto, Optional By
     Exemplo.Inicializar Contexto, Fabrica
     Exemplo.ValidarBase Contexto.Cnpj
     Exemplo.ValidarTiquete Contexto.Tiquete
-    If Contexto.TipoConsulta <> 1 And Contexto.TipoConsulta <> 2 Then
-        Err.Raise 5, "AACBS.BaixarArquivo", "Este exemplo contempla arquivos de debitos ou creditos."
+    If Contexto.TipoConsulta <> 1 And Contexto.TipoConsulta <> 2 And _
+       Contexto.TipoConsulta <> 5 And Contexto.TipoConsulta <> 6 Then
+        Err.Raise 5, "AACBS.BaixarArquivo", "Selecione debitos, creditos, DARF RAD ou DARF PCONT."
     End If
     If Len(Trim$(Contexto.UrlAssinada)) = 0 Then
         Err.Raise 5, "AACBS.BaixarArquivo", "Informe a URL assinada da solicitacao."

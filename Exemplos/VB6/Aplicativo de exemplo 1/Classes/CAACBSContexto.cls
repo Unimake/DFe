@@ -19,7 +19,15 @@ Public TipoConsulta As Long
 Public UrlAssinada As String
 Public UrlAssinadaExpiraEm As String
 Public Diagnostico As CAACBSDiagnostico
+Public ChavesDFE As Collection
+Public ValoresParciais As Collection
+Public OpcaoPagamento As String
+Public Pa As String
+Public ValorParcial As String
 
 Private Sub Class_Initialize()
-    TipoConsulta = 1 ' 1=Debitos; 2=Creditos.
+    TipoConsulta = 1 ' 1=Debitos; 2=Creditos; 5=RAD; 6=PCONT.
+    Set ChavesDFE = New Collection
+    Set ValoresParciais = New Collection
+    OpcaoPagamento = "PAGAMENTO_TOTAL"
 End Sub
