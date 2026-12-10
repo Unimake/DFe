@@ -4,12 +4,16 @@ LOCAL loTeste, loErro
 loTeste = CREATEOBJECT("AACBSTestes")
 TRY
    loTeste.TestarConsultas()
+   loTeste.TestarGeracoesDARF()
    loTeste.TestarDownload()
    loTeste.TestarOAuth()
    loTeste.TestarValidacoes()
+   loTeste.TestarValidacoesDARF()
    loTeste.TestarInterface(tcResultado)
+   loTeste.TestarInterfaceDARF()
    loTeste.TestarEntradaInterativa()
    loTeste.TestarDiagnosticoSeguro()
+   loTeste.TestarDiagnosticoDARF()
    loTeste.TestarFormularioReal()
 CATCH TO loErro
    loTeste.Log = loTeste.Log + "EXCECAO LOCAL: codigo=" + TRANSFORM(loErro.ErrorNo) + ;
@@ -45,6 +49,26 @@ DEFINE CLASS AACBSTestes AS Custom
       loContexto.UrlAssinada = "https://storage.example.test/a%2Fb?sig=TESTE%2F%3D&z=%2B&z=%20"
       loContexto.UrlAssinadaExpiraEm = "2099-12-01T10:11:12.123456789-03:00"
       RETURN loContexto
+   ENDFUNC
+
+   FUNCTION ContextoDARF()
+      LOCAL loContexto
+      loContexto = THIS.Contexto()
+      loContexto.OpcaoPagamento = "PAGAMENTO_PARCIAL"
+      loContexto.ChavesDFE.Add("CHAVE-SINTETICA-A+/:=")
+      loContexto.ChavesDFE.Add("CHAVE-SINTETICA-B+/:=")
+      loContexto.ValoresParciais.Add("9999999999999999.99")
+      loContexto.ValoresParciais.Add("0.01")
+      loContexto.Pa = "12/2099"
+      loContexto.ValorParcial = "9999999999999999.99"
+      RETURN loContexto
+   ENDFUNC
+
+   FUNCTION GerarDARF(tnPerfil, toContexto, toFabrica)
+      IF tnPerfil = 1
+         RETURN AACBSGerarDarfAdquirente(toContexto, toFabrica)
+      ENDIF
+      RETURN AACBSGerarDarfContribuinte(toContexto, toFabrica)
    ENDFUNC
 
    PROCEDURE ConferirChamada(toFabrica, tcServico)
@@ -98,14 +122,100 @@ DEFINE CLASS AACBSTestes AS Custom
       THIS.Conferir(loFabrica.Chamadas = 1, "Erro fiscal nao repete chamada")
    ENDPROC
 
+   PROCEDURE TestarGeracoesDARF()
+      LOCAL loContexto, loFabrica, loResultado, lnPerfil, lcServico, loModelo, lnIndice
+      FOR lnPerfil = 1 TO 2
+         lcServico = IIF(lnPerfil = 1, "GerarDarfAdquirente", "GerarDarfContribuinte")
+         loContexto = THIS.ContextoDARF()
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loResultado = THIS.GerarDARF(lnPerfil, loContexto, loFabrica)
+         THIS.ConferirChamada(loFabrica, lcServico)
+         loModelo = loFabrica.UltimoModelo
+         THIS.Conferir(loModelo.Cnpj == "00000001", lcServico + ": preserva base como texto")
+         THIS.Conferir(loModelo.UrlRetorno == "", lcServico + ": nao inventa webhook")
+         THIS.Conferir(loModelo.OpcaoPagamento == "PAGAMENTO_PARCIAL", lcServico + ": opcao parcial exata")
+         THIS.Conferir(loFabrica.UltimaConfiguracao.ClientID == loContexto.ClientID AND ;
+            loFabrica.UltimaConfiguracao.ClientSecret == loContexto.ClientSecret, lcServico + ": credenciais integrais")
+         IF lnPerfil = 1
+            THIS.Conferir(loModelo.ChavesDFE.Count = 2 AND loModelo.ValoresParciais.Count = 2, ;
+               "RAD envia as duas colecoes alinhadas")
+            FOR lnIndice = 1 TO 2
+               THIS.ConferirTextoExato(loModelo.ChavesDFE.Item(lnIndice), loContexto.ChavesDFE.Item(lnIndice), ;
+                  "RAD preserva chave e ordem sem inventar validacao numerica")
+               THIS.ConferirTextoExato(loModelo.ValoresParciais.Item(lnIndice), loContexto.ValoresParciais.Item(lnIndice), ;
+                  "RAD envia decimal textual sem arredondamento")
+            ENDFOR
+         ELSE
+            THIS.ConferirTextoExato(loModelo.Pa, loContexto.Pa, "PCONT preserva PA para validacao fiscal da DLL")
+            THIS.ConferirTextoExato(loModelo.ValorDarfParcialField, loContexto.ValorParcial, ;
+               "PCONT envia decimal maximo pela propriedade textual")
+            THIS.Conferir(loModelo.AtribuicoesValorParcial = 1, "PCONT parcial atribui o campo uma vez")
+         ENDIF
+         THIS.Conferir(loResultado.Tiquete == "TIQUETE-SINTETICO", lcServico + ": preserva tiquete retornado")
+         THIS.Conferir(loResultado.HttpStatusCode = 201, lcServico + ": preserva HTTP da abertura")
+         THIS.Conferir(("<ret" + lcServico + ">") $ loResultado.Xml, lcServico + ": XML da propria operacao")
+         THIS.Conferir(NOT "retConsultarCreditos" $ loResultado.Xml, lcServico + ": nao troca contrato do retorno")
+
+         * Somente a acao seguinte escolhida pelo consumidor avanca o protocolo.
+         loContexto.Tiquete = loResultado.Tiquete
+         loContexto.TipoConsulta = IIF(lnPerfil = 1, 5, 6)
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loResultado = AACBSConsultarSituacao(loContexto, loFabrica)
+         THIS.ConferirChamada(loFabrica, "ConsultarSituacaoSolicitacao")
+         THIS.Conferir(loFabrica.UltimoModelo.TiqueteSolicitacao == "TIQUETE-SINTETICO", "DARF situacao usa tiquete da abertura")
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loResultado = AACBSConsultarLink(loContexto, loFabrica)
+         THIS.ConferirChamada(loFabrica, "ConsultarLinkDownload")
+         loContexto.UrlAssinada = loResultado.UrlAssinada
+         loContexto.UrlAssinadaExpiraEm = loResultado.UrlAssinadaExpiraEm
+         loContexto.ClientID = ""
+         loContexto.ClientSecret = ""
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loResultado = AACBSBaixarArquivo(loContexto, loFabrica)
+         THIS.ConferirChamada(loFabrica, "BaixarArquivoRetorno")
+         THIS.Conferir(loFabrica.UltimoModelo.TipoConsulta = IIF(lnPerfil = 1, 5, 6), "DARF download usa familia 5 ou 6")
+         THIS.Conferir(loFabrica.UltimoModelo.TiqueteSolicitacao == "TIQUETE-SINTETICO", "DARF download usa o mesmo tiquete")
+
+         loContexto = THIS.ContextoDARF()
+         loContexto.OpcaoPagamento = "PAGAMENTO_TOTAL"
+         loContexto.ValoresParciais = .NULL.
+         loContexto.ValorParcial = "VALOR-RESIDUAL-INVALIDO"
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loResultado = THIS.GerarDARF(lnPerfil, loContexto, loFabrica)
+         THIS.ConferirChamada(loFabrica, lcServico)
+         THIS.Conferir(loFabrica.UltimoModelo.ValoresParciais.Count = 0 AND ;
+            loFabrica.UltimoModelo.AtribuicoesValorParcial = 0, lcServico + ": total omite campos parciais residuais")
+
+         loContexto = THIS.ContextoDARF()
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loFabrica.Cenario = "fiscal"
+         loResultado = THIS.GerarDARF(lnPerfil, loContexto, loFabrica)
+         THIS.Conferir(loResultado.HttpStatusCode = 403 AND loResultado.Tiquete == "", lcServico + ": erro fiscal sem tiquete inventado")
+         THIS.Conferir(("<ret" + lcServico + ">") $ loResultado.Xml AND "NEGADO-SINTETICO" $ loResultado.Xml, ;
+            lcServico + ": erro fiscal preserva XML coerente")
+         THIS.Conferir(loFabrica.Chamadas = 1, lcServico + ": erro fiscal nao repete chamada")
+      ENDFOR
+   ENDPROC
+
    PROCEDURE TestarDownload()
-      LOCAL loContexto, loFabrica, loResultado, lnFamilia
+      LOCAL loContexto, loFabrica, loResultado, lnFamilia, lnIndice, lcRaiz
+      LOCAL ARRAY laFamilias[4], laRaizes[4]
+      laFamilias[1] = 1
+      laFamilias[2] = 2
+      laFamilias[3] = 5
+      laFamilias[4] = 6
+      laRaizes[1] = "retArquivoDebitos"
+      laRaizes[2] = "retArquivoCreditos"
+      laRaizes[3] = "retArquivoDarfAdquirente"
+      laRaizes[4] = "retArquivoDarfContribuinte"
       loContexto = THIS.Contexto()
       loContexto.ClientID = ""
       loContexto.ClientSecret = ""
       loContexto.UrlAssinada = "https://storage.example.test/a%2Fb?sig=" + ;
          REPLICATE("a", 600) + "&z=%2B&z=%20&raw=+&tail=%3D"
-      FOR lnFamilia = 1 TO 2
+      FOR lnIndice = 1 TO ALEN(laFamilias)
+         lnFamilia = laFamilias[lnIndice]
+         lcRaiz = laRaizes[lnIndice]
          loContexto.TipoConsulta = lnFamilia
          loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
          loResultado = AACBSBaixarArquivo(loContexto, loFabrica)
@@ -118,7 +228,17 @@ DEFINE CLASS AACBSTestes AS Custom
             "Expiracao integral com fracao e fuso")
          THIS.Conferir(loFabrica.UltimoModelo.TipoConsulta = lnFamilia, "Familia preservada no download")
          THIS.Conferir(loFabrica.UltimoModelo.Cnpj == loContexto.Cnpj, "Base preservada no download")
-         THIS.Conferir("<apuracao />" $ loResultado.Xml, "Arquivo vazio permanece XML")
+         THIS.Conferir(("<" + lcRaiz + ">") $ loResultado.Xml, "Download preserva a raiz da familia selecionada")
+         IF lnFamilia <= 2
+            THIS.Conferir("<apuracao />" $ loResultado.Xml, "Arquivo vazio permanece XML")
+         ELSE
+            THIS.Conferir("<chavePIX>PIX-SINTETICO</chavePIX>" $ loResultado.Xml AND ;
+               "<codigoBarras>BARRAS-SINTETICAS</codigoBarras>" $ loResultado.Xml AND ;
+               "<linkDarfPDF>https://pdf.example.test/darf.pdf</linkDarfPDF>" $ loResultado.Xml, ;
+               "Arquivo DARF preserva PIX, barras e link PDF no XML")
+            THIS.Conferir("<informacoesPagamento>" $ loResultado.Xml AND "<valorDarfTotal>10.01</valorDarfTotal>" $ loResultado.Xml, ;
+               "Arquivo DARF preserva informacoes de pagamento")
+         ENDIF
       ENDFOR
       loContexto.UrlAssinadaExpiraEm = ""
       loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
@@ -238,6 +358,116 @@ DEFINE CLASS AACBSTestes AS Custom
       THIS.Conferir(loFabrica.Chamadas = 1, "Falha do servico sem retentativa")
    ENDPROC
 
+   PROCEDURE ConferirRejeicaoDARF(tnPerfil, toContexto, tcDescricao)
+      LOCAL loFabrica, loResultado, loErro, llCapturada, loDiagnostico
+      loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+      loDiagnostico = NEWOBJECT("AACBSDiagnostico", "aacbscomum.prg")
+      toContexto.Diagnostico = loDiagnostico
+      llCapturada = .F.
+      TRY
+         loResultado = THIS.GerarDARF(tnPerfil, toContexto, loFabrica)
+      CATCH TO loErro
+         llCapturada = .T.
+      ENDTRY
+      THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0, ;
+         tcDescricao + ": rejeitado antes de criar qualquer COM")
+      THIS.Conferir(loDiagnostico.Etapa == "VALIDAR_CAMPOS", tcDescricao + ": diagnostico aponta validacao local")
+   ENDPROC
+
+   PROCEDURE TestarValidacoesDARF()
+      LOCAL loContexto, loFabrica, loResultado, lnPerfil, lnCaso, lnIndice
+      LOCAL ARRAY laInvalidos[12]
+      laInvalidos[1] = "1,23"
+      laInvalidos[2] = "-1.00"
+      laInvalidos[3] = "1e2"
+      laInvalidos[4] = "1.001"
+      laInvalidos[5] = "99999999999999999.99"
+      laInvalidos[6] = ""
+      laInvalidos[7] = " 1.00"
+      laInvalidos[8] = "1.00 "
+      laInvalidos[9] = "+1.00"
+      laInvalidos[10] = "1."
+      laInvalidos[11] = 1.23
+      laInvalidos[12] = .NULL.
+      FOR lnPerfil = 1 TO 2
+         loContexto = THIS.ContextoDARF()
+         loContexto.Cnpj = "00000001000100"
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF base de 14 digitos")
+         loContexto = THIS.ContextoDARF()
+         loContexto.Cnpj = "0000000X"
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF base com caractere invalido")
+         loContexto = THIS.ContextoDARF()
+         loContexto.Cnpj = 1
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF base deve ser textual")
+         loContexto = THIS.ContextoDARF()
+         loContexto.ClientSecret = ""
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF exige credenciais")
+         loContexto = THIS.ContextoDARF()
+         loContexto.OpcaoPagamento = "OUTRA_OPCAO"
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF opcao desconhecida")
+         loContexto = THIS.ContextoDARF()
+         loContexto.OpcaoPagamento = "PAGAMENTO_TOTAL_SENTINELA"
+         THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF opcao exige correspondencia exata")
+         FOR lnCaso = 1 TO ALEN(laInvalidos)
+            loContexto = THIS.ContextoDARF()
+            IF lnPerfil = 1
+               loContexto.ValoresParciais = CREATEOBJECT("Collection")
+               loContexto.ValoresParciais.Add(laInvalidos[lnCaso])
+               loContexto.ValoresParciais.Add("0.01")
+            ELSE
+               loContexto.ValorParcial = laInvalidos[lnCaso]
+            ENDIF
+            THIS.ConferirRejeicaoDARF(lnPerfil, loContexto, "DARF decimal invalido " + TRANSFORM(lnCaso))
+         ENDFOR
+      ENDFOR
+
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = CREATEOBJECT("Collection")
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD lista de chaves vazia")
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = CREATEOBJECT("Collection")
+      FOR lnIndice = 1 TO 100
+         loContexto.ChavesDFE.Add("CHAVE-SINTETICA-" + TRANSFORM(lnIndice))
+      ENDFOR
+      loContexto.OpcaoPagamento = "PAGAMENTO_TOTAL"
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD lista com mais de 99 chaves")
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = .NULL.
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD lista ausente")
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = CREATEOBJECT("Collection")
+      loContexto.ChavesDFE.Add(123)
+      loContexto.ChavesDFE.Add("CHAVE-SINTETICA")
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD chave deve ser texto")
+      loContexto = THIS.ContextoDARF()
+      loContexto.ValoresParciais.Remove(2)
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD cardinalidade diferente entre chaves e valores")
+      loContexto = THIS.ContextoDARF()
+      loContexto.ValoresParciais = .NULL.
+      THIS.ConferirRejeicaoDARF(1, loContexto, "RAD parcial exige lista de valores")
+
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = CREATEOBJECT("Collection")
+      loContexto.OpcaoPagamento = "PAGAMENTO_TOTAL"
+      FOR lnIndice = 1 TO 99
+         loContexto.ChavesDFE.Add("CHAVE-SINTETICA-" + TRANSFORM(lnIndice))
+      ENDFOR
+      loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+      loResultado = AACBSGerarDarfAdquirente(loContexto, loFabrica)
+      THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimoModelo.ChavesDFE.Count = 99, "RAD aceita limite de 99 chaves")
+      THIS.Conferir(loFabrica.UltimoModelo.ChavesDFE.Item(99) == "CHAVE-SINTETICA-99", "RAD preserva ultimo item no limite")
+
+      loContexto = THIS.ContextoDARF()
+      loContexto.ChavesDFE = CREATEOBJECT("Collection")
+      loContexto.ChavesDFE.Add("CHAVE-UNICA")
+      loContexto.ValoresParciais = CREATEOBJECT("Collection")
+      loContexto.ValoresParciais.Add("10")
+      loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+      loResultado = AACBSGerarDarfAdquirente(loContexto, loFabrica)
+      THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimoModelo.ValoresParciais.Item(1) == "10", ;
+         "RAD aceita minimo de uma chave e decimal inteiro textual")
+   ENDPROC
+
    PROCEDURE TestarInterface(tcResultado)
       LOCAL loPainel, loContexto, loFabrica, loLido, lcUrl, lcArquivo, lcEsperado
       loPainel = NEWOBJECT("AACBSPainel", "aacbsinterface.prg")
@@ -324,6 +554,179 @@ DEFINE CLASS AACBSTestes AS Custom
       THIS.Conferir(loFabrica.Chamadas = 1, "UI falha tecnica nao repete chamada")
       THIS.Conferir(NOT "SENTINELA-EXCECAO-SINTETICA" $ loPainel.txtRetorno.Value, "UI nao mostra excecao bruta")
       THIS.Conferir(NOT loPainel.btnSalvar.Enabled AND NOT loPainel.lExecutando, "UI falha restaura controles sem XML")
+   ENDPROC
+
+   PROCEDURE PreencherPainelDARF(toPainel)
+      LOCAL loContexto
+      loContexto = THIS.ContextoDARF()
+      toPainel.txtClientID.Value = loContexto.ClientID
+      toPainel.txtClientSecret.Value = loContexto.ClientSecret
+      toPainel.txtCnpj.Value = loContexto.Cnpj
+      toPainel.txtTiquete.Value = loContexto.Tiquete
+      toPainel.cmbOpcaoRAD.ListIndex = 2
+      toPainel.cmbOpcaoRAD.InteractiveChange()
+      toPainel.cmbOpcaoPCONT.ListIndex = 2
+      toPainel.cmbOpcaoPCONT.InteractiveChange()
+      toPainel.txtChavesDFE.Value = loContexto.ChavesDFE.Item(1) + CHR(13) + CHR(10) + loContexto.ChavesDFE.Item(2)
+      toPainel.txtValoresParciais.Value = loContexto.ValoresParciais.Item(1) + CHR(13) + CHR(10) + loContexto.ValoresParciais.Item(2)
+      toPainel.txtPa.Value = loContexto.Pa
+      toPainel.txtValorParcial.Value = loContexto.ValorParcial
+   ENDPROC
+
+   PROCEDURE TestarInterfaceDARF()
+      LOCAL loForm, loPainel, loContexto, loFabrica, lnPerfil, lcOperacao, lcRaiz, lnIndice, lcChaves, lcValores
+      loForm = CREATEOBJECT("Form")
+      loForm.Width = 1240
+      loForm.Height = 850
+      loForm.NewObject("painelAACBS", "AACBSPainel", "aacbsinterface.prg")
+      loPainel = loForm.painelAACBS
+      TRY
+         loForm.Show()
+         DOEVENTS
+         THIS.Conferir(loPainel.cmbFamilia.ListCount = 4, "UI oferece somente as quatro familias do escopo")
+         THIS.Conferir(THIS.ContarBotoes(loPainel) = 9, "UI oferece os dois botoes DARF adicionais")
+         loPainel.cmbOpcaoRAD.ListIndex = 1
+         loPainel.cmbOpcaoPCONT.ListIndex = 2
+         loContexto = loPainel.LerContexto("darfadquirente")
+         THIS.Conferir(loContexto.OpcaoPagamento == "PAGAMENTO_TOTAL", "UI RAD usa seu seletor independente")
+         loContexto = loPainel.LerContexto("darfcontribuinte")
+         THIS.Conferir(loContexto.OpcaoPagamento == "PAGAMENTO_PARCIAL", "UI PCONT usa seu seletor independente")
+         loPainel.cmbFamilia.ListIndex = 0
+         loContexto = loPainel.LerContexto()
+         THIS.Conferir(loContexto.TipoConsulta = 0, "UI nao inventa familia quando nenhuma foi selecionada")
+         FOR lnPerfil = 1 TO 2
+            lcOperacao = IIF(lnPerfil = 1, "darfadquirente", "darfcontribuinte")
+            lcRaiz = IIF(lnPerfil = 1, "retGerarDarfAdquirente", "retGerarDarfContribuinte")
+            THIS.PreencherPainelDARF(loPainel)
+            THIS.DigitarCampo(loPainel.txtValorParcial, "9999999999999999.99", loPainel.btnAutenticar)
+            THIS.DigitarCampo(loPainel.txtPa, "12/2099", loPainel.btnAutenticar)
+            loContexto = loPainel.LerContexto(lcOperacao)
+            THIS.Conferir(loContexto.OpcaoPagamento == "PAGAMENTO_PARCIAL", "UI escolhe opcao parcial da operacao")
+            THIS.ConferirTextoExato(loContexto.Pa, "12/2099", "UI preserva PA digitado")
+            THIS.ConferirTextoExato(loContexto.ValorParcial, "9999999999999999.99", "UI preserva decimal maximo digitado")
+            THIS.Conferir(loContexto.ChavesDFE.Count = 2 AND loContexto.ValoresParciais.Count = 2, "UI converte linhas em colecoes")
+            THIS.ConferirTextoExato(loContexto.ChavesDFE.Item(2), "CHAVE-SINTETICA-B+/:=", "UI preserva segunda chave")
+            THIS.ConferirTextoExato(loContexto.ValoresParciais.Item(1), "9999999999999999.99", "UI preserva valor da primeira linha")
+
+            * Confirmacao ausente, falha ou texto nunca autoriza abertura nem altera o contexto.
+            loPainel.cmbFamilia.ListIndex = 2
+            loPainel.txtUrl.Value = "https://storage.example.test/LINK-CANCELADO"
+            loPainel.txtExpiracao.Value = "2099-12-01T10:11:12-03:00"
+            loPainel.cUltimoXML = "<RETORNO-ANTERIOR />"
+            loPainel.txtRetorno.Value = "RETORNO-ANTERIOR"
+            loPainel.btnSalvar.Enabled = .T.
+            loPainel.oFabrica = CREATEOBJECT("Custom")
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(loPainel.cUltimoXML == "<RETORNO-ANTERIOR />" AND ;
+               loPainel.txtTiquete.Value == "TIQUETE-ORIGINAL" AND NOT loPainel.lExecutando, ;
+               "UI fabrica sem confirmacao nega abertura e preserva resultado")
+            loFabrica = CREATEOBJECT("AACBSFabricaConfirmacaoFalha")
+            loPainel.oFabrica = loFabrica
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0, ;
+               "UI falha na confirmacao nega abertura")
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Confirmacao = "SIM"
+            loPainel.oFabrica = loFabrica
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0, ;
+               "UI confirmacao nao booleana nega abertura")
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Confirmacao = .F.
+            loPainel.oFabrica = loFabrica
+            loPainel.txtUrl.Value = "https://storage.example.test/LINK-CANCELADO"
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.UltimaConfirmacao == lcOperacao, "UI pede confirmacao para a operacao correta")
+            THIS.Conferir(loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0, "UI cancelamento nao cria COM nem executa geracao")
+            THIS.Conferir(NOT loPainel.lExecutando, "UI cancelamento libera a tela")
+            THIS.Conferir(loPainel.txtTiquete.Value == "TIQUETE-ORIGINAL" AND ;
+               loPainel.txtUrl.Value == "https://storage.example.test/LINK-CANCELADO", "UI cancelamento preserva contexto anterior")
+            THIS.Conferir(loPainel.cmbFamilia.ListIndex = 2 AND ;
+               loPainel.txtExpiracao.Value == "2099-12-01T10:11:12-03:00" AND ;
+               loPainel.cUltimoXML == "<RETORNO-ANTERIOR />" AND loPainel.btnSalvar.Enabled AND ;
+               loPainel.txtRetorno.Value == "RETORNO-ANTERIOR", "UI cancelamento preserva familia expiracao e XML anterior")
+
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loPainel.oFabrica = loFabrica
+            loPainel.txtUrl.Value = "https://storage.example.test/LINK-ANTERIOR"
+            loPainel.txtExpiracao.Value = "2099-12-01T10:11:12-03:00"
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.Chamadas = 1, "UI geracao confirmada executa somente a abertura")
+            THIS.Conferir(loPainel.txtTiquete.Value == "TIQUETE-SINTETICO", "UI copia tiquete da abertura DARF")
+            THIS.Conferir(loPainel.cmbFamilia.ListIndex = lnPerfil + 2, "UI seleciona familia DARF sem consultar automaticamente")
+            THIS.Conferir(loPainel.txtUrl.Value == "" AND loPainel.txtExpiracao.Value == "", "UI geracao invalida link anterior")
+            THIS.Conferir(("<" + lcRaiz + ">") $ loPainel.cUltimoXML AND loPainel.btnSalvar.Enabled, "UI preserva XML da abertura DARF")
+            loContexto = loPainel.LerContexto()
+            THIS.Conferir(loContexto.TipoConsulta = IIF(lnPerfil = 1, 5, 6), "UI mapeia familia para enum 5 ou 6")
+
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loPainel.oFabrica = loFabrica
+            loPainel.btnSituacao.Click()
+            THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.Confirmacoes = 0, "UI situacao DARF somente quando solicitada")
+            THIS.Conferir(loFabrica.UltimoModelo.TiqueteSolicitacao == "TIQUETE-SINTETICO", "UI situacao retoma tiquete DARF")
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loPainel.oFabrica = loFabrica
+            loPainel.btnLink.Click()
+            THIS.Conferir(loFabrica.Chamadas = 1 AND NOT EMPTY(loPainel.txtUrl.Value), "UI link DARF em etapa explicita")
+            loPainel.txtClientID.Value = ""
+            loPainel.txtClientSecret.Value = ""
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loPainel.oFabrica = loFabrica
+            loPainel.btnBaixar.Click()
+            THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimoModelo.TipoConsulta = IIF(lnPerfil = 1, 5, 6), ;
+               "UI download DARF explicito usa enum correto")
+            THIS.Conferir(loFabrica.UltimaConfiguracao.ClientID == "" AND loFabrica.UltimaConfiguracao.ClientSecret == "", ;
+               "UI download DARF dispensa credenciais")
+            THIS.Conferir("PIX-SINTETICO" $ loPainel.cUltimoXML AND "BARRAS-SINTETICAS" $ loPainel.cUltimoXML AND ;
+               "https://pdf.example.test/darf.pdf" $ loPainel.cUltimoXML, "UI mantem dados finais DARF no XML")
+
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Cenario = "darf_negocio"
+            loPainel.oFabrica = loFabrica
+            loPainel.btnBaixar.Click()
+            THIS.Conferir(loFabrica.Chamadas = 1 AND "NEGOCIO-DARF-SINTETICO" $ loPainel.txtRetorno.Value AND ;
+               "<dadosInvalidos>" $ loPainel.cUltimoXML, "UI mostra erro de negocio do arquivo sem ocultar XML")
+            THIS.Conferir(loPainel.btnSalvar.Enabled AND NOT "Nao foi possivel concluir" $ loPainel.txtRetorno.Value, ;
+               "UI distingue erro de negocio de falha tecnica")
+
+            THIS.PreencherPainelDARF(loPainel)
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Cenario = "fiscal"
+            loPainel.oFabrica = loFabrica
+            loPainel.Executar(lcOperacao)
+            THIS.Conferir(("<" + lcRaiz + ">") $ loPainel.cUltimoXML AND "NEGADO-SINTETICO" $ loPainel.txtRetorno.Value, ;
+               "UI abertura DARF preserva erro fiscal coerente com operacao")
+            THIS.Conferir(loPainel.btnSalvar.Enabled AND NOT "Nao foi possivel concluir" $ loPainel.txtRetorno.Value, ;
+               "UI erro fiscal de abertura pode ser salvo como XML")
+         ENDFOR
+
+         * Colecoes reais ultrapassam 255 caracteres; o EditBox nao pode trunca-las.
+         THIS.PreencherPainelDARF(loPainel)
+         lcChaves = ""
+         lcValores = ""
+         FOR lnIndice = 1 TO 16
+            IF lnIndice > 1
+               lcChaves = lcChaves + CHR(13) + CHR(10)
+               lcValores = lcValores + CHR(13) + CHR(10)
+            ENDIF
+            lcChaves = lcChaves + REPLICATE("0", 42) + PADL(TRANSFORM(lnIndice), 2, "0")
+            lcValores = lcValores + "9999999999999999.99"
+         ENDFOR
+         THIS.DigitarCampo(loPainel.txtChavesDFE, lcChaves, loPainel.txtValoresParciais)
+         THIS.DigitarCampo(loPainel.txtValoresParciais, lcValores, loPainel.btnDarfAdquirente)
+         THIS.Conferir(LEN(lcChaves) > 255 AND LEN(lcValores) > 255, "Entrada DARF exercita listas maiores que 255 caracteres")
+         loContexto = loPainel.LerContexto("darfadquirente")
+         THIS.Conferir(loContexto.ChavesDFE.Count = 16 AND loContexto.ValoresParciais.Count = 16, "Entrada DARF nao trunca listas apos perder foco")
+         THIS.ConferirTextoExato(loContexto.ChavesDFE.Item(16), REPLICATE("0", 42) + "16", "Entrada DARF preserva chave final")
+         THIS.ConferirTextoExato(loContexto.ValoresParciais.Item(16), "9999999999999999.99", "Entrada DARF preserva valor final")
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loPainel.oFabrica = loFabrica
+         loPainel.btnDarfAdquirente.Click()
+         THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimoModelo.ChavesDFE.Count = 16 AND ;
+            loFabrica.UltimoModelo.ValoresParciais.Count = 16, "Entrada DARF envia listas digitadas integrais pela fabrica falsa")
+      FINALLY
+         loForm.Release()
+      ENDTRY
    ENDPROC
 
    PROCEDURE DigitarCampo(toControle, tcValor, toProximo)
@@ -658,6 +1061,91 @@ DEFINE CLASS AACBSTestes AS Custom
       ENDTRY
    ENDPROC
 
+   PROCEDURE TestarDiagnosticoDARF()
+      LOCAL ARRAY laCenarios[6], laEtapas[6], laHTTP[6], laChamadas[6], laCodigos[6]
+      LOCAL lnPerfil, lnCaso, loContexto, loDiagnostico, loFabrica, loResultado, loErro
+      LOCAL llCapturada, loPainel, lcOperacao, lcResumo
+      laCenarios[1] = "diag_criar_servico"
+      laCenarios[2] = "diag_executar_429"
+      laCenarios[3] = "diag_resultado_201"
+      laCenarios[4] = "diag_xml_202"
+      laCenarios[5] = "diag_auth_aux"
+      laCenarios[6] = "diag_http_quebrado"
+      laEtapas[1] = "CRIAR_SERVICO"
+      laEtapas[2] = "EXECUTAR_SERVICO"
+      laEtapas[3] = "LER_RESULTADO_TIPADO"
+      laEtapas[4] = "LER_XML_RETORNO"
+      laEtapas[5] = "EXECUTAR_SERVICO"
+      laEtapas[6] = "EXECUTAR_SERVICO"
+      laHTTP[1] = 0
+      laHTTP[2] = 429
+      laHTTP[3] = 201
+      laHTTP[4] = 202
+      laHTTP[5] = 0
+      laHTTP[6] = 0
+      laChamadas[1] = 0
+      laChamadas[2] = 1
+      laChamadas[3] = 1
+      laChamadas[4] = 1
+      laChamadas[5] = 1
+      laChamadas[6] = 1
+      laCodigos[1] = 1098
+      laCodigos[2] = 1098
+      laCodigos[3] = 1734
+      laCodigos[4] = 1734
+      laCodigos[5] = 1098
+      laCodigos[6] = 1098
+      loPainel = NEWOBJECT("AACBSPainel", "aacbsinterface.prg")
+      FOR lnPerfil = 1 TO 2
+         lcOperacao = IIF(lnPerfil = 1, "darfadquirente", "darfcontribuinte")
+         FOR lnCaso = 1 TO ALEN(laCenarios)
+            loContexto = THIS.ContextoDARF()
+            loDiagnostico = NEWOBJECT("AACBSDiagnostico", "aacbscomum.prg")
+            loContexto.Diagnostico = loDiagnostico
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Cenario = laCenarios[lnCaso]
+            llCapturada = .F.
+            TRY
+               loResultado = THIS.GerarDARF(lnPerfil, loContexto, loFabrica)
+            CATCH TO loErro
+               llCapturada = .T.
+               THIS.Conferir(loErro.ErrorNo = laCodigos[lnCaso], "DARF conserva numero VFP original")
+               IF loFabrica.CodigoOriginal > 0
+                  THIS.Conferir(loErro.Message == loFabrica.MensagemOriginal, "DARF conserva mensagem original sem embrulhar")
+               ENDIF
+            ENDTRY
+            THIS.Conferir(llCapturada AND loDiagnostico.Etapa == laEtapas[lnCaso], "DARF diagnostico identifica etapa da falha")
+            THIS.Conferir(loDiagnostico.HttpStatusCode = laHTTP[lnCaso] AND loDiagnostico.CodigoVFP = laCodigos[lnCaso], ;
+               "DARF diagnostico conserva HTTP e codigo da mesma falha")
+            THIS.Conferir(loFabrica.Chamadas = laChamadas[lnCaso], "DARF falha nao inicia retentativa")
+
+            THIS.PreencherPainelDARF(loPainel)
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loPainel.oFabrica = loFabrica
+            loPainel.btnCreditos.Click()
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Cenario = laCenarios[lnCaso]
+            loPainel.oFabrica = loFabrica
+            loPainel.Executar(lcOperacao)
+            lcResumo = loPainel.txtRetorno.Value
+            THIS.Conferir(("Etapa: " + laEtapas[lnCaso] + CHR(13)) $ lcResumo, "UI DARF exibe etapa da operacao atual")
+            THIS.Conferir(("Codigo VFP: " + TRANSFORM(laCodigos[lnCaso]) + CHR(13)) $ lcResumo, "UI DARF exibe codigo numerico original")
+            THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.Chamadas = laChamadas[lnCaso], "UI DARF falha confirmada sem repeticao")
+            THIS.Conferir(NOT loPainel.btnSalvar.Enabled AND loPainel.cUltimoXML == "" AND NOT loPainel.lExecutando, ;
+               "UI DARF falha restaura controles e impede salvar corpo intermediario")
+            THIS.Conferir(NOT "SENTINELA" $ lcResumo AND NOT "CLIENTE-SINTETICO" $ lcResumo AND ;
+               NOT "SEGREDO-SINTETICO" $ lcResumo AND NOT "storage.example.test" $ lcResumo AND ;
+               NOT "Authorization" $ lcResumo AND NOT "access_token" $ lcResumo, "UI DARF sanitiza diagnostico sem expor excecao")
+            IF laHTTP[lnCaso] > 0
+               THIS.Conferir(("HTTP fiscal/download: " + TRANSFORM(laHTTP[lnCaso]) + CHR(13)) $ lcResumo, "UI DARF conserva HTTP conhecido")
+            ELSE
+               THIS.Conferir("HTTP fiscal/download: nao informado" $ lcResumo AND NOT "200" $ lcResumo AND NOT "401" $ lcResumo, ;
+                  "UI DARF nao reaproveita HTTP anterior nem infere OAuth auxiliar")
+            ENDIF
+         ENDFOR
+      ENDFOR
+   ENDPROC
+
    FUNCTION ContarBotoes(toContainer)
       LOCAL lnTotal, loControle
       lnTotal = 0
@@ -712,7 +1200,7 @@ DEFINE CLASS AACBSTestes AS Custom
             " Painel=" + TRANSFORM(loPainel.Width) + "x" + TRANSFORM(loPainel.Height) + ;
             " RetornoBottom=" + TRANSFORM(loPainel.txtRetorno.Top + loPainel.txtRetorno.Height) + ;
             " SalvarBottom=" + TRANSFORM(loPainel.btnSalvar.Top + loPainel.btnSalvar.Height) + CHR(13) + CHR(10)
-         THIS.Conferir(THIS.ContarBotoes(loPainel) = 7, "SCX carrega sete botoes AACBS")
+         THIS.Conferir(THIS.ContarBotoes(loPainel) = 9, "SCX carrega nove botoes AACBS")
          THIS.Conferir(loPainel.Width = loForm.pgfDocumentos.PageWidth, "SCX painel acompanha largura da aba")
          THIS.Conferir(loPainel.Height = loForm.pgfDocumentos.PageHeight, "SCX painel acompanha altura da aba")
          THIS.Conferir(loPainel.Visible AND loPainel.txtRetorno.Visible AND loPainel.btnSalvar.Visible, "SCX controles visiveis apos ativar aba")
@@ -723,6 +1211,17 @@ DEFINE CLASS AACBSTestes AS Custom
          THIS.Conferir(loPainel.txtRetorno.Left + loPainel.txtRetorno.Width <= loPainel.Width, "SCX retorno cabe horizontalmente")
          THIS.Conferir(loPainel.txtClientSecret.Value == "" AND loPainel.txtClientSecret.PasswordChar == "*", "SCX inicia segredo vazio e mascarado")
          THIS.Conferir(ISNULL(loPainel.oFabrica), "SCX construcao nao inicia objetos fiscais")
+         THIS.Conferir(loPainel.cmbFamilia.ListCount = 4 AND loPainel.txtChavesDFE.Value == "" AND ;
+            loPainel.txtValoresParciais.Value == "", "SCX inicia DARF sem dados ficticios e oferece quatro familias")
+         THIS.Conferir(loForm.MinWidth > 0 AND loForm.MinHeight > 0, "SCX define tamanho minimo para campos e retorno DARF")
+         loForm.Width = loForm.MinWidth
+         loForm.Height = loForm.MinHeight
+         DOEVENTS
+         THIS.Conferir(THIS.BotoesCabem(loPainel), "SCX nove botoes cabem no tamanho minimo")
+         THIS.Conferir(loPainel.txtRetorno.Height > 0 AND ;
+            loPainel.txtRetorno.Top + loPainel.txtRetorno.Height <= loPainel.Height, "SCX retorno cabe apos reduzir ao tamanho minimo")
+         THIS.Conferir(loPainel.txtPa.Left + loPainel.txtPa.Width <= loPainel.Width AND ;
+            loPainel.txtValorParcial.Left + loPainel.txtValorParcial.Width <= loPainel.Width, "SCX campos PCONT cabem no tamanho minimo")
       FINALLY
          loForm.Release()
       ENDTRY
@@ -741,6 +1240,15 @@ DEFINE CLASS AACBSFabricaSimulada AS Custom
    HttpDiagnostico = 0
    CodigoOriginal = 0
    MensagemOriginal = ""
+   Confirmacao = .T.
+   Confirmacoes = 0
+   UltimaConfirmacao = ""
+
+   FUNCTION ConfirmarGeracao(tcOperacao)
+      THIS.Confirmacoes = THIS.Confirmacoes + 1
+      THIS.UltimaConfirmacao = tcOperacao
+      RETURN THIS.Confirmacao
+   ENDFUNC
 
    PROCEDURE DefinirErroEsperado(tcMensagem)
       LOCAL loErro
@@ -779,6 +1287,13 @@ DEFINE CLASS AACBSFabricaSimulada AS Custom
    ENDFUNC
 ENDDEFINE
 
+DEFINE CLASS AACBSFabricaConfirmacaoFalha AS AACBSFabricaSimulada
+   FUNCTION ConfirmarGeracao(tcOperacao)
+      THIS.Confirmacoes = THIS.Confirmacoes + 1
+      ERROR "FALHA-LOCAL-CONFIRMACAO"
+   ENDFUNC
+ENDDEFINE
+
 DEFINE CLASS AACBSConfiguracaoSimulada AS Custom
    TipoDFe = 0
    TipoAmbiente = 0
@@ -796,6 +1311,44 @@ DEFINE CLASS AACBSModeloSimulado AS Custom
    UrlAssinada = ""
    UrlAssinadaExpiraEmField = ""
    TipoConsulta = 0
+   OpcaoPagamento = ""
+   Pa = ""
+   ChavesDFE = .NULL.
+   ValoresParciais = .NULL.
+   ValorDarfParcialField = .NULL.
+   cValorParcialRecebido = .NULL.
+   AtribuicoesValorParcial = 0
+
+   PROCEDURE Init
+      THIS.ChavesDFE = CREATEOBJECT("Collection")
+      THIS.ValoresParciais = CREATEOBJECT("Collection")
+   ENDPROC
+
+   PROCEDURE AddChaveDFE(tuChave)
+      IF NOT INLIST(VARTYPE(tuChave), "C", "M")
+         ERROR "O fake de AddChaveDFE exige argumento textual."
+      ENDIF
+      THIS.ChavesDFE.Add(tuChave)
+   ENDPROC
+
+   PROCEDURE AddValorDarfParcial(tuValor)
+      IF NOT INLIST(VARTYPE(tuValor), "C", "M")
+         ERROR "O fake de AddValorDarfParcial exige argumento textual."
+      ENDIF
+      THIS.ValoresParciais.Add(tuValor)
+   ENDPROC
+
+   PROCEDURE ValorDarfParcialField_Assign(tuValor)
+      IF NOT INLIST(VARTYPE(tuValor), "C", "M")
+         ERROR "O fake de ValorDarfParcialField exige argumento textual."
+      ENDIF
+      THIS.cValorParcialRecebido = tuValor
+      THIS.AtribuicoesValorParcial = THIS.AtribuicoesValorParcial + 1
+   ENDPROC
+
+   FUNCTION ValorDarfParcialField_Access()
+      RETURN THIS.cValorParcialRecebido
+   ENDFUNC
 ENDDEFINE
 
 FUNCTION AACBSRetornoSintetico
@@ -828,6 +1381,7 @@ DEFINE CLASS AACBSServicoSimulado AS Custom
    ENDPROC
 
    PROCEDURE Executar(toModelo, toConfiguracao)
+      LOCAL lcRaiz, lcArquivo
       THIS.Fabrica.Chamadas = THIS.Fabrica.Chamadas + 1
       THIS.Fabrica.UltimoServico = THIS.ProgID
       THIS.Fabrica.UltimoModelo = toModelo
@@ -836,11 +1390,56 @@ DEFINE CLASS AACBSServicoSimulado AS Custom
          ERROR "SENTINELA-EXCECAO-SINTETICA"
       ENDIF
       THIS.Result = AACBSRetornoSintetico()
-      THIS.cXmlFiscal = "<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>"
+      lcRaiz = "retConsultarCreditos"
+      DO CASE
+      CASE ".GerarDarfAdquirente" $ THIS.ProgID
+         lcRaiz = "retGerarDarfAdquirente"
+         THIS.HttpStatusCode = 201
+      CASE ".GerarDarfContribuinte" $ THIS.ProgID
+         lcRaiz = "retGerarDarfContribuinte"
+         THIS.HttpStatusCode = 201
+      CASE ".ConsultarDebitos" $ THIS.ProgID
+         lcRaiz = "retConsultarDebitos"
+      CASE ".ConsultarSituacaoSolicitacao" $ THIS.ProgID
+         lcRaiz = "retConsultarSituacaoSolicitacao"
+      CASE ".ConsultarLinkDownload" $ THIS.ProgID
+         lcRaiz = "retConsultarLinkDownload"
+      CASE ".BaixarArquivoRetorno" $ THIS.ProgID
+         lcRaiz = "retBaixarArquivoRetorno"
+      ENDCASE
+      THIS.cXmlFiscal = "<" + lcRaiz + "><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao></" + lcRaiz + ">"
+      IF ".BaixarArquivoRetorno" $ THIS.ProgID
+         DO CASE
+         CASE toModelo.TipoConsulta = 1
+            lcArquivo = "<retArquivoDebitos><apuracao /></retArquivoDebitos>"
+         CASE toModelo.TipoConsulta = 2
+            lcArquivo = "<retArquivoCreditos><apuracao /></retArquivoCreditos>"
+         CASE toModelo.TipoConsulta = 5
+            lcArquivo = "<retArquivoDarfAdquirente>"
+         CASE toModelo.TipoConsulta = 6
+            lcArquivo = "<retArquivoDarfContribuinte>"
+         OTHERWISE
+            ERROR "Familia de arquivo nao prevista pelo fake."
+         ENDCASE
+         IF INLIST(toModelo.TipoConsulta, 5, 6)
+            lcArquivo = lcArquivo + "<cdRetorno>00</cdRetorno><darf>" + ;
+               "<chavePIX>PIX-SINTETICO</chavePIX><codigoBarras>BARRAS-SINTETICAS</codigoBarras>" + ;
+               "<linkDarfPDF>https://pdf.example.test/darf.pdf</linkDarfPDF></darf>" + ;
+               "<informacoesPagamento><valorDarfTotal>10.01</valorDarfTotal></informacoesPagamento>" + ;
+               IIF(toModelo.TipoConsulta = 5, "</retArquivoDarfAdquirente>", "</retArquivoDarfContribuinte>")
+         ENDIF
+         THIS.cXmlFiscal = "<retBaixarArquivoRetorno>" + lcArquivo + "</retBaixarArquivoRetorno>"
+      ENDIF
       IF THIS.Fabrica.Cenario == "fiscal"
          THIS.HttpStatusCode = 403
-         THIS.cXmlFiscal = "<retConsultarCreditos><codigoErro>NEGADO-SINTETICO</codigoErro></retConsultarCreditos>"
+         THIS.cXmlFiscal = "<" + lcRaiz + "><codigoErro>NEGADO-SINTETICO</codigoErro></" + lcRaiz + ">"
          THIS.Result.TiqueteSolicitacao = ""
+      ENDIF
+      IF THIS.Fabrica.Cenario == "darf_negocio" AND ".BaixarArquivoRetorno" $ THIS.ProgID
+         lcArquivo = IIF(toModelo.TipoConsulta = 5, "retArquivoDarfAdquirente", "retArquivoDarfContribuinte")
+         THIS.cXmlFiscal = "<retBaixarArquivoRetorno><" + lcArquivo + "><cdRetorno>01</cdRetorno>" + ;
+            "<mensagem>NEGOCIO-DARF-SINTETICO</mensagem><dadosInvalidos><item>CHAVE-SINTETICA</item></dadosInvalidos>" + ;
+            "</" + lcArquivo + "></retBaixarArquivoRetorno>"
       ENDIF
       IF ".Autenticar" $ THIS.ProgID
          IF THIS.Fabrica.Cenario == "cache"
@@ -920,10 +1519,18 @@ DEFINE CLASS AACBSServicoDiagnosticoSimulado AS Custom
    ENDFUNC
 
    FUNCTION RetornoWSString_Access()
+      LOCAL lcRaiz
       IF THIS.Fabrica.Cenario == "diag_xml_202"
          ERROR 1734
       ENDIF
-      RETURN "<retConsultarCreditos><codigoErro>SENTINELA-XML-REMOTO</codigoErro></retConsultarCreditos>"
+      lcRaiz = "retConsultarCreditos"
+      IF ".GerarDarfAdquirente" $ THIS.ProgID
+         lcRaiz = "retGerarDarfAdquirente"
+      ENDIF
+      IF ".GerarDarfContribuinte" $ THIS.ProgID
+         lcRaiz = "retGerarDarfContribuinte"
+      ENDIF
+      RETURN "<" + lcRaiz + "><codigoErro>SENTINELA-XML-REMOTO</codigoErro></" + lcRaiz + ">"
    ENDFUNC
 ENDDEFINE
 
