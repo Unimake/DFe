@@ -2,6 +2,8 @@
 
 **Plano AACBS e etapa AACBS-005 encerrados tecnicamente e aprovados pelo DEV em 30/11/2026, com ressalvas explícitas.**
 
+Este registro retrata o fechamento de 30/11. Em 09/12/2026, o DEV aprovou a adaptação e a validação offline do contrato assíncrono de RAD/PCONT. As pendências operacionais e condições de retomada abaixo permanecem vigentes. [Consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [PDCA](PDCA.md)
+
 ## Decisão do DEV
 
 O DEV informou que a Receita ainda não respondeu e determinou: "Anote no plano para fazermos o DARF em outro momento e vamos encerrar o plano sem ele. Terminando de anotar me passe o que falta executarmos para encerrar."
@@ -12,7 +14,7 @@ Aprovação explícita recebida em 30/11/2026: "Aprovo o encerramento técnico d
 
 RAD-01 permanece ResultadoIndeterminado após o HTTP 404. Seu journal e a proteção de uso único continuam vigentes. Encerrar o plano não reconcilia essa tentativa e não libera novo POST. PCONT continua sem cenário real elegível. A retomada de qualquer emissão exigirá tratar as condições documentadas e obter confirmação específica do cenário/parâmetros pelo DEV.
 
-## Matriz atual para encerrar
+## Matriz do fechamento em 30/11/2026
 
 | Item | Situação | Efeito no encerramento |
 |---|---|---|
@@ -26,9 +28,9 @@ RAD-01 permanece ResultadoIndeterminado após o HTTP 404. Seu journal e a prote�
 | Resposta da Receita | DEV informou ausência de resposta; atendimento 202601396763 | Acompanhamento e condições de retomada preservados, sem aguardar resposta para submeter este fechamento |
 | Publicação NuGet e adaptação de consumidores | Fora do escopo | Não são requisitos para encerrar este plano e continuam sem autorização |
 
-## Situação após a aprovação
+## Situação registrada após a aprovação de 30/11/2026
 
-O aceite humano foi recebido e registrado no PDCA como APPROVED. Não há execução técnica restante neste plano. Permanece somente **versionar os registros deste fechamento**, quando o DEV solicitar o commit, sem incluir alterações externas. Nenhuma mudança de código está prevista.
+O aceite humano foi recebido e registrado no PDCA como APPROVED. À época, restava somente versionar os registros deste fechamento, o que foi concluído no commit `467cc9fae`. O estado do plano e do incremento posterior consta no [PDCA](PDCA.md).
 
 Não há novo teste fiscal, build, pacote ou publicação pendente para este encerramento. As provas reais não concluídas ficam como pendências futuras aceitas, dependentes das condições abaixo e de nova orientação do DEV; não haverá replay automático.
 

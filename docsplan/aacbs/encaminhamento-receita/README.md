@@ -1,6 +1,8 @@
 # Material para encaminhar à Receita
 
-Estado atual: **RESPOSTA DE MANUTENÇÃO RECEBIDA; RETOMADA OPERACIONAL NÃO COMPROVADA**. Em 09/12/2026, o DEV forneceu a resposta datada de 04/12. O Codex não consultou o portal, não abriu atendimento nem enviou mensagem. O status formal atual do atendimento não foi informado.
+O diagnóstico da DLL neste registro antecede a adaptação assíncrona de RAD/PCONT. O DEV aprovou a entrega offline posterior em 09/12/2026. Os HTTP 404 de pagamentos e recolhimentos seguem sem resolução e a RAD-01 permanece indeterminada. [Consolidação aprovada](../evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [PDCA](../PDCA.md)
+
+Situação registrada em 09/12/2026: **RESPOSTA DE MANUTENÇÃO RECEBIDA; RETOMADA OPERACIONAL NÃO COMPROVADA**. Nessa data, o DEV forneceu a resposta datada de 04/12. O Codex não consultou o portal, não abriu atendimento nem enviou mensagem. O status formal atual do atendimento não foi informado.
 
 ## Protocolo e consulta do chamado
 
@@ -19,7 +21,7 @@ O DEV confirmou que abriu o chamado nesse endereço e que deve consultá-lo ali.
 
 Em 02/12/2026, o DEV confirmou que o atendimento está em análise e sem resposta. Determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais de DARF. A RAD-01 permanece indeterminada; nenhuma emissão, reenvio ou pagamento foi autorizado. A retomada seguirá as [condições preservadas](../ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis), incluindo a reconciliação da tentativa original e a confirmação dos parâmetros pelo DEV.
 
-Em 09/12/2026, o DEV solicitou verificar as atualizações e forneceu a [resposta de 04/12](RESPOSTA-2026-12-04.md). Ela informa manutenção desde 02/12 e ausência de verificação da apuração, sem data de restabelecimento ou reconciliação da RAD-01. A [análise atual](../evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md) identificou mudança dos dois DARFs para processamento assíncrono e incompatibilidade da DLL com esse contrato. A atualização documental não confirma a disponibilidade operacional nem libera reemissão.
+Em 09/12/2026, o DEV solicitou verificar as atualizações e forneceu a [resposta de 04/12](RESPOSTA-2026-12-04.md). Ela informa manutenção desde 02/12 e ausência de verificação da apuração, sem data de restabelecimento ou reconciliação da RAD-01. A [análise anterior à adaptação](../evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md) identificou mudança dos dois DARFs para processamento assíncrono e incompatibilidade da DLL com esse contrato. A atualização documental não confirma a disponibilidade operacional nem libera reemissão.
 
 ## Mensagem
 

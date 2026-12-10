@@ -12,7 +12,7 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-003 | Infraestrutura, autenticação, configuração e transporte; débitos com prova offline seguida de ciclo real | APPROVED | Aprovação explícita do DEV em 24/11/2026, liberando AACBS-004 |
 | AACBS-004 | Créditos, pagamentos, recolhimentos e DARF RAD/PCONT; cobertura integral e provas reais incrementais | APPROVED | Aprovação explícita do DEV em 25/11/2026; limitações reais registradas para consolidação na 005 |
 | AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
-| AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | DELIVERED_FOR_REVIEW | Incremento entregue em 09/12/2026: Debug 627 e INTEROP 637 testes aprovados, revisão independente sem pendências, sem chamadas reais. Aguarda revisão humana; não altera os aceites históricos |
+| AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | APPROVED | DEV aprovou explicitamente a entrega offline em 09/12/2026 e determinou consolidar as evidências da DLL e dos exemplos. Pendências reais e RAD-01 preservadas; sem liberação de chamadas reais, emissões, pagamentos ou publicação |
 
 ## Estados
 
@@ -43,6 +43,8 @@ Fluxo usual: `PLANNED → IN_PROGRESS → DELIVERED_FOR_REVIEW → APPROVED`. Re
 Cada etapa usa `evidencias/<etapa>/tentativa-NNNN/ENTREGA.md`, seguindo [EVIDENCE-TEMPLATE.md](EVIDENCE-TEMPLATE.md). A primeira tentativa é `tentativa-0001`. Retrabalho abre o próximo número e preserva a entrega anterior. O dossiê identifica a base, os arquivos testados, os resultados efetivos e a aprovação humana quando recebida.
 
 ## Histórico
+
+As transições e os relatos datados abaixo preservam o estado de cada momento. Expressões como BLOCKED ou aguardando revisão em registros antigos não substituem a tabela atual de etapas. A aprovação de novembro e o aceite do incremento de dezembro estão registrados ao final.
 
 | Data | Etapa | De | Para | Motivo e autoridade | Tentativa |
 |---|---|---|---|---|---|
@@ -179,4 +181,16 @@ Aprovação recebida: "Aprovo o encerramento técnico da AACBS-005 e do plano AA
 | 2026-12-09 | AACBS-DARF-ASYNC | — | IN_PROGRESS | DEV autorizou adaptar a DLL ao novo fluxo assíncrono de RAD/PCONT, XMLs, XSDs, serviços e testes offline, preservar RAD-01 e registrar evidências. Esclareceu que a compatibilidade com o formato antigo é dispensável, pois ainda não há consumidores de DARF |
 | 2026-12-09 | AACBS-DARF-ASYNC | IN_PROGRESS | DELIVERED_FOR_REVIEW | Implementação/contratos atualizados, Debug 627 e INTEROP 637 sem falhas ou pulos, builds aprovados, achados corrigidos, revisão independente concluída; sem prova real, credenciais ou alteração da RAD-01 |
 
-Esse incremento não é retomada fiscal automática da AACBS-005. As [evidências e a divisão de trabalho](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) são independentes. O pedido não autoriza chamadas reais, pagamento, alteração da RAD-01, publicação ou commit.
+Esse incremento não é retomada fiscal automática da AACBS-005. As [evidências e a divisão de trabalho](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) são independentes. O pedido original de implementação não autorizava chamadas reais, pagamento, alteração da RAD-01, publicação ou commit. As solicitações posteriores de versionamento e exemplos estão relacionadas na consolidação abaixo.
+
+## Aceite do incremento e consolidação dos exemplos — 09/12/2026
+
+| Data | Atividade | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-12-09 | AACBS-DARF-ASYNC | DELIVERED_FOR_REVIEW | APPROVED | DEV aprovou expressamente a entrega offline e autorizou consolidar plano e evidências da DLL e dos exemplos já entregues. Preservar o histórico, as pendências reais e a RAD-01; sem chamadas reais, emissões, pagamentos ou publicação |
+
+Aprovação recebida: "Aprovo a entrega offline AACBS-DARF-ASYNC. Consolide o plano e as evidências com as adaptações da DLL e os exemplos já entregues, preservando o histórico, as pendências reais e a RAD-01. Não faça chamadas reais, emissões, pagamentos ou publicação."
+
+A [consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) relaciona os contratos, os resultados offline da DLL e as adaptações em C#, Object Pascal/Lazarus, xHarbour, Visual FoxPro e VB6, com fontes e commits. Os resultados anteriores permanecem vinculados às respectivas execuções; esta consolidação não repete testes ou builds nem transforma o prompt do UniNFe em prova de implementação.
+
+Etapas AACBS-000 a AACBS-005 e incremento AACBS-DARF-ASYNC aprovados. Não há nova etapa ou aceite humano pendente para essas entregas offline. Reconciliação da RAD-01, cenários reais RAD/PCONT, pagamentos/recolhimentos, débitos com itens e PRR continuam sujeitos às condições de retomada documentadas; não existe autorização automática de consumo. Esta atualização documental não inclui commit.

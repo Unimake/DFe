@@ -1,6 +1,6 @@
 # AACBS — Apuração Assistida da CBS
 
-Plano de integração da DLL Unimake.DFe com as APIs de apuração assistida da Receita Federal. Elaborado em 12/11/2026 e revisado em 24/11/2026, a partir da documentação pública e do código existente do CIOT.
+Plano de integração da DLL Unimake.DFe com as APIs de apuração assistida da Receita Federal. Elaborado em 12/11/2026, revisto em 24/11/2026 e consolidado em 09/12/2026 após o aceite do incremento assíncrono, a partir das fontes e entregas registradas.
 
 **AACBS é a sigla deste domínio no plano aprovado.** Pastas e namespaces de código usam `AACBS`; esta pasta de planejamento usa `aacbs`.
 
@@ -8,7 +8,7 @@ O desenvolvedor fornecerá XML e receberá XML. A DLL cuidará de autenticação
 
 O catálogo tem **dez serviços**, incluindo as quatro aberturas de consulta, as duas aberturas DARF, situação, link, autenticação e download externo. O XML de envio e retorno usa a versão Unimake `1.00`. Os seis JSON Schemas oficiais documentam os arquivos JSON da Receita. [Matriz de APIs](MATRIZ-APIS.md) · [Catálogo XML](contratos/CATALOGO-XML.csv)
 
-**Atualização de 09/12/2026.** A adaptação offline dos DARFs assíncronos RAD e PCONT foi entregue e aguarda revisão humana. O POST usa CNPJ base de oito dígitos e confirma a abertura com tíquete e estimativa em HTTP 201. A aplicação controla situação, link e download do resultado final. O aditivo prevalece para os DARFs e o contrato síncrono fica registrado nas evidências da entrega de novembro. A disponibilidade operacional atual e o resultado da RAD-01 anterior permanecem indeterminados. [Contrato DARF](contratos/DARF.md) · [Execução](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) · [Entrega e resultados offline](evidencias/DARF-ASSINCRONO-2026-12-09/ENTREGA.md) · [Comparação documental](evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md)
+**Estado consolidado em 09/12/2026: entrega original e incremento offline aprovados pelo DEV.** A adaptação dos DARFs assíncronos RAD e PCONT usa CNPJ base de oito dígitos e confirma a abertura com tíquete e estimativa em HTTP 201. A aplicação controla situação, link e download do resultado final. O aditivo prevalece para os DARFs; o contrato síncrono permanece somente como histórico da entrega de novembro. As provas offline não comprovam disponibilidade operacional atual nem reconciliam a RAD-01. [PDCA e aceite](PDCA.md) · [Consolidação e exemplos](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [Contrato DARF](contratos/DARF.md) · [Entrega e resultados offline](evidencias/DARF-ASSINCRONO-2026-12-09/ENTREGA.md)
 
 O DEV configurou as chaves e o modo local de verificação passou na preparação original. O PDCA registra as aprovações das etapas e o roteiro local documenta a proteção dos dados e a retomada. [PDCA](PDCA.md) · [Acesso local](ACESSO-LOCAL.md)
 
@@ -37,10 +37,27 @@ Uma aprovação explícita do DEV da etapa N libera a etapa N+1, conforme sua in
 | AACBS-003 | Autenticação e infraestrutura API, com o fluxo de débitos validado offline e depois no ambiente real liberado. |
 | AACBS-004 | Demais consultas e dois DARFs no contrato então síncrono, com cobertura controlada e testes reais incrementais conforme os cenários habilitados. |
 | AACBS-005 | Consolidação das evidências reais, compatibilidade, empacotamento oficial, documentação e revisão final. |
+| AACBS-DARF-ASYNC | Contrato assíncrono RAD/PCONT, XMLs/XSDs, serviços e testes offline; aceite explícito em 09/12/2026. |
 
 Na entrega de novembro, a AACBS-005 registrou 499 testes Debug, 509 INTEROP, compatibilidade NI de créditos aprovada em 25/11/2026, original com 27 créditos validado localmente, COM nativo e pacote oficial em DryRun. A prova real de pagamentos, recolhimentos e DARFs permaneceu limitada conforme o dossiê. O guia atualizado reúne os dez serviços e 26 XMLs sintéticos. [Dossiê da AACBS-005](evidencias/AACBS-005/tentativa-0001/ENTREGA.md) · [Guia de uso](uso/README.md)
 
+## Exemplos adaptados ao contrato assíncrono
+
+As cinco linguagens já têm as duas aberturas DARF, pagamento total/parcial e continuidade explícita pelas famílias de arquivo 5 e 6. Os testes dos exemplos usam dados sintéticos e execução simulada. A [consolidação](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) identifica commits, verificações e limites de cada entrega.
+
+| Linguagem | Guia do exemplo |
+|---|---|
+| C# | [AACBS](../../Exemplos/CSharp/AACBS/README.md) |
+| Object Pascal/Lazarus | [AACBS](../../Exemplos/ObjectPascal/README-AACBS.md) |
+| xHarbour | [AACBS](../../Exemplos/xharbour/Unimake.DFe/README-AACBS.md) |
+| Visual FoxPro | [AACBS](../../Exemplos/VFP/TreinamentoUnimake/README-AACBS.md) |
+| VB6 | [AACBS](../../Exemplos/VB6/Aplicativo%20de%20exemplo%201/README-AACBS.md) |
+
+O [prompt de adaptação do UniNFe](PROMPT-ADAPTACAO-DARF-ASSINCRONO-UNINFE.md) é uma orientação para o outro projeto. Sua presença não comprova a execução da integração, que não foi verificada nesta consolidação. Nenhum consumidor ou pacote foi alterado aqui.
+
 ## Evidências e histórico
+
+Os relatos abaixo identificam os resultados e impedimentos de cada tentativa. Os bloqueios e as revisões então pendentes foram preservados como histórico; o estado das entregas é o registrado no PDCA e na síntese inicial.
 
 - AACBS-000: [plano inicial](evidencias/AACBS-000/tentativa-0001/ENTREGA.md) e [revisão das fontes e acesso](evidencias/AACBS-000/tentativa-0002/ENTREGA.md).
 - AACBS-001: [contratos qualificados](evidencias/AACBS-001/tentativa-0001/ENTREGA.md).
@@ -55,9 +72,9 @@ Em 25/11/2026, o DEV determinou preservar a [pesquisa aprofundada de Produção 
 Logs só entram quando comprovam o resultado. Credenciais, tokens, tíquetes, links temporários e dados fiscais reais ficam protegidos sob `.local/aacbs`, ignorados pelo Git; não pertencem ao dossiê.
 
 A [retomada AACBS-005, tentativa-0002](evidencias/AACBS-005/tentativa-0002/ENTREGA.md) foi autorizada para investigar os 404 e preparar cenários DARF. O CNPJ atual não tem saldo PCONT, conforme informado pelo DEV; a cobertura complementar offline foi entregue com cinco casos aprovados em Debug e INTEROP, enquanto uma massa real elegível fica pendente. Emissão continua dependendo de confirmação específica. O PDCA identifica o estado corrente; a entrega da tentativa-0001 permanece como histórico validado.
-A [RAD-01, tentativa-0003](evidencias/AACBS-005/tentativa-0003/ENTREGA.md), foi expressamente autorizada pelo DEV e executada uma vez. Recebeu HTTP 404 sem retorno fiscal validado; o journal protege o resultado indeterminado e bloqueia repetição. A parte real da AACBS-005 está bloqueada para reconciliação/esclarecimento operacional. A proposta anterior não permanece simplesmente aguardando confirmação; o histórico de preparo e testes foi preservado. Nenhum pagamento foi executado.
+A [RAD-01, tentativa-0003](evidencias/AACBS-005/tentativa-0003/ENTREGA.md), foi expressamente autorizada pelo DEV e executada uma vez. Recebeu HTTP 404 sem retorno fiscal validado; o journal protege o resultado indeterminado e bloqueia repetição. Isso bloqueou a prova real naquela tentativa; depois, o DEV aprovou o encerramento técnico com essa ressalva e adiou a prova fiscal. A reconciliação continua pendente. Nenhum pagamento foi executado.
 
-Os [reparos da revisão consolidada](evidencias/AACBS-005/tentativa-0004/ENTREGA.md) corrigem a atualização/verificação do acesso local e a contagem de espaços em chaves XML. Testes offline concluídos; aguardam revisão humana, preservando o bloqueio dos critérios reais.
+Os [reparos da revisão consolidada](evidencias/AACBS-005/tentativa-0004/ENTREGA.md) corrigiram a atualização/verificação do acesso local e a contagem de espaços em chaves XML. Seus testes offline integraram o encerramento aprovado de novembro; as ressalvas reais permanecem preservadas.
 
 
-O [DryRun oficial após os reparos](evidencias/AACBS-005/tentativa-0005/ENTREGA.md) passou em 25/11/2026, com assets, dependências e recursos AACBS conferidos. Nenhum pacote foi publicado ou instalado; pendências reais permanecem bloqueadas.
+O [DryRun oficial após os reparos](evidencias/AACBS-005/tentativa-0005/ENTREGA.md) passou em 25/11/2026, com assets, dependências e recursos AACBS conferidos, sem publicação ou instalação naquela execução. Essa prova pertence ao checkpoint de novembro e não é uma nova validação de empacotamento do incremento de dezembro.

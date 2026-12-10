@@ -112,3 +112,11 @@ O DEV autorizou: "Pode adaptar a DLL ao novo fluxo assíncrono de DARF RAD e PCO
 Em seguida, dispensou a compatibilidade: "Não precisa manter compatibilidade com o que já foi feito, pode mudar sem medo, ninguém está usando ainda." A decisão aplica-se ao contrato DARF substituído. As quatro consultas existentes continuam preservadas. Os formatos XML DARF são atualizados diretamente na versão Unimake 1.00, sem adaptador síncrono, divisão silenciosa de lote ou repetição de requisição. O pedido não autoriza geração real ou pagamento.
 
 O [contrato comum e os responsáveis](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) documentam a implementação. Mínimo RAD depende da elegibilidade calculada pela Receita; os dois nomes documentais da data são preservados como escolha exclusiva. Grupos opcionais no schema RAD permanecem opcionais, sem fabricar documento completo a partir de código isolado. No PCONT parcial, valor é obrigatório por validação condicional. A evidência do incremento é separada do fechamento histórico.
+
+## Aceite da entrega offline e consolidação — 09/12/2026
+
+O DEV aprovou expressamente: "Aprovo a entrega offline AACBS-DARF-ASYNC. Consolide o plano e as evidências com as adaptações da DLL e os exemplos já entregues, preservando o histórico, as pendências reais e a RAD-01. Não faça chamadas reais, emissões, pagamentos ou publicação."
+
+O [PDCA](PDCA.md) registra a transição do incremento para APPROVED. A [consolidação](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) relaciona implementação, testes e exemplos já entregues; não cria uma nova etapa de aprovação. Os relatos datados anteriores preservam suas conclusões no momento da análise e não representam falta atual de adaptação da DLL.
+
+Essa decisão encerra o aceite offline, sem resolver o resultado indeterminado da RAD-01, os HTTP 404 anteriores, a ausência de cenário PCONT com saldo, a cobertura real de débitos com itens ou a qualificação de PRR. Retomadas fiscais continuam sujeitas às condições registradas e à confirmação específica do DEV. Nesta consolidação não serão acessados dados privados, executados testes/builds, alterados consumidores, publicados pacotes ou feitos commits.

@@ -1,6 +1,6 @@
 # Entrega offline — DARF RAD e PCONT assíncronos
 
-Estado: **DELIVERED_FOR_REVIEW — aguardando revisão humana**. Autorização do DEV em 09/12/2026, incluindo a dispensa de compatibilidade com o DARF anterior. A atividade é adicional ao fechamento histórico aprovado da AACBS-005.
+Estado: **APPROVED — aceite explícito do DEV em 09/12/2026**. Autorização inicial e dispensa de compatibilidade com o DARF anterior preservadas. A atividade é adicional ao fechamento histórico aprovado da AACBS-005. A [consolidação do aceite e dos exemplos posteriores](../CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) transcreve a aprovação. Os resultados, checkpoints, logs e `VERIFICACAO.json` abaixo são a fotografia da entrega para revisão, anterior ao aceite; não foram reexecutados ou reescritos.
 
 ## Resultado entregue
 

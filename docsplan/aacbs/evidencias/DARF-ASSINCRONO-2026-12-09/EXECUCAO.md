@@ -1,6 +1,6 @@
 # Adaptação offline dos DARFs assíncronos — 09/12/2026
 
-Estado: **DELIVERED_FOR_REVIEW — aguardando revisão humana**. Escopo adicional autorizado pelo DEV após a verificação documental; não reabre nem altera o aceite histórico da AACBS-005. [Entrega e resultados](ENTREGA.md).
+Estado: **APPROVED — aceite explícito do DEV em 09/12/2026**. Escopo adicional autorizado após a verificação documental; não reabre nem altera o aceite histórico da AACBS-005. [Entrega e resultados](ENTREGA.md) · [Aceite e consolidação posterior](../CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md). As autorizações, restrições e verificações descritas abaixo preservam o contexto da execução offline original.
 
 ## Autorização e limites
 
@@ -41,6 +41,6 @@ Após concluir os mappers, `darf_servicos` recebeu a atualização de `contratos
 |---|---|---|
 | Contratos e implementação | CONCLUÍDO | XML/XSD, mappers, erros por fase, ciclo explícito e documentação alinhados |
 | Testes e compilação offline | CONCLUÍDO | Debug: 627 testes; INTEROP: 637; todos sem erros, falhas ou pulos. Builds aprovados, sem API real |
-| Revisão e entrega | AGUARDANDO REVISÃO HUMANA | Achados resolvidos e revisão independente sem pendências; checkpoint, logs e limitações entregues |
+| Revisão e entrega | APPROVED | Achados resolvidos e revisão independente sem pendências; checkpoint, logs e limitações entregues. Aceite explícito posterior do DEV registrado no PDCA e na consolidação |
 
 Fontes qualificadas: [captura de 09/12](../../fontes/2026-12-09/README.md) e [análise inicial](../RETOMADA-DARF-2026-12-09/RESULTADO.md). A captura anterior e as provas da RAD-01 permanecem históricas e intocadas.

@@ -1,5 +1,7 @@
 # Retomada DARF — verificação documental de 09/12/2026
 
+Este resultado documenta a verificação anterior à adaptação assíncrona de RAD/PCONT. O DEV aprovou a entrega offline posterior em 09/12/2026. Os HTTP 404 de pagamentos e recolhimentos seguem sem resolução e a RAD-01 permanece indeterminada. [Consolidação aprovada](../CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [PDCA](../../PDCA.md)
+
 ## Resultado e limites
 
 **A documentação oficial mudou e a DLL entregue ainda implementa o contrato anterior de DARF. Não houve teste fiscal real nesta verificação.** A atualização da documentação foi comprovada; o restabelecimento operacional da API em 08/12 não foi comprovado.

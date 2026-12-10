@@ -2,11 +2,17 @@
 
 Revisão de 24/11/2026 — AACBS-000, tentativa-0002. Preserva as decisões iniciais e incorpora o catálogo e os contratos publicados em 13/11, além do preparo local de acesso solicitado pelo DEV.
 
+## Situação consolidada — 09/12/2026
+
+As etapas AACBS-000 a AACBS-005 estão aprovadas desde o encerramento de 30/11/2026. O DEV aprovou também a entrega offline **AACBS-DARF-ASYNC** em 09/12/2026 e autorizou esta consolidação documental. Não há nova etapa ou aceite pendente para essas entregas. O [PDCA](PDCA.md) registra a resposta efetiva; a [consolidação](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) relaciona a DLL, os cinco exemplos e as evidências anteriores.
+
+O contrato vigente dos DARFs é assíncrono: CNPJ base de oito dígitos, recibo HTTP 201 com tíquete e estimativa e chamadas explícitas de situação, link e download. As seções datadas de novembro preservam o planejamento e as condições daquele momento; referências ao contrato síncrono ou a entregas então bloqueadas não substituem o aditivo e o aceite posterior. As condições reais pendentes continuam preservadas, sem chamadas, emissão, pagamento ou publicação nesta consolidação.
+
 ## Critério de fechamento revisto — 30/11/2026
 
 O DEV determinou adiar a validação real dos DARFs RAD/PCONT e encerrar este plano sem essa execução. Essa decisão substitui a exigência de prova real de DARF como condição de encerramento nas etapas abaixo; mantém implementação, XMLs, XSDs e testes offline já entregues. A [matriz de fechamento e passos restantes](FECHAMENTO-2026-11-30.md) registra o adiamento e as demais ressalvas reais aceitas explicitamente pelo DEV. Após revisar essas ressalvas, o DEV aprovou explicitamente a AACBS-005 e o encerramento técnico do plano em 30/11/2026. O estado é APPROVED; a aprovação não comprova os resultados reais pendentes.
 
-RAD-01 permanece indeterminada e bloqueada para reenvio. Pagamentos/recolhimentos continuam sem ciclo real comprovado, e débitos sem itens reais; o aceite final do DEV citou explicitamente essas limitações. A resposta da Receita, quando chegar, permitirá avaliar uma retomada futura dentro das condições já registradas, sem disparar chamadas automaticamente.
+RAD-01 permanece indeterminada e bloqueada para reenvio. Pagamentos/recolhimentos continuam sem ciclo real comprovado, e débitos sem prova registrada com itens reais; o aceite final do DEV citou explicitamente essas limitações. A [resposta de manutenção de 04/12, fornecida pelo DEV em 09/12](encaminhamento-receita/RESPOSTA-2026-12-04.md), não reconciliou essas chamadas nem confirmou o restabelecimento operacional. A retomada depende das condições já registradas e de confirmação específica antes do consumo real.
 
 ## Orientação de continuidade — 25/11/2026
 
@@ -14,18 +20,18 @@ O DEV decidiu manter a execução em **Produção Beta**, conforme o fluxo e os 
 
 Ao retomar PRR, começar pelo dossiê e pelos [passos de confirmação sem DARF](evidencias/PESQUISA-PRR-2026-11-25/ACESSO-SEM-DARF.md), revalidando as fontes e os resultados locais datados; não repetir toda a investigação nem tratar token expirado como chave inválida. A falta de rota qualificada permanece registrada. Não habilitar PRR por analogia, alterar o ambiente local ou revogar chaves apenas para investigar.
 
-Essa orientação não aprova automaticamente a AACBS-005, não elimina as lacunas reais da matriz final e não autoriza emissão DARF: cenário e parâmetros continuam sujeitos à confirmação específica do DEV. Estado e aprovações permanecem no [PDCA](PDCA.md).
+Naquele momento, essa orientação não aprovava a AACBS-005. O encerramento recebeu aceite explícito em 30/11, preservando as lacunas reais da matriz final. Cenário e parâmetros de qualquer emissão continuam sujeitos à confirmação específica do DEV. Estado e aprovações permanecem no [PDCA](PDCA.md).
 
 ## Encerramento técnico com ressalvas — 25/11/2026
 
-Por solicitação do DEV, a entrega técnica foi [consolidada](ENCERRAMENTO-TECNICO.md) com os critérios reais pendentes e uma [solicitação única à Receita](encaminhamento-receita/SOLICITACAO-CONSOLIDADA.md), pronta para o DEV encaminhar e não enviada pelo Codex. A AACBS-005 permanece BLOCKED na parte real; não há aprovação integral presumida ou nova etapa automática.
+Por solicitação do DEV, a entrega técnica foi [consolidada](ENCERRAMENTO-TECNICO.md) com os critérios reais pendentes e uma [solicitação única à Receita](encaminhamento-receita/SOLICITACAO-CONSOLIDADA.md), preparada para encaminhamento pelo DEV e não enviada pelo Codex. Em 25/11, a AACBS-005 estava BLOCKED na parte real. O DEV depois encaminhou o chamado e aprovou o encerramento técnico em 30/11, com as ressalvas. O bloqueio histórico não representa o estado atual da etapa nem autoriza nova execução fiscal.
 
 O encerramento distingue implementação/testes de resultado fiscal: RAD-01 está indeterminada após uma tentativa autorizada com HTTP 404; pagamentos/recolhimentos permanecem com aberturas ambíguas e PCONT depende de contribuinte/período com saldo. As condições de reconciliação, recuperação, nova autorização e acesso de outro contribuinte estão na [matriz de retomada do encerramento](ENCERRAMENTO-TECNICO.md#condições-de-retomada-e-responsáveis). Não repetir chamadas, remover bloqueios ou emitir novos DARFs nesta consolidação. PRR continua adiada.
 ## Objetivo e limite da entrega
 
 Integrar todas as operações publicadas no conjunto de apuração assistida CBS à Unimake.DFe, oferecendo contratos XML documentados e tipados, XSDs de envio e retorno e um serviço por endpoint. O inventário atual possui oito endpoints de negócio: quatro solicitações de consulta, situação, link de download e dois geradores de DARF. Com autenticação e download externo, são dez serviços planejados.
 
-O sucesso observável é executar o ciclo das quatro famílias assíncronas — solicitação, situação, link e download — e os dois serviços síncronos de geração de DARF a partir de XML, obtendo XML validável e `Result` utilizável em .NET e INTEROP, com os dados e erros do contrato remoto preservados. Cada chamada continua explícita. A aplicação guarda o tíquete e decide a próxima chamada; o roteiro de testes atua como essa aplicação consumidora, sem introduzir polling na DLL.
+O comportamento entregue permite executar, a partir de XML, os ciclos de seis famílias assíncronas — quatro consultas e RAD/PCONT — por solicitação, situação, link e download, obtendo XML validável e `Result` utilizável em .NET e INTEROP, com os dados e erros remotos preservados. Cada chamada continua explícita. A aplicação guarda o tíquete e decide a próxima chamada; o roteiro de testes atua como essa aplicação consumidora, sem introduzir polling na DLL. O aceite offline não declara os seis ciclos comprovados no ambiente real; as limitações constam da matriz de fechamento e da consolidação.
 
 Não fazem parte deste primeiro escopo: API IBS sem documentação própria, calculadora tributária, conclusão de apuração mencionada apenas em material antigo sem endpoint vigente neste conjunto, pagamento de DARF/PIX, download de PDF sem contrato qualificado, hospedagem de webhook, agendamento, banco de dados, reconciliação contábil, telas, adaptação do UniNFe/PRO e publicação no nuget.org. A configuração de `urlRetorno` pode ser suportada; o fluxo completo inicial usará consulta de situação. Não é necessário que o consumidor implemente JSON para usar esse fluxo.
 
@@ -49,8 +55,8 @@ flowchart LR
 - Adicionar valores explícitos de `TipoDFe` e `Servico` sem mudar os números existentes. Registrar recursos no projeto e integrar a detecção de XML/versão e o catálogo de validação existentes.
 - O namespace XML é o contrato Unimake `http://www.unimake.com.br/dfe/aacbs`, versão 1.00, aprovado na AACBS-001. Os XSDs produzidos por nós não serão apresentados como schemas oficiais da Receita. Versão XML e versão HTTP são identificadores independentes.
 - Expor o padrão `Envio`, `Result`, inicialização por objeto/XML e métodos INTEROP. A autenticação será preparada pela DLL; o DEV não precisará manipular JSON ou renovar tokens manualmente. O serviço auxiliar de autenticação também será especificado, sem exigir seu uso direto no fluxo habitual.
-- O download terá contexto explícito da família solicitada e resultado tipado para os quatro layouts. A especificação definirá raízes e eventual envelope, com um mapeamento rastreável de cada campo remoto; não haverá um campo genérico contendo o JSON inteiro como substituto do modelo XML.
-- Os dois DARFs são síncronos: RAD recebe array de solicitações por DF-e e PCONT recebe objeto por período, com CNPJ completo de 14 posições conforme as instruções atuais. Eles não usam tíquete nem o download assíncrono. Preservar no XML código de retorno, dados do DARF, PIX, código de barras, link PDF e valores, sem iniciar pagamento.
+- O download tem contexto explícito da família solicitada e resultado tipado para seis layouts: débitos, créditos, pagamentos, recolhimentos, RAD e PCONT. As raízes e o envelope preservam o mapeamento dos campos; o JSON inteiro não substitui o modelo XML.
+- O contrato de novembro previa DARFs síncronos, com CNPJ completo de 14 posições e resultado no POST. Foi substituído pelo aditivo de 09/12: abertura com CNPJ base de oito dígitos, opção global, lista de chaves/valores no RAD e período/valor no PCONT. O recibo contém tíquete e estimativa; o resultado final vem pelo download, preservando código, dados do DARF, PIX, código de barras, link PDF e valores, sem iniciar pagamento. [Contrato vigente](contratos/DARF.md).
 - As seis publicações de JSON Schema oficiais serão confrontadas com tabelas e exemplos antes de derivar nossos XSDs. Não são schemas XML nem substituem a validação do contrato Unimake; existem divergências entre os próprios artefatos oficiais.
 - A gravação dos XMLs seguirá o contrato de métodos da biblioteca. A aplicação escolhe quando e onde gravar; a observação passiva não fará essa persistência.
 
@@ -58,7 +64,9 @@ flowchart LR
 
 Status, aprovação e histórico ficam exclusivamente no [PDCA.md](PDCA.md). O orquestrador só distribui tarefas da etapa liberada. A aprovação do DEV libera a sucessora; ao terminar uma entrega, a equipe para em `DELIVERED_FOR_REVIEW`.
 
-Dentro da etapa liberada, o pedido de 24/11 permite executar e corrigir os testes previstos sem solicitar ação do DEV para cada chamada, respeitando empresa, ambiente, cenários, cotas e condições de parada. O preparo concreto está em [ACESSO-LOCAL.md](ACESSO-LOCAL.md). O DEV aprovou a AACBS-000 e a AACBS-001 e liberou a AACBS-002, agora entregue para revisão. A configuração local foi verificada sem expor valores; isso não comprova autenticação ou autorização remota. Estado e aprovações atuais ficam no PDCA.
+O pedido de 24/11 permitia executar e corrigir os testes previstos dentro da etapa então liberada, respeitando empresa, ambiente, cenários, cotas e condições de parada. O preparo está em [ACESSO-LOCAL.md](ACESSO-LOCAL.md). A configuração local foi verificada sem expor valores; isso não comprova autorização remota atual. As etapas originais e o incremento offline já estão aprovados; esta consolidação não retoma a autonomia fiscal anterior nem libera chamadas reais. Estado e aprovações atuais ficam no PDCA.
+
+As descrições AACBS-000 a AACBS-005 abaixo preservam o planejamento da entrega original. O contrato assíncrono e o aceite posterior prevalecem para RAD/PCONT, conforme o aditivo ao final.
 
 ### AACBS-000 — Planejamento inicial
 
@@ -171,8 +179,10 @@ Rollback de uma etapa significa desfazer exclusivamente suas alterações identi
 
 ## Incremento DARF assíncrono autorizado em 09/12/2026
 
-Após o encerramento do escopo original, o DEV autorizou substituir os contratos DARF síncronos pelo novo fluxo assíncrono documentado pela Receita, sem obrigação de compatibilidade com o formato anterior ainda não consumido. A atividade **AACBS-DARF-ASYNC** abrange modelos e XSDs, abertura por POST, recibos, situação/erros, link/download final, testes offline e documentação de uso. O [PDCA](PDCA.md) registra seu estado e a aprovação da entrega continua sendo humana.
+Após o encerramento do escopo original, o DEV autorizou substituir os contratos DARF síncronos pelo novo fluxo assíncrono documentado pela Receita, sem obrigação de compatibilidade com o formato anterior ainda não consumido. A atividade **AACBS-DARF-ASYNC** abrange modelos e XSDs, abertura por POST, recibos, situação/erros, link/download final, testes offline e documentação de uso. O DEV aprovou explicitamente essa entrega em 09/12/2026, conforme o [PDCA](PDCA.md).
 
 Critérios de entrega: payloads e XMLs aderentes às fontes de 09/12, uma operação por execução, recibo HTTP 201 preservado, arquivos finais correlacionados pelo tíquete, erros estruturados sem perda de tipos/valores, quatro consultas preservadas, validações de limites/precisão, compilação C# 7.3/netstandard2.0 e INTEROP e testes determinísticos com transporte simulado. As [evidências próprias](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) registram os checks efetivamente realizados.
 
 Não inclui chamadas reais, credenciais privadas, preparação fiscal da RAD-01, pagamento, PDF, publicação ou alteração de consumidores. Os registros indeterminados anteriores permanecem intactos. Qualquer prova real posterior continua exigindo reconciliação e confirmação específica do DEV.
+
+A [consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) reúne também as adaptações posteriores já entregues em C#, Object Pascal/Lazarus, xHarbour, Visual FoxPro e VB6, seus testes e commits. Esses exemplos foram autorizados em pedidos próprios; não alteram o histórico da implementação da DLL nem comprovam emissão real. Nenhuma nova implementação ou execução de testes integra esta atualização documental.

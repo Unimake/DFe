@@ -29,7 +29,7 @@ Nenhum defeito de produção foi demonstrado como causa dos 404 nas investigaç�
 
 Produção Restrita está **adiada por decisão do DEV**, com [pesquisa e ponto de retomada preservados](evidencias/PESQUISA-PRR-2026-11-25/RESULTADO.md). Ela não é usada como fallback para contornar os 404 de Beta.
 
-## Encaminhamento à Receita — enviado pelo DEV, aguardando resposta
+## Encaminhamento à Receita — situação em 25/11/2026
 
 A [solicitação consolidada](encaminhamento-receita/SOLICITACAO-CONSOLIDADA.md) substitui a necessidade de enviar separadamente os rascunhos das tentativas 002/003; os rascunhos anteriores permanecem históricos. Ela reúne três rotas, métodos, horários em Brasília/UTC, contexto de autenticação e perguntas sobre ativação, habilitação, tíquetes e eventual geração de DARF.
 
@@ -57,7 +57,7 @@ Se houver alteração de contrato/código, repetir somente os checks afetados e 
 
 A consolidação documental foi aprovada pelo DEV em 30/11/2026. O estado atual da AACBS-005 é **APPROVED**, encerrando tecnicamente o plano com as ressalvas explícitas de pagamentos/recolhimentos não comprovados, débitos vazios e DARFs reais adiados, conforme a [matriz aprovada](FECHAMENTO-2026-11-30.md). Isso não transforma testes pendentes em sucessos, não reconcilia RAD-01 e não elimina a confirmação de cada emissão futura. Validar integralmente todos os cenários reais permanece trabalho futuro, separado deste encerramento.
 
-Não há novo tráfego fiscal, emissão de token/DARF, envio externo, alteração de configuração privada, desbloqueio de journal, build, pacote, commit ou publicação nesta consolidação. Mudanças externas no projeto/exemplos foram preservadas. Os deltas documentais e os testes complementares ainda pendentes no Git poderão ser commitados quando o DEV solicitar.
+Não há novo tráfego fiscal, emissão de token/DARF, envio externo, alteração de configuração privada, desbloqueio de journal, build, pacote, commit ou publicação nesta consolidação. Mudanças externas no projeto/exemplos foram preservadas. À época, o versionamento dos deltas documentais e dos testes complementares dependia de solicitação do DEV.
 
 Conferência desta consolidação: [revisão independente sem achados pendentes](encaminhamento-receita/REVISAO-CONSOLIDACAO.md), [preparo cifrado conferido](encaminhamento-receita/VERIFICACAO-PREPARO.json) e [verificação documental](encaminhamento-receita/VERIFICACAO-DOCUMENTAL.json). O hash do ledger RAD permaneceu igual ao registro pós-execução. Foram examinados somente documentos e integridade de arquivos; nenhuma nova execução fiscal ou envio externo integrou a revisão.
 
@@ -68,3 +68,5 @@ Situação informada pelo DEV em **02/12/2026**: **Em análise, sem resposta**, 
 Na mesma atualização, o DEV determinou aguardar o esclarecimento e a resolução dos HTTP 404 antes de preparar novos cenários ou executar testes reais de DARF. O encerramento técnico permanece aprovado; a retomada operacional continua dependente das condições acima, da reconciliação da RAD-01 e da confirmação específica dos parâmetros pelo DEV. Esta atualização é documental, sem novas chamadas à API, emissões ou pagamentos.
 
 Em **09/12/2026**, o DEV forneceu a [resposta de manutenção de 04/12](encaminhamento-receita/RESPOSTA-2026-12-04.md) e pediu verificar a atualização. A Receita informa manutenção desde 02/12 e impossibilidade de examinar a apuração, sem esclarecer os efeitos da RAD-01 ou confirmar data de restabelecimento. A [verificação documental](evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md) encontrou contrato novo assíncrono, CNPJ base de oito dígitos e mudanças de payload/retorno, incompatíveis com os DARFs da DLL entregue. O fechamento histórico permanece aprovado; as provas offline do contrato anterior de DARF não validam esse contrato novo. Adaptação e validação offline devem anteceder eventual teste real. Ledger, reconciliação e confirmação específica de emissão permanecem preservados.
+
+Após essa verificação, o DEV aprovou em **09/12/2026** a adaptação e a validação offline de RAD/PCONT no incremento `AACBS-DARF-ASYNC`. A disponibilidade operacional, os HTTP 404 de pagamentos e recolhimentos e a reconciliação da RAD-01 continuam pendentes, com as condições de retomada acima. [Consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [PDCA](PDCA.md)

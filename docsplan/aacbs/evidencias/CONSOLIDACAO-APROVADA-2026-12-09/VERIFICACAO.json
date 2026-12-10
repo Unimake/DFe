@@ -1,0 +1,97 @@
+{
+  "Data": "2026-12-09",
+  "Atividade": "CONSOLIDACAO-APROVADA-AACBS-DARF-ASYNC",
+  "Estado": "APPROVED",
+  "FonteAprovacao": "Mensagem explicita do DEV neste chat em 09/12/2026, transcrita no PDCA e na ENTREGA",
+  "BaseGit": "e67b14f3a41060ac03e946ace3162d1eb5334921",
+  "Modo": "documental offline",
+  "DocumentosMarkdownConferidos": 11,
+  "LinksLocaisEAncorasConferidos": 219,
+  "LinksOuAncorasInvalidos": 0,
+  "GitDiffCheckExitCode": 0,
+  "Historico": {
+    "Etapas000A005": "APPROVED desde 30/11/2026",
+    "LogsCheckpointsEJsonAnterioresReescritos": false,
+    "VerificacaoOriginalDoAditivo": "Fotografia DELIVERED_FOR_REVIEW preservada; aceite posterior registrado separadamente"
+  },
+  "Revisao": {
+    "Agente": "/root/consolidar_aacbs_revisao",
+    "ModeloSolicitado": "gpt-6.2-astra",
+    "Esforco": "high",
+    "Resultado": "Sem achados remanescentes",
+    "Ajuste": "Papel do orquestrador limitado ao registro do aceite dado pelo DEV; correcao reconferida"
+  },
+  "EvidenciasReutilizadas": {
+    "DLLDebug": 627,
+    "DLLInterop": 637,
+    "XHarbour": 807,
+    "VisualFoxPro": 823,
+    "VB6": 1424,
+    "OrigemContagens": "Execucoes anteriores identificadas na ENTREGA; nenhuma suite reexecutada nesta consolidacao"
+  },
+  "AcoesNestaConsolidacao": {
+    "TestesOuBuildsExecutados": false,
+    "ChamadasReais": 0,
+    "CredenciaisOuLedgerAcessados": false,
+    "Rad01Manipulada": false,
+    "EmissoesOuPagamentos": 0,
+    "ConsumidoresAlterados": false,
+    "PacotesGeradosOuPublicados": false,
+    "MensagensExternasEnviadas": false,
+    "CommitRealizado": false
+  },
+  "PendenciasPreservadas": [
+    "RAD-01 indeterminada e protegida contra reenvio",
+    "Prova real RAD/PCONT adiada e sujeita a cenario, parametros e orcamento confirmados",
+    "PCONT depende de contribuinte autorizado e periodo com saldo",
+    "Pagamentos e recolhimentos com HTTP 404 sem ciclo real comprovado",
+    "Debitos reais somente com retorno vazio registrado",
+    "PRR adiada; sem rota atual qualificada no dossie"
+  ],
+  "ArquivosConferidos": [
+    {
+      "Arquivo": "docsplan/aacbs/DECISOES.md",
+      "SHA256": "9267F4C9FE1C2E094C330D8A7CB7056013192C823E7C03E1A2FB4817CE8717B7"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/encaminhamento-receita/README.md",
+      "SHA256": "D3AD8C1D32D5750F88C515EE500DA5D4F9B3B92BE6D2FF8857B2A972E9CF2262"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/ENCERRAMENTO-TECNICO.md",
+      "SHA256": "2378C6EE196676654FBAF34DDA5F4D2C47FAE903F0507177EC9B87598D17836A"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md",
+      "SHA256": "EB89D49CB9D4E04F5C494A989B7EBC331363294296612321281E4F9F68C1F4DA"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/ENTREGA.md",
+      "SHA256": "8A5CFCB8C715714D986D0CCD6BFBB6484314DFB63AD5317AFB043251290C133A"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md",
+      "SHA256": "E02124B01E35B3510D738C963EC40CA056722440963695B0B3FE480D3FAB452B"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/evidencias/RETOMADA-DARF-2026-12-09/RESULTADO.md",
+      "SHA256": "34A7D4791DE5A5126A3D55BA8E69A3F8E24B82EEC407057B754FADF76D2253A6"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/FECHAMENTO-2026-11-30.md",
+      "SHA256": "95A50E30B1AE15F926468F7FB9E24EE1AA6773CB3D85B4D57ACC20D4A0916CEB"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/PDCA.md",
+      "SHA256": "0D81E034C13D4448B23B56A19D1A5E5185837FECAAA2D93EE59042A0184FDEE6"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/PLANO.md",
+      "SHA256": "A6CB658BD4F3E7D775F96EBE805BFC12BA7C11F29717070A433310979BD58037"
+    },
+    {
+      "Arquivo": "docsplan/aacbs/README.md",
+      "SHA256": "E0070C7B7A879A5376F9F14B84FEF3965B99B6F043F47E76D686D0F51DF2D66A"
+    }
+  ]
+}
