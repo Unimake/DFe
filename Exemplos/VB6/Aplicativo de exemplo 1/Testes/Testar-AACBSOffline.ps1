@@ -54,6 +54,8 @@ $arquivos = @(
     'Module\AACBSAutenticar.bas',
     'Module\AACBSConsultarDebitos.bas',
     'Module\AACBSConsultarCreditos.bas',
+    'Module\AACBSConsultarPagamentos.bas',
+    'Module\AACBSConsultarRecolhimentos.bas',
     'Module\AACBSConsultarSituacao.bas',
     'Module\AACBSConsultarLink.bas',
     'Module\AACBSBaixarArquivo.bas',

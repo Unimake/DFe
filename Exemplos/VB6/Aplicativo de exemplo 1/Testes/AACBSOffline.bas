@@ -78,6 +78,8 @@ Private Function Invocar(ByVal operacao As String, ByVal c As CAACBSContexto, By
         Case "Autenticar": Set Invocar = AACBSAutenticar(c, f)
         Case "ConsultarDebitos": Set Invocar = AACBSConsultarDebitos(c, f)
         Case "ConsultarCreditos": Set Invocar = AACBSConsultarCreditos(c, f)
+        Case "ConsultarPagamentos": Set Invocar = AACBSConsultarPagamentos(c, f)
+        Case "ConsultarRecolhimentos": Set Invocar = AACBSConsultarRecolhimentos(c, f)
         Case "ConsultarSituacaoSolicitacao": Set Invocar = AACBSConsultarSituacao(c, f)
         Case "ConsultarLinkDownload": Set Invocar = AACBSConsultarLink(c, f)
         Case "BaixarArquivoRetorno": Set Invocar = AACBSBaixarArquivo(c, f)
@@ -249,7 +251,7 @@ Private Sub TestarValidacao()
         Conferir n <> 0, "Base invalida rejeitada"
         Conferir f.Chamadas = 0, "Base invalida sem transporte"
     Next valor
-    For Each valor In Array(0, 3, 4, 7)
+    For Each valor In Array(-1, 0, 7)
         Set c = Contexto()
         c.TipoConsulta = CLng(valor)
         Set f = New CFabricaAACBSTeste
@@ -356,7 +358,7 @@ Private Sub TestarInterface(ByVal caminho As String)
     For Each dimensao In Array(Array(10380, 8700), Array(11580, 10800), Array(14640, 11520))
         frmAACBSTeste.ComponenteAACBS.Move 120, 120, CLng(dimensao(0)), CLng(dimensao(1))
         DoEvents
-        For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar", "txtChavesDFE", "txtValoresParciais", "cmbOpcaoRAD", "cmbOpcaoPCONT", "txtPaPCONT", "txtValorPCONT", "cmdDarfAdquirente", "cmdDarfContribuinte")
+        For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdPagamentos", "cmdRecolhimentos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar", "txtChavesDFE", "txtValoresParciais", "cmbOpcaoRAD", "cmbOpcaoPCONT", "txtPaPCONT", "txtValorPCONT", "cmdDarfAdquirente", "cmdDarfContribuinte")
             Set campo = painel.ControleParaTeste(CStr(nome))
             Conferir campo.Visible, "UI controle visivel " & CStr(nome)
             Conferir campo.Left >= 0 And campo.Top >= 0, "UI escala preserva origem " & CStr(nome)
@@ -366,6 +368,11 @@ Private Sub TestarInterface(ByVal caminho As String)
         ConferirNaoSobrepostos painel, "txtChavesDFE", "txtPaPCONT"
         ConferirNaoSobrepostos painel, "txtValoresParciais", "txtValorPCONT"
         ConferirNaoSobrepostos painel, "cmdDarfAdquirente", "cmdDarfContribuinte"
+        ConferirNaoSobrepostos painel, "cmdCreditos", "cmdPagamentos"
+        ConferirNaoSobrepostos painel, "cmdPagamentos", "cmbOpcaoPCONT"
+        ConferirNaoSobrepostos painel, "cmdRecolhimentos", "cmdSituacao"
+        ConferirNaoSobrepostos painel, "cmdRecolhimentos", "cmdLink"
+        ConferirNaoSobrepostos painel, "cmdBaixar", "lblLimite"
         ConferirNaoSobrepostos painel, "txtChavesDFE", "txtRetorno"
     Next dimensao
     MarcarFase "INTERFACE_ENTRADA"
@@ -481,6 +488,9 @@ Private Sub TestarInterface(ByVal caminho As String)
     Set campo = painel.ControleParaTeste("txtRetorno")
     Conferir InStr(1, campo.Text, "429", vbBinaryCompare) = 0, "UI nao reutiliza status de outra chamada"
     Conferir InStr(1, campo.Text, "HTTP fiscal/download", vbBinaryCompare) = 0, "UI autenticacao auxiliar sem HTTP fiscal inventado"
+
+    MarcarFase "INTERFACE_PAGAMENTOS_RECOLHIMENTOS"
+    TestarInterfacePagamentosRecolhimentos painel
 
     MarcarFase "INTERFACE_DARF"
     TestarInterfaceDARFs painel
@@ -740,6 +750,112 @@ Private Sub TestarDARFs()
     ConferirTexto r.Tiquete, "", "Download nao inventa novo tiquete"
     Conferir f.Chamadas = 1, "DARF erro negocio nao abre ou repete pedido"
 End Sub
+Private Sub TestarInterfacePagamentosRecolhimentos(ByVal painel As ctlAACBS)
+    Const CnpjBase As String = "00000001"
+    Const ID As String = "ID-SINTETICO"
+    Const Segredo As String = "SEGREDO-SINTETICO"
+    Dim f As CFabricaAACBSTeste
+    Dim Campo As Object, Familia As Object
+    Dim Nome As Variant, Ni As Variant, Tipo As Long
+    Dim Operacao As String, Botao As String, Tiquete As String, Url As String, Expiracao As String
+    Set Familia = painel.ControleParaTeste("cmbFamilia")
+    Digitar painel, "txtClientID", ID, "txtClientSecret"
+    Digitar painel, "txtClientSecret", Segredo, "txtCnpj"
+    Digitar painel, "txtCnpj", CnpjBase, "txtTiquete"
+    Tipo = 3
+    For Each Nome In Array("Pagamentos", "Recolhimentos")
+        Operacao = "Consultar" & CStr(Nome)
+        Botao = "cmd" & CStr(Nome)
+        Tiquete = "TIQUETE-" & Operacao
+        For Each Ni In Array(CnpjBase, CnpjBase & "000100")
+            Familia.ListIndex = 1
+            Digitar painel, "txtTiquete", "TIQUETE-ANTERIOR", "txtUrl"
+            Digitar painel, "txtUrl", "https://example.test/ANTERIOR?sig=TESTE", "txtExpiracao"
+            Digitar painel, "txtExpiracao", "2099-12-01T10:11:12Z", "txtCnpj"
+            Set f = New CFabricaAACBSTeste
+            Set painel.FabricaTeste = f
+            Clicar painel, Botao
+            ConferirChamada f, Operacao
+            Conferir f.Criacoes = 3 And f.ContagemConfirmacoes = 0, "Consulta cria apenas configuracao, modelo e servico"
+            ConferirTexto f.UltimoModelo.Cnpj, CnpjBase, "Abertura envia base de 8 digitos com zeros"
+            ConferirTexto f.UltimoModelo.UrlRetorno, "", "Abertura sem webhook"
+            ConferirTexto f.UltimaConfiguracao.ClientID, ID, "Abertura envia ClientID"
+            ConferirTexto f.UltimaConfiguracao.ClientSecret, Segredo, "Abertura envia segredo"
+            Conferir Familia.ListIndex = Tipo - 1, "Abertura seleciona a familia correta"
+            Set Campo = painel.ControleParaTeste("txtTiquete")
+            ConferirTexto Campo.Text, Tiquete, "Abertura substitui tiquete anterior"
+            Set Campo = painel.ControleParaTeste("txtUrl")
+            ConferirTexto Campo.Text, "", "Abertura limpa link anterior"
+            Set Campo = painel.ControleParaTeste("txtExpiracao")
+            ConferirTexto Campo.Text, "", "Abertura limpa expiracao anterior"
+            ConferirTexto painel.UltimoXML, f.UltimoServico.RetornoWSString, "Abertura preserva XML do recibo"
+
+            Set f = New CFabricaAACBSTeste
+            Set painel.FabricaTeste = f
+            Clicar painel, "cmdBaixar"
+            Conferir f.Criacoes = 0, "Download sem link da nova abertura e bloqueado"
+
+            Set f = New CFabricaAACBSTeste
+            f.Cenario = "concluida"
+            Set painel.FabricaTeste = f
+            Clicar painel, "cmdSituacao"
+            ConferirChamada f, "ConsultarSituacaoSolicitacao"
+            ConferirTexto f.UltimoModelo.TiqueteSolicitacao, Tiquete, "Situacao usa tiquete da nova abertura"
+            Conferir InStr(1, painel.UltimoXML, "CONCLUIDA", vbBinaryCompare) > 0, "Situacao preserva XML concluido"
+
+            Set f = New CFabricaAACBSTeste
+            Set painel.FabricaTeste = f
+            Clicar painel, "cmdLink"
+            ConferirChamada f, "ConsultarLinkDownload"
+            ConferirTexto f.UltimoModelo.TiqueteSolicitacao, Tiquete, "Link usa tiquete da nova abertura"
+            Set Campo = painel.ControleParaTeste("txtUrl")
+            Url = Campo.Text
+            Set Campo = painel.ControleParaTeste("txtExpiracao")
+            Expiracao = Campo.Text
+            Conferir Len(Url) > 0 And Len(Expiracao) > 0, "Link devolve URL e expiracao"
+
+            Set f = New CFabricaAACBSTeste
+            f.NiArquivo = CStr(Ni)
+            Set painel.FabricaTeste = f
+            Clicar painel, "cmdBaixar"
+            ConferirChamada f, "BaixarArquivoRetorno"
+            Conferir f.UltimoModelo.TipoConsulta = Tipo, "Download usa familia da abertura"
+            ConferirTexto f.UltimoModelo.Cnpj, CnpjBase, "Download preserva base sem substituir pelo NI"
+            ConferirTexto f.UltimoModelo.TiqueteSolicitacao, Tiquete, "Download preserva tiquete"
+            ConferirTexto f.UltimoModelo.UrlAssinada, Url, "Download preserva URL assinada"
+            ConferirTexto f.UltimoModelo.UrlAssinadaExpiraEmField, Expiracao, "Download preserva expiracao"
+            ConferirTexto f.UltimaConfiguracao.ClientID, "", "Download omite ClientID mesmo preenchido na tela"
+            ConferirTexto f.UltimaConfiguracao.ClientSecret, "", "Download omite segredo mesmo preenchido na tela"
+            ConferirTexto painel.UltimoXML, f.UltimoServico.RetornoWSString, "Download preserva XML integral"
+            Conferir InStr(1, painel.UltimoXML, "<retArquivo" & CStr(Nome) & " ", vbBinaryCompare) > 0, "XML contem a familia solicitada"
+            Conferir InStr(1, painel.UltimoXML, "<ni>" & CStr(Ni) & "</ni>", vbBinaryCompare) > 0, "XML preserva NI completo com zeros"
+            ConferirInterfaceSegura painel, ID, Segredo
+        Next Ni
+
+        Set f = New CFabricaAACBSTeste
+        f.Cenario = "executar_429"
+        Set painel.FabricaTeste = f
+        Clicar painel, Botao
+        Conferir f.Chamadas = 1, "Falha da abertura sem repetir ou encadear"
+        Set Campo = painel.ControleParaTeste("txtTiquete")
+        ConferirTexto Campo.Text, "", "Falha da abertura invalida tiquete anterior"
+        Set Campo = painel.ControleParaTeste("txtUrl")
+        ConferirTexto Campo.Text, "", "Falha da abertura invalida link anterior"
+        Set Campo = painel.ControleParaTeste("txtExpiracao")
+        ConferirTexto Campo.Text, "", "Falha da abertura invalida expiracao anterior"
+        ConferirTexto painel.UltimoXML, "", "Falha da abertura invalida XML anterior"
+        ConferirInterfaceSegura painel, ID, Segredo
+
+        Digitar painel, "txtCnpj", CnpjBase & "000100", "txtTiquete"
+        Set f = New CFabricaAACBSTeste
+        Set painel.FabricaTeste = f
+        Clicar painel, Botao
+        Conferir f.Criacoes = 0, "CNPJ de 14 digitos rejeitado sem truncar ou criar objetos"
+        Digitar painel, "txtCnpj", CnpjBase, "txtTiquete"
+        Tipo = Tipo + 1
+    Next Nome
+End Sub
+
 Private Sub TestarInterfaceDARFs(ByVal painel As ctlAACBS)
     Dim f As CFabricaAACBSTeste
     Dim campo As Object, outro As Object
@@ -752,7 +868,7 @@ Private Sub TestarInterfaceDARFs(ByVal painel As ctlAACBS)
     Digitar painel, "txtClientSecret", "SEGREDO-SINTETICO", "txtCnpj"
     Digitar painel, "txtCnpj", "00000001", "txtTiquete"
     Set campo = painel.ControleParaTeste("cmbFamilia")
-    Conferir campo.ListCount = 4, "UI quatro familias"
+    Conferir campo.ListCount = 6, "UI seis familias"
     MarcarFase "INTERFACE_FAMILIAS"
     familiasUI painel
     Set campo = painel.ControleParaTeste("cmbOpcaoRAD")
@@ -812,9 +928,9 @@ Private Sub TestarInterfaceDARFs(ByVal painel As ctlAACBS)
         Conferir InStr(1, painel.UltimoXML, "tEASegundos", vbBinaryCompare) > 0, "UI DARF preserva estimativa no XML"
         Set campo = painel.ControleParaTeste("cmbFamilia")
         If CStr(nome) = "cmdDarfAdquirente" Then
-            Conferir campo.ListIndex = 2, "UI abertura RAD seleciona familia5"
+            Conferir campo.ListIndex = 4, "UI abertura RAD seleciona familia5"
         Else
-            Conferir campo.ListIndex = 3, "UI abertura PCONT seleciona familia6"
+            Conferir campo.ListIndex = 5, "UI abertura PCONT seleciona familia6"
         End If
         Digitar painel, "txtUrl", "https://example.test/anterior?sig=SINTETICO", "txtExpiracao"
         Digitar painel, "txtExpiracao", "2099-12-31T01:02:03.123-03:00", "txtCnpj"
@@ -872,8 +988,8 @@ End Sub
 Private Sub familiasUI(ByVal painel As ctlAACBS)
     Dim campo As Object, f As CFabricaAACBSTeste
     Dim familias As Variant, i As Long
-    familias = Array(1, 2, 5, 6)
-    For i = 0 To 3
+    familias = Array(1, 2, 3, 4, 5, 6)
+    For i = 0 To UBound(familias)
         Set campo = painel.ControleParaTeste("cmbFamilia")
         campo.ListIndex = i
         Digitar painel, "txtTiquete", "TIQUETE-FAMILIA", "txtUrl"

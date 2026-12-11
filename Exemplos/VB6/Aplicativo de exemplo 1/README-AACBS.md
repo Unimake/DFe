@@ -7,8 +7,8 @@ continuam disponíveis na mesma aplicação.
 O exemplo usa a instalação **INTEROP/COM de 32 bits da Unimake.DFe**, por
 `CreateObject`. O VB6 produz executáveis x86: os ProgIDs e as dependências da DLL
 precisam estar registrados para essa arquitetura, mesmo no Windows de 64 bits.
-Instale uma versão da DLL que contenha os modelos, serviços e métodos INTEROP
-do [contrato assíncrono dos DARFs](../../../docsplan/aacbs/contratos/DARF.md).
+Instale uma versão da DLL que exponha os modelos e serviços AACBS em INTEROP
+e aceite NI de oito ou 14 dígitos nos arquivos de pagamentos e recolhimentos.
 Um pacote NuGet isolado não registra os componentes COM. O exemplo não instala
 nem registra DLLs.
 
@@ -19,14 +19,15 @@ nem registra DLLs.
 | Testar autenticação / `AACBSAutenticar` | `Autenticar` | Verificar a autenticação e apresentar HTTP, código OAuth permitido e indicação de token utilizável. É opcional. |
 | Solicitar débitos / `AACBSConsultarDebitos` | `ConsultarDebitos` | Abrir uma solicitação de débitos da CBS e obter seu tíquete. |
 | Solicitar créditos / `AACBSConsultarCreditos` | `ConsultarCreditos` | Abrir uma solicitação de créditos da CBS e obter seu tíquete. |
+| Solicitar pagamentos / `AACBSConsultarPagamentos` | `ConsultarPagamentos` | Abrir uma consulta de pagamentos da CBS e obter seu tíquete. |
+| Solicitar recolhimentos / `AACBSConsultarRecolhimentos` | `ConsultarRecolhimentos` | Abrir uma consulta de recolhimentos da CBS e obter seu tíquete. |
 | Gerar DARF adquirente / `AACBSGerarDarfAdquirente` | `GerarDarfAdquirente` | Abrir uma solicitação RAD, com uma ou mais chaves DF-e, e obter seu tíquete. |
 | Gerar DARF contribuinte / `AACBSGerarDarfContribuinte` | `GerarDarfContribuinte` | Abrir uma solicitação PCONT para um período de apuração e obter seu tíquete. |
 | Consultar situação / `AACBSConsultarSituacao` | `ConsultarSituacaoSolicitacao` | Consultar uma vez o estado de processamento do tíquete existente. |
 | Consultar link / `AACBSConsultarLink` | `ConsultarLinkDownload` | Obter a URL assinada do resultado e, quando informada, sua expiração. |
 | Baixar arquivo / `AACBSBaixarArquivo` | `BaixarArquivoRetorno` | Baixar o arquivo pela URL assinada e receber seu conteúdo convertido pela DLL em XML. |
 
-Os oito módulos estão em `Module\AACBS*.bas`, incluindo os novos
-`AACBSGerarDarfAdquirente.bas` e `AACBSGerarDarfContribuinte.bas`.
+Os dez módulos estão em `Module\AACBS*.bas`.
 As classes em `Classes` são:
 
 - `CAACBSContexto`: credenciais e contexto do pedido em memória.
@@ -42,9 +43,7 @@ serviço `Unimake.Business.DFe.Servicos.AACBS.<serviço>`, preenche as proprieda
 e chama `Executar modelo, configuracao`. A DLL transforma XML/JSON, valida,
 autentica e transporta. Não há implementação própria de HTTP, Basic ou Bearer.
 
-São sete operações de negócio e um diagnóstico opcional de autenticação.
-Pagamentos e recolhimentos continuam fora deste exemplo. Não há conversão TXT,
-FTP, UniDANFE, impressão, pagamento ou download automático de PDF.
+A aba oferece nove operações de negócio e um diagnóstico opcional de autenticação.
 
 Os DARFs usam o contrato assíncrono atual: a abertura retorna um recibo, e o
 resultado é obtido em outra etapa pelo download. O exemplo substitui a antiga
@@ -62,11 +61,11 @@ número do ambiente não torna essas rotas disponíveis.
    codificar ou transformar as credenciais.
 2. Informe o CNPJ base da matriz com **exatamente oito dígitos**, como texto.
    Preserve zeros iniciais. O exemplo rejeita CNPJ de 14 dígitos, sem truncá-lo.
-3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Gerar DARF adquirente**
-   ou **Gerar DARF contribuinte**. Para DARF, preencha os parâmetros descritos
-   abaixo e confirme a abertura antes do envio. Uma abertura confirmada limpa
-   tíquete, URL e expiração anteriores para não atribuí-los à nova tentativa;
-   cancelar a confirmação preserva o contexto. Guarde o pedido anterior antes disso.
+3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar pagamentos**,
+   **Solicitar recolhimentos**, **Solicitar DARF RAD** ou **Solicitar DARF PCONT**.
+   Para DARF, preencha os parâmetros descritos abaixo e confirme a abertura. Ao
+   iniciar um pedido, a aba limpa tíquete, URL, expiração e XML anteriores.
+   Cancelar a confirmação do DARF preserva o contexto.
 4. Confira o recibo: HTTP 201, ausência de erro e `tiqueteSolicitacao` preenchido
    confirmam a abertura. `tEASegundos` é uma estimativa em segundos; `-1` significa
    estimativa indisponível. A estimativa permanece no XML retornado. O recibo não
@@ -204,9 +203,15 @@ Set contexto = New CAACBSContexto
 contexto.ClientID = clientIDInformado
 contexto.ClientSecret = clientSecretInformado
 contexto.Cnpj = cnpjBaseInformado
-Set resultado = AACBSConsultarCreditos(contexto)
-' Guardar resultado.Xml e resultado.Tiquete com o contexto original.
+Set resultado = AACBSConsultarPagamentos(contexto)
+contexto.TipoConsulta = 3
+contexto.Tiquete = resultado.Tiquete
+' Guardar o recibo XML com a base, a familia e o tiquete do pedido.
 ```
+
+Para recolhimentos, chame `AACBSConsultarRecolhimentos(contexto)` e guarde a
+família `4` com o tíquete retornado. Prossiga por situação, link e download em
+chamadas distintas.
 
 Para abrir um RAD parcial, preencha coleções de textos na mesma ordem. A função
 nunca pede confirmação interativa: no seu programa, autorize e confira os
@@ -226,18 +231,24 @@ use `OpcaoPagamento = "PAGAMENTO_TOTAL"`, sem adicionar valores parciais. A fun�
 retorna o recibo; prossiga por situação, link e download com a família `6`.
 
 O download exige a família persistida no pedido, inclusive quando o arquivo
-estiver vazio. Os valores COM não são consecutivos neste exemplo:
+estiver vazio. Use os valores COM da tabela.
 
 | Família | `Contexto.TipoConsulta` | Ramo de `Servico.Result` | Raiz dentro de `retBaixarArquivoRetorno` |
 | --- | --- | --- | --- |
 | Débitos | `1` | `ArquivoDebitos` | `retArquivoDebitos` |
 | Créditos | `2` | `ArquivoCreditos` | `retArquivoCreditos` |
+| Pagamentos | `3` | `ArquivoPagamentos` | `retArquivoPagamentos` |
+| Recolhimentos | `4` | `ArquivoRecolhimentos` | `retArquivoRecolhimentos` |
 | DARF adquirente (RAD) | `5` | `ArquivoDarfAdquirente` | `retArquivoDarfAdquirente` |
 | DARF contribuinte (PCONT) | `6` | `ArquivoDarfContribuinte` | `retArquivoDarfContribuinte` |
 
 Não troque a família de um tíquete para interpretar o resultado. Situação e link
 recebem o tíquete; a família e a base do contexto são necessárias no download.
 `UrlAssinadaExpiraEm` é texto para preservar a precisão e o fuso do retorno.
+O `ni` no XML de pagamentos e recolhimentos vem integralmente da DLL e pode ter
+oito ou 14 dígitos, incluindo zeros iniciais. Preserve o texto ao consumir o
+XML. O `Cnpj` do pedido e do contexto de download continua sendo a base de
+oito dígitos.
 As funções aceitam uma fábrica opcional de objetos apenas para os testes offline;
 na integração normal, omita esse parâmetro para usar os objetos COM registrados.
 
@@ -294,8 +305,10 @@ instalação, acrescente `-CaminhoCompilador "C:\caminho\VB6.EXE"`. A opção
 O script informa os caminhos locais dos logs e do resultado. Os casos de
 regressão abrangem o preenchimento dos modelos RAD/PCONT total e parcial,
 valores textuais exatos e inválidos, coleções ordenadas, abertura única com
-tíquete, as quatro famílias de download, URL longa e expiração, falhas e
-diagnóstico seguro, além das ações e confirmação da interface simulada.
+tíquete, as seis famílias de download, URL longa e expiração, falhas e
+diagnóstico seguro, além das ações e confirmação da interface simulada. Para
+pagamentos e recolhimentos, os botões percorrem abertura, situação, link e
+download com fakes e conferem o XML integral com NI de oito e 14 dígitos.
 Um teste offline aprovado comprova o comportamento dos exemplos com o transporte simulado; não
 comprova habilitação de credenciais nem disponibilidade remota.
 

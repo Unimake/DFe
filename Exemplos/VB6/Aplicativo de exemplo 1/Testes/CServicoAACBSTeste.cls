@@ -16,6 +16,7 @@ Private mRetorno As CRetornoAACBSTeste
 Private mXML As String
 
 Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
+    Dim Operacao As String
     Fabrica.Chamadas = Fabrica.Chamadas + 1
     Fabrica.UltimoProgID = ProgID
     Set Fabrica.UltimoModelo = modelo
@@ -31,6 +32,12 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
         ElseIf Fabrica.Cenario = "cache" Then
             mHTTP = 0
         End If
+    ElseIf InStr(1, ProgID, ".ConsultarPagamentos", vbBinaryCompare) > 0 Or _
+           InStr(1, ProgID, ".ConsultarRecolhimentos", vbBinaryCompare) > 0 Then
+        Operacao = Mid$(ProgID, InStrRev(ProgID, ".") + 1)
+        mRetorno.TiqueteSolicitacao = "TIQUETE-" & Operacao
+        mXML = "<ret" & Operacao & "><tiqueteSolicitacao>" & mRetorno.TiqueteSolicitacao & _
+               "</tiqueteSolicitacao><tEASegundos>0</tEASegundos></ret" & Operacao & ">"
     ElseIf InStr(1, ProgID, ".GerarDarfAdquirente", vbBinaryCompare) > 0 Then
         mXML = "<retGerarDarfAdquirente><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao><tEASegundos>14405</tEASegundos></retGerarDarfAdquirente>"
     ElseIf InStr(1, ProgID, ".GerarDarfContribuinte", vbBinaryCompare) > 0 Then
@@ -38,6 +45,10 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
     ElseIf InStr(1, ProgID, ".ConsultarSituacaoSolicitacao", vbBinaryCompare) > 0 Then
         mHTTP = 200
         mXML = "<retConsultarSituacaoSolicitacao><situacao>EM_PROCESSAMENTO</situacao></retConsultarSituacaoSolicitacao>"
+        If Fabrica.Cenario = "concluida" Then
+            mRetorno.Situacao = 3
+            mXML = Replace(mXML, "EM_PROCESSAMENTO", "CONCLUIDA")
+        End If
     ElseIf InStr(1, ProgID, ".ConsultarLinkDownload", vbBinaryCompare) > 0 Then
         mHTTP = 200
         mXML = "<retConsultarLinkDownload />"
@@ -46,6 +57,8 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
         Select Case modelo.TipoConsulta
             Case 1: mXML = "<retBaixarArquivoRetorno><retArquivoDebitos><apuracao /></retArquivoDebitos></retBaixarArquivoRetorno>"
             Case 2: mXML = "<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>"
+            Case 3: mXML = ArquivoConsulta("retArquivoPagamentos", modelo.TiqueteSolicitacao)
+            Case 4: mXML = ArquivoConsulta("retArquivoRecolhimentos", modelo.TiqueteSolicitacao)
             Case 5: mXML = "<retBaixarArquivoRetorno><retArquivoDarfAdquirente><cdRetorno>DARF_GERADO</cdRetorno><darf><chavePIX>PIX-SINTETICO</chavePIX><codigoBarras>00000000000000000001</codigoBarras><linkDarfPDF>https://example.test/darf.pdf</linkDarfPDF></darf><informacoesPagamento><dataVencimento>2099-12-31</dataVencimento><valorDarfPrincipal>1.23</valorDarfPrincipal><valorDarfMulta>0</valorDarfMulta><valorDarfJuros>0</valorDarfJuros><valorDarfTotal>1.23</valorDarfTotal></informacoesPagamento></retArquivoDarfAdquirente></retBaixarArquivoRetorno>"
             Case 6: mXML = "<retBaixarArquivoRetorno><retArquivoDarfContribuinte><cdRetorno>DARF_GERADO</cdRetorno><darf><chavePIX>PIX-SINTETICO</chavePIX><codigoBarras>00000000000000000001</codigoBarras><linkDarfPDF>https://example.test/darf.pdf</linkDarfPDF></darf><informacoesPagamento><dataVencimento>2099-12-31</dataVencimento><valorDarfPrincipal>1.23</valorDarfPrincipal><valorDarfMulta>0</valorDarfMulta><valorDarfJuros>0</valorDarfJuros><valorDarfTotal>1.23</valorDarfTotal></informacoesPagamento></retArquivoDarfContribuinte></retBaixarArquivoRetorno>"
             Case Else: Err.Raise 5, "AACBS.TESTE", "Familia nao prevista no transporte simulado."
@@ -81,6 +94,13 @@ Public Sub Executar(ByVal modelo As Object, ByVal configuracao As Object)
             mXML = "<retConsultarCreditos><mensagem>a" & ChrW$(&HE7) & ChrW$(&HE3) & "o " & ChrW$(&H4E2D) & "</mensagem></retConsultarCreditos>"
     End Select
 End Sub
+
+Private Function ArquivoConsulta(ByVal Raiz As String, ByVal Tiquete As String) As String
+    ArquivoConsulta = "<retBaixarArquivoRetorno xmlns=""http://www.unimake.com.br/dfe/aacbs"" versao=""1.00"">" & _
+        "<" & Raiz & " versao=""1.00""><tiqueteSolicitacao>" & Tiquete & "</tiqueteSolicitacao>" & _
+        "<ni>" & Fabrica.NiArquivo & "</ni><niConsumidor>00000001000100</niConsumidor>" & _
+        "<geradoEm>2099-12-01T10:11:12.123456789-03:00</geradoEm><apuracao /></" & Raiz & "></retBaixarArquivoRetorno>"
+End Function
 
 Private Sub FalharOriginal()
     Err.Raise vbObjectError + 9101, "AACBS.FONTE-SINTETICA", "SENTINELA-ERRO-ORIGINAL"

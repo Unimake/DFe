@@ -198,6 +198,22 @@ Falha:
     Err.Raise Numero, Fonte, Descricao, ArquivoAjuda, ContextoAjuda
 End Function
 
+Public Function ConsultarPorBase(ByVal Operacao As String, ByVal Contexto As CAACBSContexto) As CAACBSResultado
+    Dim Configuracao As Object, Modelo As Object, Servico As Object, Retorno As Object
+    Dim Resultado As CAACBSResultado
+    ValidarBase Contexto.Cnpj
+    Set Configuracao = CriarConfiguracao(Contexto, True)
+    Set Modelo = Criar("Unimake.Business.DFe.Xml.AACBS." & Operacao)
+    Modelo.Versao = "1.00"
+    Modelo.Cnpj = Contexto.Cnpj
+    Modelo.UrlRetorno = "" ' Sem webhook neste exemplo.
+    Set Servico = ExecutarServico("Unimake.Business.DFe.Servicos.AACBS." & Operacao, Modelo, Configuracao)
+    Set Resultado = RetornoFiscal(Servico)
+    Set Retorno = LerResultado(Servico)
+    Resultado.Tiquete = Texto(Retorno.TiqueteSolicitacao)
+    Set ConsultarPorBase = Resultado
+End Function
+
 Public Function LerResultado(ByVal Servico As Object) As Object
     Dim Numero As Long, Fonte As String, Descricao As String
     Dim ArquivoAjuda As String, ContextoAjuda As Long

@@ -268,24 +268,24 @@ Begin VB.UserControl ctlAACBS
       Top             =   5100
       Width           =   2655
    End
-   Begin VB.CommandButton cmdSituacao
-      Caption         =   "2. Consultar situacao"
+   Begin VB.CommandButton cmdPagamentos
+      Caption         =   "1. Solicitar pagamentos"
       Height          =   420
       Left            =   3015
       TabIndex        =   16
       Top             =   5100
       Width           =   2655
    End
-   Begin VB.CommandButton cmdLink
-      Caption         =   "3. Consultar link"
+   Begin VB.CommandButton cmdRecolhimentos
+      Caption         =   "1. Solicitar recolhimentos"
       Height          =   420
       Left            =   240
       TabIndex        =   17
       Top             =   5580
       Width           =   2655
    End
-   Begin VB.CommandButton cmdBaixar
-      Caption         =   "4. Baixar arquivo"
+   Begin VB.CommandButton cmdSituacao
+      Caption         =   "2. Consultar situacao"
       Height          =   420
       Left            =   3015
       TabIndex        =   18
@@ -308,18 +308,34 @@ Begin VB.UserControl ctlAACBS
       Top             =   5580
       Width           =   2655
    End
+   Begin VB.CommandButton cmdLink
+      Caption         =   "3. Consultar link"
+      Height          =   420
+      Left            =   240
+      TabIndex        =   21
+      Top             =   6060
+      Width           =   2655
+   End
+   Begin VB.CommandButton cmdBaixar
+      Caption         =   "4. Baixar arquivo"
+      Height          =   420
+      Left            =   3015
+      TabIndex        =   22
+      Top             =   6060
+      Width           =   2655
+   End
    Begin VB.Label lblLimite
-      Caption         =   "Debitos/creditos: ate 4 aberturas por API/dia/credencial. DARF exige cenario proprio e confirmacao. Use ponto decimal, ate 16 inteiros e 2 casas, sem arredondar. Nao ha espera/repeticao automatica. Credenciais somente em memoria. Nao ha pagamento ou abertura de PDF."
+      Caption         =   "Consultas: ate 4 aberturas por API/dia/credencial. DARF exige cenario proprio e confirmacao. Use ponto decimal, ate 16 inteiros e 2 casas, sem arredondar. Nao ha espera/repeticao automatica. Credenciais somente em memoria. Nao ha pagamento ou abertura de PDF."
       Height          =   600
       Left            =   240
-      Top             =   6180
+      Top             =   6660
       Width           =   11100
    End
    Begin VB.Label lblRetorno
       Caption         =   "Resultado da etapa / XML fiscal:"
       Height          =   300
       Left            =   240
-      Top             =   6900
+      Top             =   7380
       Width           =   7800
    End
    Begin VB.CommandButton cmdSalvar
@@ -327,19 +343,19 @@ Begin VB.UserControl ctlAACBS
       Enabled         =   0
       Height          =   420
       Left            =   8340
-      TabIndex        =   21
-      Top             =   6840
+      TabIndex        =   23
+      Top             =   7320
       Width           =   3000
    End
    Begin VB.TextBox txtRetorno
-      Height          =   3180
+      Height          =   2700
       Left            =   240
       MaxLength       =   0
       Locked          =   -1
       MultiLine       =   -1
       ScrollBars      =   3
-      TabIndex        =   22
-      Top             =   7380
+      TabIndex        =   24
+      Top             =   7860
       Width           =   11100
    End
 End
@@ -383,6 +399,8 @@ Private Sub InicializarTela()
     cmbFamilia.Clear
     cmbFamilia.AddItem "Debitos"
     cmbFamilia.AddItem "Creditos"
+    cmbFamilia.AddItem "Pagamentos"
+    cmbFamilia.AddItem "Recolhimentos"
     cmbFamilia.AddItem "DARF RAD (adquirente)"
     cmbFamilia.AddItem "DARF PCONT (contribuinte)"
     cmbOpcaoRAD.Clear
@@ -415,7 +433,7 @@ Private Sub UserControl_Resize()
     Dim Largura As Single, Altura As Single, Coluna As Single, Direita As Single, Botao As Single
     Largura = UserControl.ScaleWidth
     Altura = UserControl.ScaleHeight
-    If Largura < 10300 Or Altura < 8100 Then Exit Sub
+    If Largura < 10300 Or Altura < 8640 Then Exit Sub
     Coluna = (Largura - 720) / 2
     Direita = Coluna + 480
     Botao = (Coluna - 120) / 2
@@ -444,9 +462,11 @@ Private Sub UserControl_Resize()
     cmdAutenticar.Move 240, 4620, Botao
     cmdDebitos.Move 360 + Botao, 4620, Botao
     cmdCreditos.Move 240, 5100, Botao
-    cmdSituacao.Move 360 + Botao, 5100, Botao
-    cmdLink.Move 240, 5580, Botao
-    cmdBaixar.Move 360 + Botao, 5580, Botao
+    cmdPagamentos.Move 360 + Botao, 5100, Botao
+    cmdRecolhimentos.Move 240, 5580, Botao
+    cmdSituacao.Move 360 + Botao, 5580, Botao
+    cmdLink.Move 240, 6060, Botao
+    cmdBaixar.Move 360 + Botao, 6060, Botao
     cmdDarfAdquirente.Move Direita, 5580, Botao
     cmdDarfContribuinte.Move Direita + Botao + 120, 5580, Botao
     lblLimite.Width = Largura - 480
@@ -485,6 +505,8 @@ Private Sub HabilitarTela(ByVal Habilitar As Boolean)
     cmdAutenticar.Enabled = Habilitar
     cmdDebitos.Enabled = Habilitar
     cmdCreditos.Enabled = Habilitar
+    cmdPagamentos.Enabled = Habilitar
+    cmdRecolhimentos.Enabled = Habilitar
     cmdSituacao.Enabled = Habilitar
     cmdLink.Enabled = Habilitar
     cmdBaixar.Enabled = Habilitar
@@ -509,8 +531,10 @@ Private Function ContextoAtual(ByVal Diagnostico As CAACBSDiagnostico) As CAACBS
     Select Case cmbFamilia.ListIndex
         Case 0: Contexto.TipoConsulta = 1 ' Debitos.
         Case 1: Contexto.TipoConsulta = 2 ' Creditos.
-        Case 2: Contexto.TipoConsulta = 5 ' DarfAdquirente.
-        Case 3: Contexto.TipoConsulta = 6 ' DarfContribuinte.
+        Case 2: Contexto.TipoConsulta = 3 ' Pagamentos.
+        Case 3: Contexto.TipoConsulta = 4 ' Recolhimentos.
+        Case 4: Contexto.TipoConsulta = 5 ' DarfAdquirente.
+        Case 5: Contexto.TipoConsulta = 6 ' DarfContribuinte.
         Case Else: Err.Raise 5, "AACBS.Interface", "Selecione a familia do arquivo."
     End Select
     Contexto.UrlAssinada = txtUrl.Text
@@ -545,6 +569,10 @@ Public Sub ExecutarAACBS(ByVal Operacao As String)
             Set Resultado = AACBSConsultarDebitos(Contexto, mFabrica)
         Case "ConsultarCreditos"
             Set Resultado = AACBSConsultarCreditos(Contexto, mFabrica)
+        Case "ConsultarPagamentos"
+            Set Resultado = AACBSConsultarPagamentos(Contexto, mFabrica)
+        Case "ConsultarRecolhimentos"
+            Set Resultado = AACBSConsultarRecolhimentos(Contexto, mFabrica)
         Case "GerarDarfAdquirente"
             Set Resultado = AACBSGerarDarfAdquirente(Contexto, mFabrica)
         Case "GerarDarfContribuinte"
@@ -572,10 +600,6 @@ Public Sub ExecutarAACBS(ByVal Operacao As String)
         mXML = Resultado.Xml
         If Len(Resultado.Tiquete) > 0 Then
             mAtualizando = True
-            If Operacao = "ConsultarDebitos" Then cmbFamilia.ListIndex = 0
-            If Operacao = "ConsultarCreditos" Then cmbFamilia.ListIndex = 1
-            If Operacao = "GerarDarfAdquirente" Then cmbFamilia.ListIndex = 2
-            If Operacao = "GerarDarfContribuinte" Then cmbFamilia.ListIndex = 3
             txtTiquete.Text = Resultado.Tiquete
             txtUrl.Text = ""
             txtExpiracao.Text = ""
@@ -709,7 +733,8 @@ End Function
 
 Private Function EhAbertura(ByVal Operacao As String) As Boolean
     Select Case Operacao
-        Case "ConsultarDebitos", "ConsultarCreditos", "GerarDarfAdquirente", "GerarDarfContribuinte"
+        Case "ConsultarDebitos", "ConsultarCreditos", "ConsultarPagamentos", "ConsultarRecolhimentos", _
+             "GerarDarfAdquirente", "GerarDarfContribuinte"
             EhAbertura = True
     End Select
 End Function
@@ -719,8 +744,10 @@ Private Sub LimparAcompanhamento(ByVal Contexto As CAACBSContexto, ByVal Operaca
     Select Case Operacao
         Case "ConsultarDebitos": cmbFamilia.ListIndex = 0: Contexto.TipoConsulta = 1
         Case "ConsultarCreditos": cmbFamilia.ListIndex = 1: Contexto.TipoConsulta = 2
-        Case "GerarDarfAdquirente": cmbFamilia.ListIndex = 2: Contexto.TipoConsulta = 5
-        Case "GerarDarfContribuinte": cmbFamilia.ListIndex = 3: Contexto.TipoConsulta = 6
+        Case "ConsultarPagamentos": cmbFamilia.ListIndex = 2: Contexto.TipoConsulta = 3
+        Case "ConsultarRecolhimentos": cmbFamilia.ListIndex = 3: Contexto.TipoConsulta = 4
+        Case "GerarDarfAdquirente": cmbFamilia.ListIndex = 4: Contexto.TipoConsulta = 5
+        Case "GerarDarfContribuinte": cmbFamilia.ListIndex = 5: Contexto.TipoConsulta = 6
     End Select
     txtTiquete.Text = ""
     txtUrl.Text = ""
@@ -749,6 +776,14 @@ End Sub
 
 Private Sub cmdCreditos_Click()
     ExecutarAACBS "ConsultarCreditos"
+End Sub
+
+Private Sub cmdPagamentos_Click()
+    ExecutarAACBS "ConsultarPagamentos"
+End Sub
+
+Private Sub cmdRecolhimentos_Click()
+    ExecutarAACBS "ConsultarRecolhimentos"
 End Sub
 
 Private Sub cmdSituacao_Click()

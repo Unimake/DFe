@@ -26,7 +26,7 @@ Public Pa As String
 Public ValorParcial As String
 
 Private Sub Class_Initialize()
-    TipoConsulta = 1 ' 1=Debitos; 2=Creditos; 5=RAD; 6=PCONT.
+    TipoConsulta = 1 ' Debitos.
     Set ChavesDFE = New Collection
     Set ValoresParciais = New Collection
     OpcaoPagamento = "PAGAMENTO_TOTAL"

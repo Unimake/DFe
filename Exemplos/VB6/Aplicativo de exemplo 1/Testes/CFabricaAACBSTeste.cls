@@ -16,6 +16,7 @@ Public ContextoConfirmado As CAACBSContexto
 Public Criacoes As Long
 Public Chamadas As Long
 Public Cenario As String
+Public NiArquivo As String
 Public CodigoOAuth As String
 Public HttpOAuth As Long
 Public HttpInvalido As Variant
@@ -25,6 +26,7 @@ Public UltimaConfiguracao As Object
 Public UltimoServico As CServicoAACBSTeste
 
 Private Sub Class_Initialize()
+    NiArquivo = "00000001"
     CodigoOAuth = "invalid_client"
     HttpOAuth = 400
 End Sub
@@ -38,6 +40,8 @@ Public Function Criar(ByVal ProgID As String) As Object
         Case "Unimake.Business.DFe.Xml.AACBS.Autenticar", "Unimake.Business.DFe.Servicos.AACBS.Autenticar"
         Case "Unimake.Business.DFe.Xml.AACBS.ConsultarDebitos", "Unimake.Business.DFe.Servicos.AACBS.ConsultarDebitos"
         Case "Unimake.Business.DFe.Xml.AACBS.ConsultarCreditos", "Unimake.Business.DFe.Servicos.AACBS.ConsultarCreditos"
+        Case "Unimake.Business.DFe.Xml.AACBS.ConsultarPagamentos", "Unimake.Business.DFe.Servicos.AACBS.ConsultarPagamentos"
+        Case "Unimake.Business.DFe.Xml.AACBS.ConsultarRecolhimentos", "Unimake.Business.DFe.Servicos.AACBS.ConsultarRecolhimentos"
         Case "Unimake.Business.DFe.Xml.AACBS.ConsultarSituacaoSolicitacao", "Unimake.Business.DFe.Servicos.AACBS.ConsultarSituacaoSolicitacao"
         Case "Unimake.Business.DFe.Xml.AACBS.ConsultarLinkDownload", "Unimake.Business.DFe.Servicos.AACBS.ConsultarLinkDownload"
         Case "Unimake.Business.DFe.Xml.AACBS.BaixarArquivoRetorno", "Unimake.Business.DFe.Servicos.AACBS.BaixarArquivoRetorno"
