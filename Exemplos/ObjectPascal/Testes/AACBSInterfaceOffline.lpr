@@ -1,26 +1,20 @@
 program AACBSInterfaceOffline;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 {$R Treinamento.res}
 
 uses
-  Interfaces, Forms, Classes, SysUtils, Controls, Main, AACBSFrame;
+  Interfaces, Forms, Classes, SysUtils, Controls, Main, AACBSFrame, AACBSComum,
+  AACBSObjetosSimulados;
 
 type
   TControleTeste = class(TControl);
 
-var
-  Verificacoes, Falhas: Integer;
-
-procedure Conferir(Condicao: Boolean; const Descricao: string);
-begin
-  Inc(Verificacoes);
-  if not Condicao then
-  begin
-    Inc(Falhas);
-    WriteLn('FALHOU: ', Descricao);
+  TBotoesConsultas = record
+    Aberturas: array[0..1] of TNotifyEvent;
+    Situacao, Link, Baixar: TNotifyEvent;
   end;
-end;
 
 procedure DesconectarCliques(Controle: TControl);
 var
@@ -94,6 +88,8 @@ begin
   Application.ProcessMessages;
   ValidarControleVisivel(Frame.BtnDebitos, Etapa);
   ValidarControleVisivel(Frame.BtnCreditos, Etapa);
+  ValidarControleVisivel(Frame.BtnPagamentos, Etapa);
+  ValidarControleVisivel(Frame.BtnRecolhimentos, Etapa);
   ValidarControleVisivel(Frame.LblConsultas, Etapa);
 
   Frame.PgAbertura.ActivePage := Frame.TabDarfAdquirente;
@@ -134,10 +130,12 @@ procedure TestarEntradasLocais(Frame: TAACBSFrame);
 var
   UrlLonga: string;
 begin
-  Conferir((Frame.CmbTipoConsulta.Items.Count = 4) and
-    (Pos('RAD', Frame.CmbTipoConsulta.Items[2]) > 0) and
-    (Pos('PCONT', Frame.CmbTipoConsulta.Items[3]) > 0),
-    'Familias da interface incluem DARF RAD e PCONT sem pagamentos/recolhimentos');
+  Conferir((Frame.CmbTipoConsulta.Items.Count = 6) and
+    (Frame.CmbTipoConsulta.Items[2] = 'Pagamentos') and
+    (Frame.CmbTipoConsulta.Items[3] = 'Recolhimentos') and
+    (Pos('RAD', Frame.CmbTipoConsulta.Items[4]) > 0) and
+    (Pos('PCONT', Frame.CmbTipoConsulta.Items[5]) > 0),
+    'Familias incluem pagamentos e recolhimentos alem de DARF RAD e PCONT');
   Conferir((Frame.CmbOpcaoPagamento.Items.Count = 2) and
     (Frame.CmbOpcaoPagamentoContribuinte.Items.Count = 2),
     'RAD e PCONT permitem total e parcial independentemente');
@@ -195,16 +193,156 @@ begin
   Conferir(Frame.EdtExpiracao.Text = '2099-12-01T10:11:12.123456789-03:00',
     'Campo de expiracao preserva fracao e fuso');
   Frame.CmbTipoConsulta.ItemIndex := 2;
-  Frame.ContextoAlterado(Frame.CmbTipoConsulta);
+  Frame.CmbTipoConsulta.OnChange(Frame.CmbTipoConsulta);
   Conferir((Frame.EdtUrl.Text = '') and (Frame.EdtExpiracao.Text = ''),
     'Troca de familia descarta link e expiracao anteriores');
+  Frame.EdtUrl.Text := UrlLonga;
+  Frame.EdtExpiracao.Text := '2099-12-01T10:11:12.123456789-03:00';
+  Frame.EdtCnpj.Text := BaseSintetica;
+  Conferir((Frame.EdtUrl.Text = '') and (Frame.EdtExpiracao.Text = ''),
+    'Troca de base descarta link e expiracao anteriores');
+  Frame.EdtUrl.Text := UrlLonga;
+  Frame.EdtExpiracao.Text := '2099-12-01T10:11:12.123456789-03:00';
+  Frame.EdtTiquete.Text := TiqueteSintetico;
+  Conferir((Frame.EdtUrl.Text = '') and (Frame.EdtExpiracao.Text = ''),
+    'Troca de tiquete descarta link e expiracao anteriores');
   Conferir(not Frame.BtnSalvar.Enabled and (Frame.MemoRetorno.Text = ''),
     'Edicao local nao cria XML fiscal ou habilita salvar');
+end;
+
+function ResumoInformaSituacao(const Linhas: TStrings; const Esperada: string): Boolean;
+var
+  Prefixo: string;
+begin
+  if Linhas.Count < 2 then Exit(False);
+  Prefixo := UTF8Encode(UnicodeString('Situação: ')) + Esperada + '.';
+  // A primeira linha informa o HTTP; somente a segunda representa a situacao.
+  Result := Pos(Prefixo, Linhas[1]) = 1;
+end;
+
+procedure TestarRegressaoSituacaoResumo;
+const
+  Dica = '. Consulte o link quando CONCLUIDA.';
+  XmlConcluido = '<retConsultarSituacaoSolicitacao><situacao>CONCLUIDA</situacao></retConsultarSituacaoSolicitacao>';
+var
+  Linhas: TStringList;
+  Prefixo: string;
+begin
+  Linhas := TStringList.Create;
+  try
+    Prefixo := UTF8Encode(UnicodeString('Situação: '));
+    Linhas.Add('HTTP fiscal/download: 200');
+    Linhas.Add(Prefixo + 'CONCLUIDA' + Dica);
+    Linhas.Add(XmlConcluido);
+    Conferir(ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Resumo reconhece CONCLUIDA na linha de situacao em UTF-8');
+
+    Linhas[1] := Prefixo + 'EM_PROCESSAMENTO' + Dica;
+    Conferir((Pos('CONCLUIDA', Linhas.Text) > 0) and
+      not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Regressao: dica e XML com CONCLUIDA nao aprovam resumo EM_PROCESSAMENTO');
+    Conferir(ResumoInformaSituacao(Linhas, 'EM_PROCESSAMENTO'),
+      'Resumo identifica o estado efetivamente apresentado');
+
+    Linhas[1] := XmlConcluido;
+    Conferir(not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Palavra CONCLUIDA somente no XML nao representa a linha de situacao');
+    Linhas[1] := 'Outra mensagem: ' + Prefixo + 'CONCLUIDA' + Dica;
+    Conferir(not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Situacao esperada deve iniciar a linha de resumo');
+    Linhas[1] := Prefixo + 'CONCLUIDAX' + Dica;
+    Conferir(not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Nome de estado com sufixo indevido nao corresponde a CONCLUIDA');
+    Linhas.Clear;
+    Conferir(not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Resumo ausente nao confirma situacao concluida');
+    Linhas.Add(Prefixo + 'CONCLUIDA' + Dica);
+    Conferir(not ResumoInformaSituacao(Linhas, 'CONCLUIDA'),
+      'Resumo incompleto sem a linha HTTP nao confirma situacao concluida');
+  finally
+    Linhas.Free;
+  end;
+end;
+
+procedure TestarFluxoConsultas(Frame: TAACBSFrame; const Botoes: TBotoesConsultas);
+const
+  Familias: array[0..1] of WideString = ('Pagamentos', 'Recolhimentos');
+  Tipos: array[0..1] of Integer = (AACBSTipoPagamentos, AACBSTipoRecolhimentos);
+  Cenarios: array[0..1] of string = ('ni8', 'ni14');
+  NIs: array[0..1] of WideString = (NIRetorno8, NIRetorno14);
+var
+  Familia: Integer;
+  C: TContextoAACBS;
+  XmlEsperado: WideString;
+begin
+  C := ContextoTeste;
+  Frame.FabricaObjetos := @FabricaSimulada;
+  Frame.EdtClientID.Text := UTF8Encode(C.ClientID);
+  Frame.EdtClientSecret.Text := UTF8Encode(C.ClientSecret);
+  Frame.EdtCnpj.Text := BaseSintetica;
+
+  for Familia := Low(Familias) to High(Familias) do
+  begin
+    Frame.PgAbertura.ActivePage := Frame.TabConsultas;
+    Frame.EdtTiquete.Text := 'TIQUETE-ANTERIOR';
+    Frame.EdtUrl.Text := 'https://storage.example.test/anterior';
+    Frame.EdtExpiracao.Text := '2099-12-01T10:00:00-03:00';
+    Reiniciar(Cenarios[Familia]);
+
+    Botoes.Aberturas[Familia](Frame);
+    Conferir((Length(Chamadas) = 1) and (Criacoes = 3),
+      'Botao de abertura faz uma unica chamada simulada');
+    Conferir(Chamadas[0].ProgID = 'Unimake.Business.DFe.Servicos.AACBS.Consultar' +
+      Familias[Familia], 'Botao de abertura aponta para o servico da familia');
+    Conferir((Frame.EdtTiquete.Text = TiqueteSintetico) and
+      (Frame.EdtCnpj.Text = BaseSintetica) and
+      (Frame.CmbTipoConsulta.Items[Frame.CmbTipoConsulta.ItemIndex] = UTF8Encode(Familias[Familia])),
+      'Abertura guarda novo tiquete, base e familia na interface');
+    Conferir((Frame.PgAbertura.ActivePage = Frame.TabContinuacao) and
+      (Frame.EdtUrl.Text = '') and (Frame.EdtExpiracao.Text = ''),
+      'Abertura leva a continuacao com URL e expiracao anteriores limpas');
+
+    Botoes.Situacao(Frame.BtnSituacao);
+    Conferir((Length(Chamadas) = 2) and ResumoInformaSituacao(Frame.MemoRetorno.Lines, 'CONCLUIDA') and
+      (Frame.EdtUrl.Text = ''), 'Situacao concluida aguarda acao explicita para obter link');
+    Botoes.Link(Frame.BtnLink);
+    Conferir((Length(Chamadas) = 3) and (Frame.EdtUrl.Text = UTF8Encode(C.UrlAssinada)) and
+      (Frame.EdtExpiracao.Text = UTF8Encode(C.UrlAssinadaExpiraEm)),
+      'Botao de link preserva URL e expiracao e aguarda download manual');
+    Botoes.Baixar(Frame.BtnBaixar);
+    Conferir((Length(Chamadas) = 4) and (Criacoes = 12),
+      'Interface chama somente as quatro etapas manuais');
+    Conferir((Integer(Chamadas[3].Envio.TipoConsulta) = Tipos[Familia]) and
+      (Texto(Chamadas[3].Envio.TiqueteSolicitacao) = TiqueteSintetico) and
+      (Texto(Chamadas[3].Envio.Cnpj) = BaseSintetica),
+      'Download usa familia COM, tiquete e base da abertura');
+    XmlEsperado := ArquivoConsulta(Familias[Familia], NIs[Familia], TiqueteSintetico);
+    Conferir(Frame.BtnSalvar.Enabled and (Pos(UTF8Encode(XmlEsperado), Frame.MemoRetorno.Text) > 0),
+      'Interface exibe XML integral com NI textual e habilita salvar');
+  end;
+
+  // Uma nova abertura tecnica malsucedida nao pode reutilizar a solicitacao anterior.
+  Reiniciar('falha');
+  Frame.PgAbertura.ActivePage := Frame.TabConsultas;
+  Botoes.Aberturas[0](Frame.BtnPagamentos);
+  Conferir((Length(Chamadas) = 1) and (Frame.EdtTiquete.Text = '') and
+    (Frame.EdtUrl.Text = '') and (Frame.EdtExpiracao.Text = '') and not Frame.BtnSalvar.Enabled,
+    'Falha na nova abertura limpa tiquete, link e XML antigos sem repetir');
+  Conferir(Pos('SENTINELA-EXCECAO', Frame.MemoRetorno.Text) = 0,
+    'Interface preserva mensagem fixa para falha tecnica');
+
+  Reiniciar;
+  Frame.EdtCnpj.Text := NIRetorno14;
+  Botoes.Aberturas[1](Frame.BtnRecolhimentos);
+  Conferir((Criacoes = 0) and (Length(Chamadas) = 0) and
+    (Frame.EdtCnpj.Text = NIRetorno14) and (Pos('oito digitos', Frame.MemoRetorno.Text) > 0),
+    'Interface rejeita base de 14 digitos sem truncamento antes de criar COM');
 end;
 
 procedure TestarInterface;
 var
   Frame: TAACBSFrame;
+  Botoes: TBotoesConsultas;
 begin
   // Mesma inicializacao de Treinamento.lpr e o mesmo recurso/manifesto do projeto.
   RequireDerivedFormResource := True;
@@ -212,9 +350,14 @@ begin
   Application.Initialize;
   Application.CreateForm(TfrmPrincipal, frmPrincipal);
   try
+    Frame := frmPrincipal.TabAACBS.Controls[0] as TAACBSFrame;
+    Botoes.Aberturas[0] := Frame.BtnPagamentos.OnClick;
+    Botoes.Aberturas[1] := Frame.BtnRecolhimentos.OnClick;
+    Botoes.Situacao := Frame.BtnSituacao.OnClick;
+    Botoes.Link := Frame.BtnLink.OnClick;
+    Botoes.Baixar := Frame.BtnBaixar.OnClick;
     DesconectarCliques(frmPrincipal);
     frmPrincipal.PgDocumentos.ActivePage := frmPrincipal.TabAACBS;
-    Frame := frmPrincipal.TabAACBS.Controls[0] as TAACBSFrame;
     frmPrincipal.Show;
     Application.ProcessMessages;
 
@@ -236,6 +379,8 @@ begin
     TestarEntradasLocais(Frame);
     Conferir(CliquesConectados(frmPrincipal) = 0,
       'Todos os cliques fiscais e de salvar permanecem desconectados no teste');
+    // Invocar os handlers capturados de forma explicita com a fabrica simulada.
+    TestarFluxoConsultas(Frame, Botoes);
   finally
     frmPrincipal.Free;
     frmPrincipal := nil;
@@ -244,6 +389,7 @@ end;
 
 begin
   try
+    TestarRegressaoSituacaoResumo;
     TestarInterface;
   except
     on E: Exception do

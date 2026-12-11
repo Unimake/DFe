@@ -3,294 +3,11 @@ program AACBSOffline;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Variants, Windows, ActiveX, ComObj,
+  SysUtils, Variants, AACBSObjetosSimulados,
   AACBSComum, AACBSAutenticar, AACBSConsultarDebitos, AACBSConsultarCreditos,
+  AACBSConsultarPagamentos, AACBSConsultarRecolhimentos,
   AACBSConsultarSituacao, AACBSConsultarLink, AACBSBaixarArquivo,
   AACBSGerarDarfAdquirente, AACBSGerarDarfContribuinte;
-
-const
-  Nomes: array[1..29] of string = ('ProgID', 'TipoDFe', 'TipoAmbiente',
-    'HasProxy', 'ClientID', 'ClientSecret', 'Versao', 'Cnpj', 'TipoConsulta',
-    'TiqueteSolicitacao', 'UrlRetorno', 'UrlAssinada', 'UrlAssinadaExpiraEmField',
-    'HttpStatusCode', 'RetornoWSString', 'Result', 'Situacao', 'Error',
-    'AccessToken', 'TokenType', 'ErrorDescription', 'ErrorUri', 'Executar',
-    'GetApuracaoCount', 'OpcaoPagamento', 'Pa', 'ValorDarfParcialField',
-    'AddChaveDFE', 'AddValorDarfParcial');
-  ChaveUm = '41261100000001000100550010000000011000000010';
-  ChaveDois = '41261100000001000100550010000000021000000025';
-  ReciboAdquirente = '<retGerarDarfAdquirente><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao>' +
-    '<tEASegundos>-1</tEASegundos></retGerarDarfAdquirente>';
-  ReciboContribuinte = '<retGerarDarfContribuinte><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao>' +
-    '<tEASegundos>7</tEASegundos></retGerarDarfContribuinte>';
-  ErroDarf = '<codigoErro>NEGADO-SINTETICO</codigoErro>' +
-    '<dadosInvalidos><item><campo>cnpj</campo><mensagem>BASE-SINTETICA</mensagem></item></dadosInvalidos>';
-  ArquivoDebitos = '<retBaixarArquivoRetorno><retArquivoDebitos><apuracao /></retArquivoDebitos></retBaixarArquivoRetorno>';
-  ArquivoCreditos = '<retBaixarArquivoRetorno><retArquivoCreditos><apuracao /></retArquivoCreditos></retBaixarArquivoRetorno>';
-  ArquivoAdquirente = '<retBaixarArquivoRetorno><retArquivoDarfAdquirente>' +
-    '<tiqueteSolicitacao>TIQUETE-ORIGINAL</tiqueteSolicitacao><cdRetorno>0</cdRetorno>' +
-    '<mensagem>DARF-ADQ-SINTETICO</mensagem></retArquivoDarfAdquirente></retBaixarArquivoRetorno>';
-  ArquivoContribuinte = '<retBaixarArquivoRetorno><retArquivoDarfContribuinte>' +
-    '<tiqueteSolicitacao>TIQUETE-ORIGINAL</tiqueteSolicitacao><cdRetorno>0</cdRetorno>' +
-    '<mensagem>DARF-PCONT-SINTETICO</mensagem></retArquivoDarfContribuinte></retBaixarArquivoRetorno>';
-
-type
-  TListaNomes = array[0..255] of PWideChar;
-  PListaNomes = ^TListaNomes;
-  TListaIDs = array[0..255] of Integer;
-  PListaIDs = ^TListaIDs;
-  TChamada = record
-    ProgID: WideString;
-    Envio, Configuracao: OleVariant;
-  end;
-  TAdicao = record
-    ProgID, Metodo, Valor: WideString;
-    TipoValor: TVarType;
-  end;
-  TObjetoSimulado = class(TInterfacedObject, IDispatch)
-  private
-    FProgID: WideString;
-    FValores: array[1..27] of OleVariant;
-    function Responder(const Params: TDispParams; ExcepInfo: Pointer): HResult;
-  public
-    constructor Create(const ProgID: WideString);
-    function GetTypeInfoCount(out Count: Integer): HResult; stdcall;
-    function GetTypeInfo(Index, LocaleID: Integer; out TypeInfo): HResult; stdcall;
-    function GetIDsOfNames(const IID: TGUID; Names: Pointer;
-      NameCount, LocaleID: Integer; DispIDs: Pointer): HResult; stdcall;
-    function Invoke(DispID: Integer; const IID: TGUID; LocaleID: Integer;
-      Flags: Word; var Params; VarResult, ExcepInfo, ArgErr: Pointer): HResult; stdcall;
-  end;
-
-var
-  Chamadas: array of TChamada;
-  Adicoes: array of TAdicao;
-  Cenario: string;
-  CodigoOAuthRetornado: WideString = 'invalid_client';
-  HttpOAuthRetornado: Integer = 400;
-  Criacoes, Verificacoes, Falhas, LeiturasApuracao: Integer;
-
-procedure Conferir(Condicao: Boolean; const Descricao: string);
-begin
-  Inc(Verificacoes);
-  if not Condicao then
-  begin
-    Inc(Falhas);
-    WriteLn('FALHOU: ', Descricao);
-  end;
-end;
-
-function Texto(const Valor: OleVariant): WideString;
-begin
-  if VarIsEmpty(Valor) or VarIsNull(Valor) then Result := ''
-  else Result := WideString(Valor);
-end;
-
-function Objeto(const ProgID: WideString): OleVariant;
-begin
-  Result := IDispatch(TObjetoSimulado.Create(ProgID));
-end;
-
-function FabricaSimulada(const ProgID: WideString): OleVariant;
-begin
-  Inc(Criacoes);
-  if (Pos('Unimake.Business.DFe.', ProgID) <> 1) then
-    raise Exception.Create('Objeto externo bloqueado no teste offline.');
-  Result := Objeto(ProgID);
-end;
-
-function ComoDispatch(const Valor: OleVariant): OleVariant;
-begin
-  if VarType(Valor) = varUnknown then Result := IDispatch(IUnknown(Valor))
-  else Result := Valor;
-end;
-
-constructor TObjetoSimulado.Create(const ProgID: WideString);
-begin
-  inherited Create;
-  FProgID := ProgID;
-  FValores[1] := ProgID;
-end;
-
-function TObjetoSimulado.GetTypeInfoCount(out Count: Integer): HResult; stdcall;
-begin
-  Count := 0;
-  Result := S_OK;
-end;
-
-function TObjetoSimulado.GetTypeInfo(Index, LocaleID: Integer; out TypeInfo): HResult; stdcall;
-begin
-  Pointer(TypeInfo) := nil;
-  Result := E_NOTIMPL;
-end;
-
-function TObjetoSimulado.GetIDsOfNames(const IID: TGUID; Names: Pointer;
-  NameCount, LocaleID: Integer; DispIDs: Pointer): HResult; stdcall;
-var
-  I, J: Integer;
-begin
-  Result := S_OK;
-  for I := 0 to NameCount - 1 do
-  begin
-    PListaIDs(DispIDs)^[I] := DISPID_UNKNOWN;
-    for J := Low(Nomes) to High(Nomes) do
-      if SameText(UTF8Encode(WideString(PListaNomes(Names)^[I])), Nomes[J]) then
-        PListaIDs(DispIDs)^[I] := J;
-    if PListaIDs(DispIDs)^[I] = DISPID_UNKNOWN then Result := DISP_E_UNKNOWNNAME;
-  end;
-end;
-
-function ExcecaoSimulada(ExcepInfo: Pointer): HResult;
-begin
-  if ExcepInfo <> nil then
-  begin
-    PExcepInfo(ExcepInfo)^.Description := 'SENTINELA-EXCECAO-SINTETICA';
-    PExcepInfo(ExcepInfo)^.scode := E_FAIL;
-  end;
-  Result := DISP_E_EXCEPTION;
-end;
-
-function TObjetoSimulado.Responder(const Params: TDispParams; ExcepInfo: Pointer): HResult;
-var
-  N: Integer;
-  Retorno: OleVariant;
-begin
-  if Params.cArgs <> 2 then Exit(DISP_E_BADPARAMCOUNT);
-  N := Length(Chamadas);
-  SetLength(Chamadas, N + 1);
-  Chamadas[N].ProgID := FProgID;
-  Chamadas[N].Envio := ComoDispatch(POleVariant(@Params.rgvarg^[1])^);
-  Chamadas[N].Configuracao := ComoDispatch(POleVariant(@Params.rgvarg^[0])^);
-  Conferir(Texto(Chamadas[N].Envio.ProgID) =
-    UTF8Decode(StringReplace(UTF8Encode(FProgID), '.Servicos.', '.Xml.', [])),
-    'Modelo corresponde ao servico COM');
-  Conferir(Texto(Chamadas[N].Envio.Versao) = '1.00', 'Contrato XML 1.00');
-  if Cenario = 'falha' then Exit(ExcecaoSimulada(ExcepInfo));
-
-  Retorno := Objeto('RETORNO-SINTETICO');
-  Retorno.TiqueteSolicitacao := 'TIQUETE-SINTETICO';
-  Retorno.Situacao := 2;
-  Retorno.UrlAssinada := 'https://storage.example.test/a%2Fb?sig=TESTE%2F%3D&z=%2B&z=%20';
-  Retorno.UrlAssinadaExpiraEmField := '2099-12-01T10:11:12.123456789-03:00';
-  Retorno.Error := '';
-  Retorno.AccessToken := 'SENTINELA-TOKEN';
-  Retorno.TokenType := 'Bearer';
-  FValores[14] := 200;
-  FValores[15] := ArquivoCreditos;
-  if Pos('.GerarDarfAdquirente', FProgID) > 0 then
-  begin
-    FValores[14] := 201;
-    FValores[15] := ReciboAdquirente;
-  end;
-  if Pos('.GerarDarfContribuinte', FProgID) > 0 then
-  begin
-    FValores[14] := 201;
-    FValores[15] := ReciboContribuinte;
-  end;
-  if Pos('.BaixarArquivoRetorno', FProgID) > 0 then
-    case Integer(Chamadas[N].Envio.TipoConsulta) of
-      1: FValores[15] := ArquivoDebitos;
-      2: FValores[15] := ArquivoCreditos;
-      5: FValores[15] := ArquivoAdquirente;
-      6: FValores[15] := ArquivoContribuinte;
-    else
-      Exit(E_INVALIDARG);
-    end;
-  if Cenario = 'fiscal' then
-  begin
-    FValores[14] := 403;
-    FValores[15] := '<retConsultarCreditos><codigoErro>NEGADO-SINTETICO</codigoErro></retConsultarCreditos>';
-    Retorno.TiqueteSolicitacao := '';
-  end;
-  if Cenario = 'fiscal-darf' then
-  begin
-    FValores[14] := 400;
-    if Pos('.GerarDarfAdquirente', FProgID) > 0 then
-      FValores[15] := '<retGerarDarfAdquirente>' + ErroDarf + '</retGerarDarfAdquirente>'
-    else
-      FValores[15] := '<retGerarDarfContribuinte>' + ErroDarf + '</retGerarDarfContribuinte>';
-    Retorno.TiqueteSolicitacao := '';
-  end;
-  if Pos('.Autenticar', FProgID) > 0 then
-  begin
-    FValores[15] := 'SENTINELA-XML-OAUTH';
-    if Cenario = 'cache' then FValores[14] := 0;
-    if (Cenario = 'oauth') or (Cenario = 'oauth-desconhecido') then
-    begin
-      FValores[14] := HttpOAuthRetornado;
-      if Cenario = 'oauth' then Retorno.Error := CodigoOAuthRetornado
-      else Retorno.Error := 'SENTINELA-CODIGO-REMOTO';
-    end;
-  end;
-  FValores[16] := Retorno;
-  Result := S_OK;
-end;
-
-function TObjetoSimulado.Invoke(DispID: Integer; const IID: TGUID; LocaleID: Integer;
-  Flags: Word; var Params; VarResult, ExcepInfo, ArgErr: Pointer): HResult; stdcall;
-var
-  P: TDispParams absolute Params;
-  N: Integer;
-begin
-  if DispID = 23 then Exit(Responder(P, ExcepInfo));
-  if DispID = 24 then
-  begin
-    if P.cArgs <> 0 then Exit(DISP_E_BADPARAMCOUNT);
-    Inc(LeiturasApuracao);
-    if VarResult <> nil then POleVariant(VarResult)^ := 0;
-    Exit(S_OK);
-  end;
-  if DispID in [28, 29] then
-  begin
-    if (P.cArgs <> 1) or ((Flags and DISPATCH_METHOD) = 0) then
-      Exit(DISP_E_BADPARAMCOUNT);
-    if FProgID <> 'Unimake.Business.DFe.Xml.AACBS.GerarDarfAdquirente' then
-      Exit(DISP_E_MEMBERNOTFOUND);
-    N := Length(Adicoes);
-    SetLength(Adicoes, N + 1);
-    Adicoes[N].ProgID := FProgID;
-    Adicoes[N].Metodo := WideString(Nomes[DispID]);
-    Adicoes[N].Valor := Texto(POleVariant(@P.rgvarg^[0])^);
-    // O DispatchInvoke do FPC pode passar WideString como VT_BSTR | VT_BYREF.
-    // Desreferenciar o argumento COM verifica o tipo real sem converter o valor.
-    Adicoes[N].TipoValor := VarTypeDeRef(POleVariant(@P.rgvarg^[0])^);
-    Exit(S_OK);
-  end;
-  if (DispID < 1) or (DispID > 27) then Exit(DISP_E_MEMBERNOTFOUND);
-  if (Flags and (DISPATCH_PROPERTYPUT or DISPATCH_PROPERTYPUTREF)) <> 0 then
-  begin
-    if P.cArgs <> 1 then Exit(DISP_E_BADPARAMCOUNT);
-    FValores[DispID] := POleVariant(@P.rgvarg^[0])^;
-  end
-  else if (Flags and DISPATCH_PROPERTYGET) <> 0 then
-  begin
-    // Falhar se o exemplo tentar ler descricoes remotas ou XML OAuth para exibir.
-    if (DispID in [21, 22]) or ((DispID = 15) and (Pos('.Autenticar', FProgID) > 0)) then
-      Exit(ExcecaoSimulada(ExcepInfo));
-    if VarResult <> nil then POleVariant(VarResult)^ := FValores[DispID];
-  end
-  else Exit(DISP_E_MEMBERNOTFOUND);
-  Result := S_OK;
-end;
-
-procedure Reiniciar(const NovoCenario: string = '');
-begin
-  Chamadas := nil;
-  Adicoes := nil;
-  Criacoes := 0;
-  Cenario := NovoCenario;
-end;
-
-function ContextoTeste: TContextoAACBS;
-begin
-  Result := Default(TContextoAACBS);
-  Result.ClientID := ' CLIENTE-SINTETICO ';
-  Result.ClientSecret := ' SEGREDO-SINTETICO ';
-  Result.Cnpj := '00000001';
-  Result.TipoConsulta := 2;
-  Result.Tiquete := 'TIQUETE-ORIGINAL';
-  Result.UrlAssinada := 'https://storage.example.test/a%2Fb?sig=TESTE%2F%3D&z=%2B&z=%20';
-  Result.UrlAssinadaExpiraEm := '2099-12-01T10:11:12.123456789-03:00';
-end;
 
 function Executar(Servico: TAACBSExemploBase; const Contexto: TContextoAACBS): TResultadoAACBS;
 begin
@@ -342,6 +59,99 @@ begin
   Conferir(R.HttpStatusCode = 403, 'Erro fiscal preserva HTTP fiscal');
   Conferir(Pos('NEGADO-SINTETICO', R.Xml) > 0, 'Erro fiscal permanece XML');
   Conferir(Length(Chamadas) = 1, 'Erro fiscal nao e repetido');
+end;
+
+type
+  TClasseConsultaAACBS = class of TAACBSExemploBase;
+
+procedure TestarPagamentosRecolhimentos;
+const
+  Consultas: array[0..1] of TClasseConsultaAACBS =
+    (TAACBSConsultarPagamentos, TAACBSConsultarRecolhimentos);
+  Familias: array[0..1] of WideString = ('Pagamentos', 'Recolhimentos');
+  Tipos: array[0..1] of Integer = (AACBSTipoPagamentos, AACBSTipoRecolhimentos);
+  Recibos: array[0..1] of WideString = (ReciboPagamentos, ReciboRecolhimentos);
+  Cenarios: array[0..1] of string = ('ni8', 'ni14');
+  NIs: array[0..1] of WideString = (NIRetorno8, NIRetorno14);
+  PrefixoServico = 'Unimake.Business.DFe.Servicos.AACBS.';
+var
+  C: TContextoAACBS;
+  R: TResultadoAACBS;
+  Familia, CenarioNI: Integer;
+begin
+  for Familia := Low(Consultas) to High(Consultas) do
+  begin
+    for CenarioNI := Low(Cenarios) to High(Cenarios) do
+    begin
+      C := ContextoTeste;
+      C.Tiquete := '';
+      C.TipoConsulta := Tipos[Familia];
+      Reiniciar(Cenarios[CenarioNI]);
+
+      R := Executar(Consultas[Familia].Create(@FabricaSimulada), C);
+      Conferir((Length(Chamadas) = 1) and (Criacoes = 3),
+        'Abertura fiscal executa uma vez e aguarda a continuacao manual');
+      Conferir(Chamadas[0].ProgID = PrefixoServico + 'Consultar' + Familias[Familia],
+        'Abertura usa o ProgID da sua familia');
+      Conferir((VarType(Chamadas[0].Envio.Cnpj) = varOleStr) and
+        (Texto(Chamadas[0].Envio.Cnpj) = BaseSintetica), 'Abertura preserva CNPJ base como BSTR');
+      Conferir(Texto(Chamadas[0].Envio.UrlRetorno) = '', 'Abertura sem webhook');
+      Conferir((R.HttpStatusCode = 201) and (R.Xml = Recibos[Familia]) and
+        (R.Tiquete = TiqueteSintetico), 'Abertura preserva HTTP, recibo e tiquete');
+      Conferir((R.UrlAssinada = '') and (R.UrlAssinadaExpiraEm = ''),
+        'Abertura deixa link e expiracao para etapa explicita');
+      C.Tiquete := R.Tiquete;
+
+      R := Executar(TAACBSConsultarSituacao.Create(@FabricaSimulada), C);
+      Conferir((Length(Chamadas) = 2) and (Criacoes = 6) and (R.Situacao = 3),
+        'Situacao concluida nao obtem link automaticamente');
+      Conferir((Pos('<retConsultarSituacaoSolicitacao>', R.Xml) = 1) and
+        (Pos('<situacao>CONCLUIDA</situacao>', R.Xml) > 0),
+        'Situacao preserva seu proprio XML de retorno');
+      Conferir((Chamadas[1].ProgID = PrefixoServico + 'ConsultarSituacaoSolicitacao') and
+        (Texto(Chamadas[1].Envio.TiqueteSolicitacao) = C.Tiquete),
+        'Situacao usa o tiquete da abertura');
+
+      R := Executar(TAACBSConsultarLink.Create(@FabricaSimulada), C);
+      Conferir((Length(Chamadas) = 3) and (Criacoes = 9),
+        'Consulta de link nao inicia download automaticamente');
+      Conferir((Pos('<retConsultarLinkDownload>', R.Xml) = 1) and
+        (Pos('&amp;z=%2B&amp;z=%20', R.Xml) > 0),
+        'Link preserva seu proprio XML com query escapada');
+      Conferir((Chamadas[2].ProgID = PrefixoServico + 'ConsultarLinkDownload') and
+        (Texto(Chamadas[2].Envio.TiqueteSolicitacao) = C.Tiquete),
+        'Link usa o tiquete da abertura');
+      Conferir((R.UrlAssinada = C.UrlAssinada) and (R.UrlAssinadaExpiraEm = C.UrlAssinadaExpiraEm),
+        'Link preserva URL assinada e expiracao');
+      C.UrlAssinada := R.UrlAssinada;
+      C.UrlAssinadaExpiraEm := R.UrlAssinadaExpiraEm;
+
+      R := Executar(TAACBSBaixarArquivo.Create(@FabricaSimulada), C);
+      Conferir((Length(Chamadas) = 4) and (Criacoes = 12),
+        'Fluxo completo executa somente as quatro chamadas manuais');
+      Conferir(Chamadas[3].ProgID = PrefixoServico + 'BaixarArquivoRetorno',
+        'Download usa o servico comum');
+      Conferir((Integer(Chamadas[3].Envio.TipoConsulta) = C.TipoConsulta) and
+        (Texto(Chamadas[3].Envio.TiqueteSolicitacao) = C.Tiquete) and
+        (VarType(Chamadas[3].Envio.Cnpj) = varOleStr) and
+        (Texto(Chamadas[3].Envio.Cnpj) = BaseSintetica),
+        'Download preserva familia, tiquete e base textual da abertura');
+      Conferir((Texto(Chamadas[3].Envio.UrlAssinada) = C.UrlAssinada) and
+        (Texto(Chamadas[3].Envio.UrlAssinadaExpiraEmField) = C.UrlAssinadaExpiraEm),
+        'Download preserva URL e expiracao recebidas');
+      Conferir(VarIsEmpty(Chamadas[3].Configuracao.ClientID) and
+        VarIsEmpty(Chamadas[3].Configuracao.ClientSecret),
+        'Download nao repassa credenciais da abertura');
+      Conferir((R.HttpStatusCode = 200) and
+        (R.Xml = ArquivoConsulta(Familias[Familia], NIs[CenarioNI], C.Tiquete)),
+        'Download preserva XML integral com NI de 8 ou 14 digitos e zeros iniciais');
+    end;
+
+    Reiniciar('fiscal');
+    R := Executar(Consultas[Familia].Create(@FabricaSimulada), ContextoTeste);
+    Conferir((Length(Chamadas) = 1) and (R.HttpStatusCode = 403) and (R.Tiquete = '') and
+      (Pos('NEGADO-SINTETICO', R.Xml) > 0), 'Erro fiscal chega inteiro sem tiquete ou retentativa');
+  end;
 end;
 
 function ContextoDarf: TContextoAACBS;
@@ -642,6 +452,36 @@ begin
   Conferir(Segura, 'Validacao local nao inclui entradas sensiveis na mensagem');
 end;
 
+procedure TestarValidacaoPagamentosRecolhimentos;
+const
+  Consultas: array[0..1] of TClasseConsultaAACBS =
+    (TAACBSConsultarPagamentos, TAACBSConsultarRecolhimentos);
+  BasesInvalidas: array[0..3] of WideString = ('', '0000001', '0000000A', NIRetorno14);
+var
+  C: TContextoAACBS;
+  Consulta: TClasseConsultaAACBS;
+  BaseInvalida: WideString;
+begin
+  for Consulta in Consultas do
+  begin
+    C := ContextoTeste;
+    for BaseInvalida in BasesInvalidas do
+    begin
+      C.Cnpj := BaseInvalida;
+      RejeitarAntesCOM(Consulta.Create(@FabricaSimulada), C,
+        'Abertura exige exatamente oito digitos de CNPJ base antes de COM');
+    end;
+    C.Cnpj := BaseSintetica;
+    C.ClientID := '';
+    RejeitarAntesCOM(Consulta.Create(@FabricaSimulada), C,
+      'Abertura exige Client ID antes de COM');
+    C := ContextoTeste;
+    C.ClientSecret := '';
+    RejeitarAntesCOM(Consulta.Create(@FabricaSimulada), C,
+      'Abertura exige Client Secret antes de COM');
+  end;
+end;
+
 procedure TestarValidacaoDarf;
 const
   ValoresInvalidos: array[0..12] of string = ('', '-0.01', '1,23',
@@ -713,13 +553,13 @@ begin
   C := ContextoTeste;
   for Familia := 0 to 7 do
   begin
-    if Familia in [1, 2, 5, 6] then Continue;
+    if Familia in [1..6] then Continue;
     C.TipoConsulta := Familia;
     Reiniciar;
     Capturada := False;
     try R := Executar(TAACBSBaixarArquivo.Create(@FabricaSimulada), C);
     except on E: Exception do Capturada := True; end;
-    Conferir(Capturada and (Criacoes = 0), 'Familia fora de 1, 2, 5 e 6 rejeitada antes de COM');
+    Conferir(Capturada and (Criacoes = 0), 'Familia fora de 1 a 6 rejeitada antes de COM');
   end;
 
   C := ContextoTeste;
@@ -747,12 +587,14 @@ end;
 begin
   try
     TestarConsultas;
+    TestarPagamentosRecolhimentos;
     TestarDarfAdquirente;
     TestarDarfContribuinte;
     TestarDownload;
     TestarAutenticacao;
     TestarReferenciaCOMNula;
     TestarValidacaoDarf;
+    TestarValidacaoPagamentosRecolhimentos;
     TestarValidacaoEFalha;
   except
     on E: Exception do

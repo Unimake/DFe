@@ -6,10 +6,11 @@ e botões deste fluxo. Os grupos anteriores permanecem disponíveis por rolagem.
 A aba e o formulário principal usam a mesma base de desenho, 144 PPI, para
 preservar o layout na escala aplicada pelo Lazarus.
 
-Dentro da área de etapas, as abas de consultas, RAD, PCONT e continuação separam
-os parâmetros sem reduzir a área de retorno. RAD e PCONT têm seletores próprios
-de pagamento total/parcial. No total, os campos parciais ficam desabilitados e
-seu conteúdo anterior é ignorado; no parcial, são habilitados sem apagar o texto.
+Dentro da área de etapas, a aba **Consultas** reúne débitos, créditos, pagamentos
+e recolhimentos. RAD, PCONT e continuação têm abas próprias. Os seletores de
+pagamento de RAD e PCONT habilitam os campos parciais quando a opção é parcial.
+No pagamento total, os campos parciais ficam desabilitados e a solicitação ignora
+seu conteúdo.
 
 O consumo usa a instalação **INTEROP/COM da Unimake.DFe**, por `CreateOleObject`.
 Instale uma versão da DLL com AACBS e suas dependências, registrada para a
@@ -28,6 +29,8 @@ INTEROP de DARF descritos no [contrato DARF](../../docsplan/aacbs/contratos/DARF
 | `AACBSAutenticar.pas` | Autenticação opcional, com HTTP, código OAuth sanitizado e indicação de token disponível. |
 | `AACBSConsultarDebitos.pas` | Abertura de uma solicitação de débitos e obtenção do tíquete. |
 | `AACBSConsultarCreditos.pas` | Abertura de uma solicitação de créditos e obtenção do tíquete. |
+| `AACBSConsultarPagamentos.pas` | Abertura de uma solicitação de pagamentos e obtenção do tíquete. |
+| `AACBSConsultarRecolhimentos.pas` | Abertura de uma solicitação de recolhimentos e obtenção do tíquete. |
 | `AACBSGerarDarfAdquirente.pas` | Abertura RAD com uma ou mais chaves DF-e e opção total ou parcial. |
 | `AACBSGerarDarfContribuinte.pas` | Abertura PCONT para um período de apuração, com opção total ou parcial. |
 | `AACBSConsultarSituacao.pas` | Consulta da situação de processamento de um tíquete. |
@@ -41,13 +44,10 @@ modelo XML e o serviço COM, preencher suas propriedades e chamar
 valida e transporta. Não há montagem própria de HTTP, Basic ou Bearer.
 
 O construtor dos exemplos aceita uma fábrica opcional somente para permitir
-testes com objetos simulados. Na integração normal, basta `TAACBSConsultarCreditos.Create`.
-Os novos exemplos usam `TAACBSGerarDarfAdquirente.Create` e
-`TAACBSGerarDarfContribuinte.Create`, com o mesmo método `Executar(Contexto)`.
-
-A aba oferece sete operações: solicitar débitos, solicitar créditos, gerar DARF
-do adquirente, gerar DARF do contribuinte, consultar situação, consultar link e
-baixar arquivo. **Testar autenticação** é uma ação auxiliar opcional.
+testes com objetos simulados. Na integração normal, instancie a classe da
+operação, por exemplo `TAACBSConsultarPagamentos.Create` ou
+`TAACBSConsultarRecolhimentos.Create`, e chame `Executar(Contexto)`.
+**Testar autenticação** é uma ação auxiliar opcional.
 
 ## Como executar as etapas
 
@@ -60,12 +60,13 @@ para este fluxo. Não altere o ambiente para homologação esperando uma rota ig
    Elas precisam estar habilitadas para as operações escolhidas no Beta.
 2. Informe o CNPJ base da matriz com **exatamente oito dígitos**, como texto,
    preservando zeros iniciais. Um CNPJ de 14 dígitos é rejeitado, sem truncamento.
-3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Gerar DARF adquirente**
-   ou **Gerar DARF contribuinte**. Para DARF, preencha os parâmetros descritos
-   abaixo e confirme a abertura na tela antes do envio. HTTP 201 com
-   `tiqueteSolicitacao` e `tEASegundos` confirma a abertura; `-1` indica estimativa
-   indisponível. A chamada devolve o recibo da solicitação. Em caso de sucesso,
-   a tela preenche tíquete e família e limpa o link anterior.
+3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar pagamentos**,
+   **Solicitar recolhimentos**, **Solicitar DARF adquirente** ou
+   **Solicitar DARF contribuinte**. Para DARF, preencha os parâmetros descritos
+   abaixo e confirme a abertura na tela. HTTP 201 com `tiqueteSolicitacao` e
+   `tEASegundos` confirma a abertura. O valor `-1` indica estimativa indisponível.
+   Em caso de sucesso, a tela preenche o tíquete e a família e mantém a base informada. Uma nova
+   abertura limpa o tíquete, o link e a expiração anteriores, inclusive se falhar.
 4. Consulte a situação do mesmo tíquete. Quando ainda estiver pendente ou em
    processamento, aguarde antes de consultar novamente. Com `CONCLUIDA`, consulte
    o link e a expiração.
@@ -131,18 +132,26 @@ Guarde em armazenamento privado da sua aplicação o XML fiscal, a base, a famí
 e o tíquete, junto do ambiente e do contexto de acesso. O exemplo mantém somente
 o último XML em memória. Após reabrir o programa, preencha o contexto original
 para retomar, sem outra abertura fiscal. Situação e link são os mesmos serviços
-para as quatro famílias contempladas pelo exemplo:
+para as seis famílias contempladas pelo exemplo.
 
 | Família | `Contexto.TipoConsulta` / valor COM | Ramo de `oServico.Result` no download | Raiz dentro de `retBaixarArquivoRetorno` |
 | --- | --- | --- | --- |
 | Débitos | `1` | `ArquivoDebitos` | `retArquivoDebitos` |
 | Créditos | `2` | `ArquivoCreditos` | `retArquivoCreditos` |
+| Pagamentos | `3` | `ArquivoPagamentos` | `retArquivoPagamentos` |
+| Recolhimentos | `4` | `ArquivoRecolhimentos` | `retArquivoRecolhimentos` |
 | DARF adquirente (RAD) | `5` | `ArquivoDarfAdquirente` | `retArquivoDarfAdquirente` |
 | DARF contribuinte (PCONT) | `6` | `ArquivoDarfContribuinte` | `retArquivoDarfContribuinte` |
 
 Não troque a família de um tíquete para interpretar seu arquivo. A família do
 pedido seleciona o parser da DLL e o ramo do resultado; o download exige o
 mesmo tíquete da solicitação.
+
+O campo `ni` dos arquivos de pagamentos e recolhimentos, disponível como
+`Ni` no resultado tipado, pode trazer 8 ou 14 dígitos. Preserve-o como texto,
+com todos os zeros iniciais. Use no download o CNPJ base de oito dígitos
+informado na abertura. A tela visualiza e salva o XML devolvido pela DLL,
+incluindo o NI recebido.
 
 O link retornado e a expiração são copiados para os campos de download. Alterar
 base, família ou tíquete limpa o link anterior. Para retomar diretamente o
@@ -238,8 +247,9 @@ O runner exercita as operações com objetos simulados: parâmetros COM, CNPJ ba
 autenticação segura e cache, erros fiscais, arquivo vazio, URL longa integral,
 expiração opcional e referências COM nulas. Os cenários DARF verificam total e
 parcial, ordem das chaves e dos valores, período de apuração, precisão textual e
-continuidade pelas famílias `5` e `6`. Consulte a saída da execução para a
-contagem de verificações e seu resultado.
+continuidade pelas famílias `5` e `6`. Pagamentos e recolhimentos percorrem
+abertura, situação, link e download para ambas as larguras de NI, com
+comparação do XML integral e da quantidade de chamadas.
 Os casos nulos preservam o tipo `varDispatch`/`varUnknown` com ponteiro nulo,
 além de `Null` e `Unassigned`, sem tentar acessar o objeto inexistente.
 
@@ -251,11 +261,10 @@ XML e o botão de salvar ficam acessíveis na abertura normal e no tamanho míni
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSInterfaceOffline.ps1
 ```
 
-Esse runner verifica a interface na escala de 144 PPI.
-Todos os cliques são desconectados antes da exibição da janela. O teste não
-aciona serviços, não registra COM e não usa credenciais. A compilação e seus
-artefatos ficam isolados em `.local`, como nos testes de serviço.
+Esse runner verifica a interface na escala de 144 PPI e testa o fluxo manual
+de pagamentos e recolhimentos, o contexto da abertura, a invalidação de links
+e a apresentação do XML. Os cliques ficam desconectados antes de mostrar a
+janela. O teste aciona os handlers capturados com a fábrica simulada e dados
+sintéticos. A compilação e seus artefatos ficam isolados em `.local`.
 
-O exemplo termina na leitura e gravação explícita do XML final. Consulta de
-pagamentos e recolhimentos, execução de pagamento, obtenção/impressão do PDF,
-TXT, FTP e impressão UniDANFE permanecem fora deste fluxo.
+O exemplo termina na leitura e gravação explícita do XML final da consulta.

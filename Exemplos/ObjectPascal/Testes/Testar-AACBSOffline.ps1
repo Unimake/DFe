@@ -13,7 +13,7 @@ $program = Join-Path $PSScriptRoot 'AACBSOffline.lpr'
 $executable = Join-Path $output 'AACBSOffline.exe'
 
 # Os testes injetam somente IDispatch simulado; nao usam registro COM ou servicos reais.
-& $FpcPath -B "-Fu$examplesRoot" "-FU$units" "-FE$output" '-oAACBSOffline.exe' $program
+& $FpcPath -B "-Fu$examplesRoot" "-Fu$PSScriptRoot" "-FU$units" "-FE$output" '-oAACBSOffline.exe' $program
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o harness offline.' }
 if (-not (Test-Path -LiteralPath $executable)) { throw 'Executavel de teste nao encontrado.' }
 

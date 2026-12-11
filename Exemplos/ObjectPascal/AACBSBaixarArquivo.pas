@@ -22,11 +22,9 @@ begin
   Result := Default(TResultadoAACBS);
   ValidarBase(Contexto.Cnpj);
   ValidarTiquete(Contexto.Tiquete);
-  if (Contexto.TipoConsulta <> AACBSTipoDebitos) and
-    (Contexto.TipoConsulta <> AACBSTipoCreditos) and
-    (Contexto.TipoConsulta <> AACBSTipoDarfAdquirente) and
-    (Contexto.TipoConsulta <> AACBSTipoDarfContribuinte) then
-    raise EAACBSEntrada.Create('Escolha debitos, creditos, DARF RAD ou DARF PCONT.');
+  if (Contexto.TipoConsulta < AACBSTipoDebitos) or
+    (Contexto.TipoConsulta > AACBSTipoDarfContribuinte) then
+    raise EAACBSEntrada.Create('Escolha debitos, creditos, pagamentos, recolhimentos, DARF RAD ou DARF PCONT.');
   if Trim(Contexto.UrlAssinada) = '' then
     raise EAACBSEntrada.Create('Informe a URL assinada da solicitacao.');
   try
@@ -34,7 +32,7 @@ begin
     oConfiguracao := CriarConfiguracao(Contexto, False);
     oXml := CriarObjeto('Unimake.Business.DFe.Xml.AACBS.BaixarArquivoRetorno');
     oXml.Versao := '1.00';
-    oXml.TipoConsulta := Contexto.TipoConsulta; // Valores COM 1, 2, 5 e 6.
+    oXml.TipoConsulta := Contexto.TipoConsulta; // Valores COM de TipoConsultaAACBS.
     oXml.Cnpj := Contexto.Cnpj;
     oXml.TiqueteSolicitacao := Contexto.Tiquete;
     oXml.UrlAssinada := Contexto.UrlAssinada;

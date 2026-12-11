@@ -9,7 +9,7 @@ uses
   Classes, SysUtils, Forms, Controls, Dialogs, StdCtrls, ComCtrls, AACBSComum;
 
 type
-  TOperacaoExemploAACBS = (aoAutenticar, aoDebitos, aoCreditos,
+  TOperacaoExemploAACBS = (aoAutenticar, aoDebitos, aoCreditos, aoPagamentos, aoRecolhimentos,
     aoDarfAdquirente, aoDarfContribuinte, aoSituacao, aoLink, aoBaixar);
 
   { TAACBSFrame }
@@ -18,6 +18,8 @@ type
     BtnAutenticar: TButton;
     BtnDebitos: TButton;
     BtnCreditos: TButton;
+    BtnPagamentos: TButton;
+    BtnRecolhimentos: TButton;
     BtnDarfAdquirente: TButton;
     BtnDarfContribuinte: TButton;
     BtnSituacao: TButton;
@@ -68,6 +70,8 @@ type
     procedure BtnAutenticarClick(Sender: TObject);
     procedure BtnDebitosClick(Sender: TObject);
     procedure BtnCreditosClick(Sender: TObject);
+    procedure BtnPagamentosClick(Sender: TObject);
+    procedure BtnRecolhimentosClick(Sender: TObject);
     procedure BtnDarfAdquirenteClick(Sender: TObject);
     procedure BtnDarfContribuinteClick(Sender: TObject);
     procedure BtnSituacaoClick(Sender: TObject);
@@ -79,22 +83,31 @@ type
   private
     FUltimoXML: WideString;
     FExecutando: Boolean;
+    FFabricaObjetos: TCriarObjetoAACBS;
     function LerContexto(Operacao: TOperacaoExemploAACBS): TContextoAACBS;
     procedure ExecutarOperacao(Servico: TAACBSExemploBase;
       Operacao: TOperacaoExemploAACBS);
     procedure MostrarResultado(const Retorno: TResultadoAACBS;
       Operacao: TOperacaoExemploAACBS);
     procedure HabilitarControles(Habilitar: Boolean);
+  public
+    // Permite testar os mesmos handlers com objetos simulados.
+    property FabricaObjetos: TCriarObjetoAACBS read FFabricaObjetos write FFabricaObjetos;
   end;
 
 implementation
 
 uses
   AACBSAutenticar, AACBSConsultarDebitos, AACBSConsultarCreditos,
+  AACBSConsultarPagamentos, AACBSConsultarRecolhimentos,
   AACBSGerarDarfAdquirente, AACBSGerarDarfContribuinte,
   AACBSConsultarSituacao, AACBSConsultarLink, AACBSBaixarArquivo;
 
 {$R *.lfm}
+
+const
+  AberturasAACBS = [aoDebitos, aoCreditos, aoPagamentos, aoRecolhimentos,
+    aoDarfAdquirente, aoDarfContribuinte];
 
 function TAACBSFrame.LerContexto(Operacao: TOperacaoExemploAACBS): TContextoAACBS;
 var
@@ -111,8 +124,10 @@ begin
   case CmbTipoConsulta.ItemIndex of
     0: Result.TipoConsulta := AACBSTipoDebitos;
     1: Result.TipoConsulta := AACBSTipoCreditos;
-    2: Result.TipoConsulta := AACBSTipoDarfAdquirente;
-    3: Result.TipoConsulta := AACBSTipoDarfContribuinte;
+    2: Result.TipoConsulta := AACBSTipoPagamentos;
+    3: Result.TipoConsulta := AACBSTipoRecolhimentos;
+    4: Result.TipoConsulta := AACBSTipoDarfAdquirente;
+    5: Result.TipoConsulta := AACBSTipoDarfContribuinte;
   end;
   if Operacao = aoDarfContribuinte then
     Opcao := CmbOpcaoPagamentoContribuinte.ItemIndex
@@ -163,7 +178,7 @@ begin
       MemoRetorno.Text := 'Executando somente a operação solicitada...';
       Update;
       try
-        if Operacao in [aoDebitos, aoCreditos, aoDarfAdquirente, aoDarfContribuinte] then
+        if Operacao in AberturasAACBS then
         begin
           // Uma falha na nova abertura nao pode deixar o contexto da anterior disponivel.
           EdtTiquete.Clear;
@@ -224,15 +239,16 @@ begin
     Exit;
   end;
 
-  if (Operacao in [aoDebitos, aoCreditos, aoDarfAdquirente, aoDarfContribuinte]) and
-    (Retorno.Tiquete <> '') then
+  if (Operacao in AberturasAACBS) and (Retorno.Tiquete <> '') then
   begin
     EdtTiquete.Text := UTF8Encode(Retorno.Tiquete);
     case Operacao of
       aoDebitos: CmbTipoConsulta.ItemIndex := 0;
       aoCreditos: CmbTipoConsulta.ItemIndex := 1;
-      aoDarfAdquirente: CmbTipoConsulta.ItemIndex := 2;
-      aoDarfContribuinte: CmbTipoConsulta.ItemIndex := 3;
+      aoPagamentos: CmbTipoConsulta.ItemIndex := 2;
+      aoRecolhimentos: CmbTipoConsulta.ItemIndex := 3;
+      aoDarfAdquirente: CmbTipoConsulta.ItemIndex := 4;
+      aoDarfContribuinte: CmbTipoConsulta.ItemIndex := 5;
     end;
     EdtUrl.Clear;
     EdtExpiracao.Clear;
@@ -283,42 +299,52 @@ end;
 
 procedure TAACBSFrame.BtnAutenticarClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSAutenticar.Create, aoAutenticar);
+  ExecutarOperacao(TAACBSAutenticar.Create(FFabricaObjetos), aoAutenticar);
 end;
 
 procedure TAACBSFrame.BtnDebitosClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSConsultarDebitos.Create, aoDebitos);
+  ExecutarOperacao(TAACBSConsultarDebitos.Create(FFabricaObjetos), aoDebitos);
 end;
 
 procedure TAACBSFrame.BtnCreditosClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSConsultarCreditos.Create, aoCreditos);
+  ExecutarOperacao(TAACBSConsultarCreditos.Create(FFabricaObjetos), aoCreditos);
+end;
+
+procedure TAACBSFrame.BtnPagamentosClick(Sender: TObject);
+begin
+  ExecutarOperacao(TAACBSConsultarPagamentos.Create(FFabricaObjetos), aoPagamentos);
+end;
+
+procedure TAACBSFrame.BtnRecolhimentosClick(Sender: TObject);
+begin
+  ExecutarOperacao(TAACBSConsultarRecolhimentos.Create(FFabricaObjetos), aoRecolhimentos);
 end;
 
 procedure TAACBSFrame.BtnDarfAdquirenteClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSGerarDarfAdquirente.Create, aoDarfAdquirente);
+  ExecutarOperacao(TAACBSGerarDarfAdquirente.Create(FFabricaObjetos), aoDarfAdquirente);
 end;
 
 procedure TAACBSFrame.BtnDarfContribuinteClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSGerarDarfContribuinte.Create, aoDarfContribuinte);
+  ExecutarOperacao(TAACBSGerarDarfContribuinte.Create(FFabricaObjetos), aoDarfContribuinte);
 end;
 
 procedure TAACBSFrame.BtnSituacaoClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSConsultarSituacao.Create, aoSituacao);
+  ExecutarOperacao(TAACBSConsultarSituacao.Create(FFabricaObjetos), aoSituacao);
 end;
 
 procedure TAACBSFrame.BtnLinkClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSConsultarLink.Create, aoLink);
+  ExecutarOperacao(TAACBSConsultarLink.Create(FFabricaObjetos), aoLink);
 end;
 
 procedure TAACBSFrame.BtnBaixarClick(Sender: TObject);
 begin
-  ExecutarOperacao(TAACBSBaixarArquivo.Create, aoBaixar);
+  ExecutarOperacao(TAACBSBaixarArquivo.Create(FFabricaObjetos), aoBaixar);
 end;
 
 procedure TAACBSFrame.BtnSalvarClick(Sender: TObject);

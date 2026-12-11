@@ -15,7 +15,7 @@ type
   TContextoAACBS = record
     ClientID, ClientSecret, Cnpj, Tiquete: WideString;
     UrlAssinada, UrlAssinadaExpiraEm: WideString;
-    TipoConsulta: Integer; // 1 = Debitos; 2 = Creditos; 5 = RAD; 6 = PCONT.
+    TipoConsulta: Integer; // AACBSTipo* (valores COM de TipoConsultaAACBS).
     ChavesDFE, ValoresParciais: TVetorTextoAACBS;
     OpcaoPagamento, Pa, ValorParcial: WideString;
   end;
@@ -53,6 +53,8 @@ type
 const
   AACBSTipoDebitos = 1;
   AACBSTipoCreditos = 2;
+  AACBSTipoPagamentos = 3;
+  AACBSTipoRecolhimentos = 4;
   AACBSTipoDarfAdquirente = 5;
   AACBSTipoDarfContribuinte = 6;
 

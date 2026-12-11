@@ -421,6 +421,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="AACBSConsultarPagamentos.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="AACBSConsultarRecolhimentos.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="AACBSConsultarSituacao.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

@@ -21,6 +21,7 @@ Get-ChildItem -LiteralPath $examplesRoot -File |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $sources $_.Name) }
 $program = Join-Path $sources 'AACBSInterfaceOffline.lpr'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AACBSInterfaceOffline.lpr') -Destination $program
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AACBSObjetosSimulados.pas') -Destination $sources
 $resource = Join-Path $sources 'Treinamento.res'
 if (-not (Test-Path -LiteralPath $resource)) { throw 'Recurso/manifesto real Treinamento.res nao encontrado.' }
 

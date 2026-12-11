@@ -123,7 +123,7 @@ object AACBSFrame: TAACBSFrame
       Width = 360
       Style = csDropDownList
       ItemIndex = 0
-      Items.Strings = ('Débitos' 'Créditos' 'DARF adquirente (RAD)' 'DARF contribuinte (PCONT)')
+      Items.Strings = ('Débitos' 'Créditos' 'Pagamentos' 'Recolhimentos' 'DARF adquirente (RAD)' 'DARF contribuinte (PCONT)')
       TabOrder = 1
       Text = 'Débitos'
       OnChange = ContextoAlterado
@@ -138,7 +138,7 @@ object AACBSFrame: TAACBSFrame
       TabIndex = 0
       TabOrder = 2
       object TabConsultas: TTabSheet
-        Caption = '1. Débitos / créditos'
+        Caption = '1. Consultas'
         object BtnDebitos: TButton
           Left = 12
           Height = 32
@@ -157,10 +157,28 @@ object AACBSFrame: TAACBSFrame
           TabOrder = 1
           OnClick = BtnCreditosClick
         end
+        object BtnPagamentos: TButton
+          Left = 12
+          Height = 32
+          Top = 56
+          Width = 240
+          Caption = '1. Solicitar pagamentos'
+          TabOrder = 2
+          OnClick = BtnPagamentosClick
+        end
+        object BtnRecolhimentos: TButton
+          Left = 268
+          Height = 32
+          Top = 56
+          Width = 240
+          Caption = '1. Solicitar recolhimentos'
+          TabOrder = 3
+          OnClick = BtnRecolhimentosClick
+        end
         object LblConsultas: TLabel
           Left = 12
-          Height = 86
-          Top = 58
+          Height = 54
+          Top = 100
           Width = 1116
           AutoSize = False
           Caption = 'A abertura devolve um tíquete. Guarde-o e continue na aba Situação / link / download. Uma consulta incremental pode retornar lista vazia. Abrir uma nova solicitação limpa o tíquete e o link anteriores, mesmo se falhar.'
