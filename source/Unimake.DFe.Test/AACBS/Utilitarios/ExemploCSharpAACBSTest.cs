@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using TreinamentoDLL.AACBS;
@@ -142,11 +143,12 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             Assert.Empty(transporte.Requisicoes);
         }
 
-        private static string AbrirConsulta(TipoConsultaAACBS familia, string cnpj, Configuracao configuracao)
+        private static string AbrirConsulta(TipoConsultaAACBS familia, string cnpj, Configuracao configuracao,
+            DiagnosticoAACBS diagnostico = null)
         {
             if (familia == TipoConsultaAACBS.Pagamentos)
             {
-                var retorno = ExemploAACBS.ConsultarPagamentos(cnpj, configuracao);
+                var retorno = ExemploAACBS.ConsultarPagamentos(cnpj, configuracao, diagnostico);
                 Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
                 Assert.Null(retorno.Result.ErroLocal);
                 Assert.Equal(-1, retorno.Result.TEASegundos);
@@ -155,7 +157,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             }
             else
             {
-                var retorno = ExemploAACBS.ConsultarRecolhimentos(cnpj, configuracao);
+                var retorno = ExemploAACBS.ConsultarRecolhimentos(cnpj, configuracao, diagnostico);
                 Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
                 Assert.Null(retorno.Result.ErroLocal);
                 Assert.Equal(-1, retorno.Result.TEASegundos);
@@ -685,6 +687,248 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
                 ExemploAACBS.BaixarArquivo(familia, Cnpj, Tiquete, UrlAssinada, null));
 
             Assert.Empty(transporte.Requisicoes);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos, HttpStatusCode.BadGateway, true)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, HttpStatusCode.BadGateway, false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, HttpStatusCode.BadGateway, true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, HttpStatusCode.BadGateway, false)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, HttpStatusCode.NotFound, true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, HttpStatusCode.NotFound, true)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, HttpStatusCode.TooManyRequests, false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, HttpStatusCode.TooManyRequests, false)]
+        public void DiagnosticoPreservaHttpFiscalDeRespostaInvalidaSemRepetirAbertura(
+            TipoConsultaAACBS familia, HttpStatusCode http, bool html)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.Enfileirar(http, html ? "<html>SENTINELA-CORPO-PRIVADO</html>" :
+                "{\"SENTINELA-CORPO-PRIVADO\":", html ? "text/html" : "application/json");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+
+            var erro = Assert.Throws<FormatException>(() =>
+                AbrirConsulta(familia, Cnpj, NovaConfiguracao(), diagnostico));
+
+            Assert.Equal((int)http, diagnostico.HttpFiscalDownload);
+            Assert.Null(diagnostico.HttpOAuth); // O HTTP 200 do token não pertence à falha fiscal.
+            Assert.False(diagnostico.FalhaNaAutenticacao);
+            Assert.Equal(EtapaExecucaoAACBS.ExecutarServico, diagnostico.Etapa);
+            Assert.Contains("ServicoBase.Enviar", erro.StackTrace);
+            Assert.Contains("ExemploAACBS", erro.StackTrace);
+            var texto = diagnostico.FormatarFalha(erro, abertura: true);
+            Assert.Contains(((int)http).ToString(CultureInfo.InvariantCulture), texto);
+            Assert.DoesNotContain("200", texto);
+            ConferirDiagnosticoSemDadosPrivados(texto);
+            Assert.DoesNotContain("SENTINELA", erro.ToString());
+            ConferirPostDarf(transporte, familia == TipoConsultaAACBS.Pagamentos ? "pagamentos" : "recolhimentos");
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos)]
+        public void DiagnosticoSemRespostaFiscalNaoInventaHttpNemReenvia(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.EnfileirarFalha(new TimeoutException("SENTINELA-TIMEOUT-PRIVADO " + UrlAssinada));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+
+            var erro = Assert.Throws<TimeoutException>(() =>
+                AbrirConsulta(familia, Cnpj, NovaConfiguracao(), diagnostico));
+
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Null(diagnostico.HttpOAuth);
+            Assert.False(diagnostico.FalhaNaAutenticacao);
+            Assert.Equal(EtapaExecucaoAACBS.ExecutarServico, diagnostico.Etapa);
+            var texto = diagnostico.FormatarFalha(erro, abertura: true);
+            Assert.DoesNotContain("200", texto);
+            ConferirDiagnosticoSemDadosPrivados(texto);
+            ConferirPostDarf(transporte, familia == TipoConsultaAACBS.Pagamentos ? "pagamentos" : "recolhimentos");
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos)]
+        public void DiagnosticoOAuthComHtmlPreservaHttpSemAtribuirRespostaAoFiscal(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.BadRequest, "<html>SENTINELA-OAUTH-PRIVADO</html>", "text/html");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+
+            var erro = Assert.Throws<FormatException>(() =>
+                AbrirConsulta(familia, Cnpj, NovaConfiguracao(), diagnostico));
+
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Equal(400, diagnostico.HttpOAuth);
+            Assert.True(diagnostico.FalhaNaAutenticacao);
+            Assert.Equal(EtapaExecucaoAACBS.ExecutarServico, diagnostico.Etapa);
+            var texto = diagnostico.FormatarFalha(erro, abertura: true);
+            Assert.Contains("400", texto);
+            ConferirDiagnosticoSemDadosPrivados(texto);
+            Assert.Equal(EndpointToken, Assert.Single(transporte.Requisicoes).Transporte.RequestUri);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos)]
+        public void DiagnosticoPreservaExcecaoOAuthTipadaECodigoSemPostFiscal(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.BadRequest,
+                """{"error":"invalid_client","error_description":"SENTINELA-OAUTH-PRIVADO"}""");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+
+            var erro = Assert.Throws<ServicosAACBS.AACBSAutenticacaoException>(() =>
+                AbrirConsulta(familia, Cnpj, NovaConfiguracao(), diagnostico));
+
+            Assert.Equal("invalid_client", erro.CodigoOAuth);
+            Assert.Equal(HttpStatusCode.BadRequest, erro.HttpStatusCode);
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Equal(400, diagnostico.HttpOAuth);
+            Assert.True(diagnostico.FalhaNaAutenticacao);
+            ConferirDiagnosticoSemDadosPrivados(diagnostico.FormatarFalha(erro, abertura: true));
+            Assert.Equal(EndpointToken, Assert.Single(transporte.Requisicoes).Transporte.RequestUri);
+        }
+
+        [Fact]
+        public void DiagnosticoAutenticacaoExplicitaMalformadaGuardaSomenteHttpOAuth()
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.BadRequest, "<html>SENTINELA-OAUTH-EXPLICITO</html>", "text/html");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+
+            var erro = Assert.Throws<FormatException>(() => ExemploAACBS.Autenticar(NovaConfiguracao(), diagnostico));
+
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Equal(400, diagnostico.HttpOAuth);
+            Assert.True(diagnostico.FalhaNaAutenticacao);
+            ConferirDiagnosticoSemDadosPrivados(diagnostico.FormatarFalha(erro, abertura: false));
+            Assert.Equal(EndpointToken, Assert.Single(transporte.Requisicoes).Transporte.RequestUri);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DiagnosticoReutilizadoLimpaHttpEFalhaAnteriorAntesDeValidarEntrada(bool oauth)
+        {
+            var transporte = new AACBSTransporteControlado();
+            if (!oauth) transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+            transporte.Enfileirar(oauth ? HttpStatusCode.BadRequest : HttpStatusCode.BadGateway,
+                "<html>SENTINELA-RESPOSTA-ANTERIOR</html>", "text/html");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var diagnostico = new DiagnosticoAACBS();
+            Assert.Throws<FormatException>(() =>
+                ExemploAACBS.ConsultarPagamentos(Cnpj, NovaConfiguracao(), diagnostico));
+            Assert.Equal(oauth ? null : (int?)502, diagnostico.HttpFiscalDownload);
+            Assert.Equal(oauth ? (int?)400 : null, diagnostico.HttpOAuth);
+            var chamadas = transporte.Requisicoes.Count;
+
+            var erro = Assert.Throws<ArgumentException>(() => ExemploAACBS.BaixarArquivo(
+                (TipoConsultaAACBS)0, Cnpj, Tiquete, UrlAssinada, null, diagnostico));
+
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Null(diagnostico.HttpOAuth);
+            Assert.False(diagnostico.FalhaNaAutenticacao);
+            Assert.Equal(EtapaExecucaoAACBS.Preparar, diagnostico.Etapa);
+            ConferirDiagnosticoSemDadosPrivados(diagnostico.FormatarFalha(erro, abertura: false));
+            Assert.Equal(chamadas, transporte.Requisicoes.Count);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ExecutorDoExemploRelancaMesmaExcecaoSemAlterarDadosOuPilha(bool falhaNaLeitura)
+        {
+            var transporte = new AACBSTransporteControlado();
+            if (falhaNaLeitura)
+            {
+                transporte.Enfileirar(HttpStatusCode.OK, JsonToken);
+                transporte.Enfileirar(HttpStatusCode.Created, JsonAbertura);
+            }
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var configuracao = NovaConfiguracao();
+            var diagnostico = new DiagnosticoAACBS();
+            var original = new FormatException("SENTINELA-EXCECAO-ORIGINAL",
+                new InvalidOperationException("SENTINELA-INNER-PRIVADA"));
+            original.Data["SENTINELA-CHAVE-ORIGINAL"] = "SENTINELA-VALOR-ORIGINAL";
+            Func<ServicosAACBS.ConsultarPagamentos> criar = () => falhaNaLeitura
+                ? new ServicosAACBS.ConsultarPagamentos(new XmlAACBS.ConsultarPagamentos { Cnpj = Cnpj }, configuracao)
+                : throw original;
+            Func<ServicosAACBS.ConsultarPagamentos, object> ler = _ => throw original;
+            var metodo = typeof(ExemploAACBS).GetMethod("ExecutarComDiagnostico", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(metodo);
+
+            var invocacao = Assert.Throws<TargetInvocationException>(() => metodo.MakeGenericMethod(
+                typeof(ServicosAACBS.ConsultarPagamentos), typeof(object)).Invoke(null,
+                new object[] { configuracao, criar, ler, diagnostico, false }));
+
+            Assert.Same(original, invocacao.InnerException);
+            Assert.Single(original.Data);
+            Assert.Equal("SENTINELA-VALOR-ORIGINAL", original.Data["SENTINELA-CHAVE-ORIGINAL"]);
+            Assert.Contains(nameof(ExecutorDoExemploRelancaMesmaExcecaoSemAlterarDadosOuPilha), original.StackTrace);
+            Assert.Contains("ExecutarComDiagnostico", original.StackTrace);
+            Assert.Equal(falhaNaLeitura ? EtapaExecucaoAACBS.LerRetorno : EtapaExecucaoAACBS.CriarServico, diagnostico.Etapa);
+            Assert.Equal(falhaNaLeitura ? (int?)201 : null, diagnostico.HttpFiscalDownload);
+            Assert.Null(diagnostico.HttpOAuth);
+            ConferirDiagnosticoSemDadosPrivados(diagnostico.FormatarFalha(original, abertura: true));
+            Assert.Equal(falhaNaLeitura ? 2 : 0, transporte.Requisicoes.Count);
+        }
+
+        [Fact]
+        public void FormatadorIgnoraMensagensDadosExcecaoInternaENomeDeTipoArbitrario()
+        {
+            var diagnostico = new DiagnosticoAACBS();
+            diagnostico.RegistrarHttp(502, false);
+            var primeira = new FormatException("SENTINELA-MENSAGEM " + Token + " " + UrlAssinada,
+                new HttpRequestException("SENTINELA-INTERNA " + UrlAssinada));
+            primeira.Data["SENTINELA-CHAVE"] = "SENTINELA-VALOR";
+            var segunda = new FormatException("SENTINELA-OUTRA-MENSAGEM");
+
+            var texto = diagnostico.FormatarFalha(primeira, abertura: true);
+
+            Assert.Equal(diagnostico.FormatarFalha(segunda, abertura: true), texto);
+            Assert.Contains("502", texto);
+            ConferirDiagnosticoSemDadosPrivados(texto);
+            ConferirDiagnosticoSemDadosPrivados(diagnostico.FormatarFalha(
+                new SENTINELA_TipoArbitrarioException(), abertura: false));
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(0)]
+        [InlineData(99)]
+        [InlineData(600)]
+        [InlineData(int.MaxValue)]
+        public void DiagnosticoNaoApresentaNumeroForaDaFaixaComoRespostaHttp(int http)
+        {
+            var diagnostico = new DiagnosticoAACBS();
+
+            diagnostico.RegistrarHttp(http, false);
+            diagnostico.RegistrarHttp(http, true);
+
+            Assert.Null(diagnostico.HttpFiscalDownload);
+            Assert.Null(diagnostico.HttpOAuth);
+        }
+
+        private static void ConferirDiagnosticoSemDadosPrivados(string texto)
+        {
+            Assert.DoesNotContain("SENTINELA", texto);
+            Assert.DoesNotContain(Token, texto);
+            Assert.DoesNotContain(UrlAssinada, texto);
+            Assert.DoesNotContain("SEGREDO-SINTETICO", texto);
+        }
+
+        private sealed class SENTINELA_TipoArbitrarioException : Exception
+        {
+            public override string Message => throw new InvalidOperationException("O diagnóstico não deve ler Message.");
+
+            public override string ToString() => throw new InvalidOperationException("O diagnóstico não deve chamar ToString.");
         }
 
         private static Configuracao NovaConfiguracao() =>
