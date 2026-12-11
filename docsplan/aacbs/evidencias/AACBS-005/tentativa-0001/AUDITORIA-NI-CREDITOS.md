@@ -1,5 +1,7 @@
 # Auditoria da compatibilidade NI de créditos
 
+> Registro histórico de 25/11/2026. Em 11/12/2026, o DEV autorizou a extensão da regra de oito ou 14 dígitos ao `ni` da raiz dos arquivos de pagamentos e recolhimentos. As conclusões abaixo correspondem ao checkpoint original de créditos. [Dossiê de 11/12](../../NI-PAGAMENTOS-RECOLHIMENTOS-2026-12-11/ENTREGA.md)
+
 Decisão explícita do DEV em 25/11/2026: aprovar NI 8/14 em créditos. Entradas do plano aprovado: schema Xml/Schemas/AACBS/retArquivoCreditos_v1.00.xsd e classes Xml/AACBS, na biblioteca principal. Raiz de schemas: Xml/Schemas/AACBS; base Git 5e8e9b6aa. A divergência e o original protegido estão documentados na AACBS-004, sem nova consulta necessária.
 
 ## Mudança estrutural e grafo

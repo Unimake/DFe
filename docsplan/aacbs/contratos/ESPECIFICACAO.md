@@ -12,9 +12,9 @@ A especificação da AACBS-001 foi aprovada pelo DEV em 24/11/2026 e serviu de b
 
 As matrizes usam `;`, UTF-8 e as colunas `id`, `contrato`, `origemApi`, `caminhoApi`, `caminhoXml`, `propriedadeCSharp`, `tipoCSharp`, `tipoXsd`, `cardinalidade`, `regra`, `teste`, `fonte`. Uma linha representa campo, grupo, item de coleção, raiz ou metadado, com seu critério de teste proposto. Caminhos com `[*]` são notação de cada item; predicados RAD/PCONT indicam condições, não tags novas. Não são testes já executados.
 
-Esta especificação consolida as decisões comuns. As matrizes detalham as regras dos campos. Alterações materiais posteriores à aprovação da AACBS-001 têm escopo e evidência próprios, incluindo as exceções de NI de débitos e créditos e a migração dos DARFs.
+Esta especificação consolida as decisões comuns. As matrizes detalham as regras dos campos. A compatibilidade de NI nos arquivos finais das consultas e a migração dos DARFs têm escopo e evidência próprios.
 
-**Aditivo aprovado na AACBS-003, 24/11/2026:** `retArquivoDebitos/ni` aceita 8 ou 14 dígitos ASCII, preservando o valor integral e conferindo a base com o pedido. O retorno real Beta veio com a matriz completa; o HTML e o JSON Schema oficiais continuam limitando o campo a oito. A [decisão de compatibilidade e auditoria de impacto](../evidencias/AACBS-003/tentativa-0001/PROPOSTA-NI-RETORNO.md) limita a exceção aos débitos. Envios, demais famílias e versão XML 1.00 permanecem conforme o contrato anterior.
+O `ni` da raiz dos arquivos finais de débitos, créditos, pagamentos e recolhimentos aceita texto com oito ou 14 dígitos ASCII no XML 1.00 da Unimake. O download preserva o valor integral e compara por igualdade ordinal os oito primeiros dígitos com o `cnpj` do pedido. A autorização inicial para débitos é de 24/11/2026, seguida pela de créditos em 25/11/2026 e pela de pagamentos e recolhimentos em 11/12/2026. [Contrato e histórico das consultas](CONSULTAS.md)
 
 ## Identidade e compatibilidade
 
@@ -130,5 +130,3 @@ Cache de token usa identidade derivada irreversível da credencial, ambiente e e
 | COM-09 | Roteiro real lê acesso DPAPI sem valores em comandos/logs, usa cache/cotas e retoma tíquete sem reabrir; PRR e DARF obedecem às restrições aprovadas. |
 
 A AACBS-001 verificou completude e consistência documental, hashes e matrizes. Os dossiês das etapas registram quais casos foram exercitados na linha de base anterior. O aditivo de 09/12 define a revalidação offline dos contratos DARF assíncronos. [Dossiê da AACBS-001](../evidencias/AACBS-001/tentativa-0001/ENTREGA.md) · [Adaptação de 09/12](../evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md)
-
-Em 25/11/2026 o DEV aprovou também NI de 8/14 dígitos no retorno de créditos, preservado integralmente e correlacionado pela raiz do pedido. A alteração permanece local a retArquivoCreditos/ni e ao ramo correspondente do envelope. Envios, pagamentos e recolhimentos não foram ampliados. A AACBS-005 registra a auditoria, as regressões e a validação do original cifrado.

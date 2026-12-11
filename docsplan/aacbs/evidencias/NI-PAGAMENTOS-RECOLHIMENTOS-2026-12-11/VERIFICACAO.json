@@ -1,0 +1,199 @@
+{
+  "Data": "2026-12-11",
+  "BaseGit": "7df6995eea4599737ab473916edab73ad00bcd44",
+  "Escopo": "NI raiz 8/14 apenas nos retornos de pagamentos e recolhimentos",
+  "VersaoXml": "1.00",
+  "SDK": "11.0.101",
+  "Biblioteca": "netstandard2.0",
+  "Linguagem": "C# 7.3",
+  "TestesTarget": "net10.0",
+  "DebugTotal": 400,
+  "InteropTotal": 407,
+  "Testes": [
+    {
+      "Configuracao": "Debug",
+      "Classe": "AACBSArquivosConsultasTest",
+      "Total": 125,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "9ADD943F2291B236A6E7B35BC700026EC981660596C3741498A026A68682695E"
+    },
+    {
+      "Configuracao": "Debug",
+      "Classe": "AACBSArquivoDebitosTest",
+      "Total": 40,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "CC87BC0A9A9A927A7AC26FACC3DDD15CDF46BB408ABBB9F6C91514A3074FEA68"
+    },
+    {
+      "Configuracao": "Debug",
+      "Classe": "AACBSSerializacaoTest",
+      "Total": 115,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "7278EE951B590A3895A0EAF5D7855E448C9D449F8FFA5CB658D8439B581E717B"
+    },
+    {
+      "Configuracao": "Debug",
+      "Classe": "AACBSLimitesContratoTest",
+      "Total": 99,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "4122A1AA06AB9F55A330F4220A9577C70E674208B2C66A525E56383F59FC88DF"
+    },
+    {
+      "Configuracao": "Debug",
+      "Classe": "AACBSFluxoConsultasTest",
+      "Total": 21,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "496CC0CDE33EBB493D6715B1D0B79585E423AB9925E76E7E526F2E52F2DB82C5"
+    },
+    {
+      "Configuracao": "INTEROP_Release",
+      "Classe": "AACBSArquivosConsultasTest",
+      "Total": 125,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "6D095CEDE2AD8A4A714C0110635BA675C9F472CECD1E82A1A2391CF173D56B7F"
+    },
+    {
+      "Configuracao": "INTEROP_Release",
+      "Classe": "AACBSArquivoDebitosTest",
+      "Total": 40,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "9A423DFCCC2B23BE2B66A990A90EAAFF36E1419C8657E20D3194F7AAA8FEA4C4"
+    },
+    {
+      "Configuracao": "INTEROP_Release",
+      "Classe": "AACBSSerializacaoTest",
+      "Total": 115,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "CFDD4456619F56086F91403FC048B4600BC3E0CC899DA1504F34DACDAE651B86"
+    },
+    {
+      "Configuracao": "INTEROP_Release",
+      "Classe": "AACBSLimitesContratoTest",
+      "Total": 101,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "105E95E64CE8B40ED625328831A5908DC7FB3FBA054E71295A2590A53570578B"
+    },
+    {
+      "Configuracao": "INTEROP_Release",
+      "Classe": "AACBSFluxoConsultasTest",
+      "Total": 26,
+      "Erros": 0,
+      "Falhas": 0,
+      "Pulos": 0,
+      "NaoExecutados": 0,
+      "LogSha256": "FDC56D22B25A1870C5CED17217CF96B07DCD00F284A4093760632FC1B572C851"
+    }
+  ],
+  "SchemasCompiladosAntesEDepois": [
+    "retArquivoPagamentos_v1.00.xsd",
+    "retArquivoRecolhimentos_v1.00.xsd",
+    "retBaixarArquivoRetorno_v1.00.xsd"
+  ],
+  "MudancaEstrutural": "Somente ni dos dois tipos raiz; uniao Identificacao8/Identificacao14",
+  "TiposGlobaisEEnviosPreservados": true,
+  "CheckpointArquivo": "CHECKPOINT-VALIDADO.csv",
+  "CheckpointArquivos": 99,
+  "Revisao": {
+    "Agente": "/root/ni_pagrec_revisao",
+    "Modelo": "gpt-6.2-astra",
+    "Esforco": "high",
+    "Resultado": "Sem achados remanescentes apos incluir booleano/objeto/array em ni"
+  },
+  "PacoteOffline": {
+    "Versao": "20261211.1031.50",
+    "AssemblyVersion": "2026.12.11.1031",
+    "Fluxo": "source/Packaging/Pack-DFe.ps1 -Mode Offline",
+    "Feed": "C:\\projetos\\NuGetOffline",
+    "ProjetoRastreadoRestaurado": true,
+    "PublicadoNoNugetOrg": false
+  },
+  "Consumidor": {
+    "packageVersion": "20261211.1031.50",
+    "assemblyVersion": "2026.12.11.1031",
+    "productVersion": "20261211.1031.50+7df6995eea4599737ab473916edab73ad00bcd44",
+    "packageSha256": "1A9A5FF2C3D610884AFED8DABC0715ED80C613DB0BBB215F4A1D1AC3006741AE",
+    "packageAssetsSha256": {
+      "GeradorCIOTShared.dll": "BB94512BBC44FAB09E9D6DE9D8370519EEDD32B90BE46EFE7E9DE1660DA6238D",
+      "Unimake.Business.DFe.dll": "BEA977776203024A32B5591731DE193E0AF5DD2C1A7F398A88CEEAACCE2BD89D"
+    },
+    "projectAssetsKey": "Unimake.DFe/20261211.1031.50",
+    "restores": {
+      "sdk": "restore-offline.log",
+      "packagesConfig": "restore-classic-offline.log",
+      "config": "NuGet.Offline.Config"
+    },
+    "builds": {
+      "Debug": {
+        "status": "passed",
+        "warnings": 0,
+        "errors": 0,
+        "verifiedCopies": 4.0,
+        "evidence": "build-Debug.log",
+        "hashEvidence": "hashes-Debug.json"
+      },
+      "Beta": {
+        "status": "passed",
+        "warnings": 0,
+        "errors": 0,
+        "verifiedCopies": 4.0,
+        "evidence": "build-Beta.log",
+        "hashEvidence": "hashes-Beta.json"
+      },
+      "Release": {
+        "status": "passed",
+        "warnings": 0,
+        "errors": 0,
+        "verifiedCopies": 4.0,
+        "evidence": "build-Release.log",
+        "hashEvidence": "hashes-Release.json"
+      }
+    },
+    "tests": {
+      "configuration": "Debug",
+      "filter": "FullyQualifiedName~UniNFe.Test.AACBS",
+      "total": 351,
+      "passed": 351,
+      "failed": 0,
+      "skipped": 0,
+      "niCompatibilityPassed": 6,
+      "niReturnCases": 4,
+      "niRequestCases": 2,
+      "evidence": "tests-AACBS-Debug.trx"
+    },
+    "trackedManifestEdits": 21,
+    "addedTestSource": "source/UniNFe.Test/AACBS/AACBSCompatibilidadeNiPacoteTests.cs",
+    "gitStatusEvidence": "git-status.txt"
+  },
+  "ChamadasFiscais": 0,
+  "AcessoCredenciaisOuRad01": false,
+  "EmissoesOuPagamentos": 0,
+  "CommitOuPushGit": false,
+  "Estado": "Validacao offline concluida"
+}
