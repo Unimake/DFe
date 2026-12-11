@@ -100,7 +100,27 @@ O botão Salvar grava somente o XML retornado, sem o cabeçalho informativo da v
 
 A autenticação auxiliar expõe AACBSAutenticacaoException no namespace Unimake.Business.DFe.Servicos.AACBS. Suas propriedades HttpStatusCode e CodigoOAuth permitem diagnosticar a rejeição sem interpretar mensagem ou exibir corpo bruto. Esse HTTP pertence ao OAuth, anterior à operação fiscal. Código desconhecido é null. Autenticação explícita atendida pelo cache é informada como tal, sem apresentar zero como status remoto.
 
-Falhas técnicas usam mensagem sanitizada, sem Exception.ToString(), descrição remota, token ou URL assinada. A tela não repete chamadas. Quando a abertura falha sem recibo, pode haver processamento remoto: não conclua que outro tíquete identificado antes na tela pertence a essa tentativa e não abra outro DARF para contornar a falha. Preserve a tentativa na aplicação consumidora e reconcilie o resultado antes de eventual nova abertura.
+Falhas técnicas exibem a etapa local alcançada e separam **HTTP fiscal/download** de **HTTP OAuth**. Um status conhecido permanece disponível mesmo quando a leitura ou conversão do retorno falha. Na ausência de evidência, o status aparece como **não disponível**; zero não é apresentado como resposta HTTP remota. A etapa local ajuda a localizar a falha, mas não comprova que houve envio nem processamento remoto. Esse registro não classifica a disponibilidade global da API.
+
+A mensagem usa textos controlados, sem ler ou exibir Message, ToString() ou InnerException da exceção, corpo remoto, credenciais, token ou URL assinada. Cada clique recebe um contexto novo, sem herdar status da tentativa anterior. A tela não repete chamadas. Quando a abertura falha sem recibo, pode haver processamento remoto: não conclua que outro tíquete identificado antes na tela pertence a essa tentativa e não abra outro DARF para contornar a falha. Preserve a tentativa na aplicação consumidora e reconcilie o resultado antes de eventual nova abertura.
+
+Os helpers aceitam um contexto opcional para consultar a mesma informação fora da tela. Por exemplo, dentro do projeto do exemplo:
+
+~~~csharp
+var diagnostico = new DiagnosticoAACBS();
+try
+{
+    var retorno = ExemploAACBS.ConsultarPagamentos(cnpjBase, configuracao, diagnostico);
+    // Guarde o recibo e o contexto somente conforme a política da aplicação.
+}
+catch (Exception ex)
+{
+    Console.WriteLine(diagnostico.FormatarFalha(ex, abertura: true));
+    throw; // Preserve a exceção original para o tratamento do chamador.
+}
+~~~
+
+O contexto mantém somente etapa, status HTTP e indicação de falha auxiliar; não retém a exceção nem o corpo da resposta. O parâmetro é opcional, portanto as chamadas sem contexto continuam válidas. No Visual Studio, uma interrupção no ponto em que a exceção é lançada pode ser de primeira chance: ao continuar a execução, o catch da tela apresenta o diagnóstico controlado. Essa parada isolada não comprova uma exceção sem tratamento.
 
 A confirmação de abertura do exemplo não substitui essa reconciliação. A RAD-01 histórica permanece indeterminada; a adaptação e seus testes não autorizam sua repetição nem comprovam resolução dos HTTP 404 ou disponibilidade operacional.
 
@@ -118,4 +138,4 @@ Após compilar o exemplo Debug, execute a verificação dos controles no Windows
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Exemplos\CSharp\AACBS\Testes\Testar-InterfaceOffline.ps1"
 ~~~
 
-O comando parte da raiz do repositório. Ele instancia a tela sem exibi-la nem clicar em operações remotas e verifica os seis tipos de arquivo, o novo tíquete, a limpeza do link anterior e a habilitação dos novos botões. Os ciclos HTTP simulados e a validação do NI ficam em `ExemploCSharpAACBSTest`, usando o mesmo helper de produção do exemplo.
+O comando parte da raiz do repositório. Ele instancia a tela sem exibi-la nem clicar em operações remotas e verifica os seis tipos de arquivo, o novo tíquete, a limpeza do link anterior e a habilitação dos novos botões. Também invoca o tratamento da UI com um delegate que apenas lança uma falha local sintética: confere HTTP 502 fiscal/download, status ausente/zero, HTTP OAuth separado, contexto novo por tentativa, controles reabilitados, ausência de repetição e de conteúdo da exceção ou de sua exceção interna. Esse teste não cria serviços nem usa transporte fiscal. Os ciclos HTTP simulados e a validação do NI ficam em `ExemploCSharpAACBSTest`, usando o mesmo helper de produção do exemplo.
