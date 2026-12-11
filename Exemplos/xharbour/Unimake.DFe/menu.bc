@@ -34,6 +34,8 @@ OBJFILES = //
  $(SRC02)\AACBSAutenticar.obj //
  $(SRC02)\AACBSConsultarDebitos.obj //
  $(SRC02)\AACBSConsultarCreditos.obj //
+ $(SRC02)\AACBSConsultarPagamentos.obj //
+ $(SRC02)\AACBSConsultarRecolhimentos.obj //
  $(SRC02)\AACBSConsultarSituacao.obj //
  $(SRC02)\AACBSConsultarLink.obj //
  $(SRC02)\AACBSBaixarArquivo.obj //
@@ -53,6 +55,8 @@ PRGFILES = //
  AACBSAutenticar.prg //
  AACBSConsultarDebitos.prg //
  AACBSConsultarCreditos.prg //
+ AACBSConsultarPagamentos.prg //
+ AACBSConsultarRecolhimentos.prg //
  AACBSConsultarSituacao.prg //
  AACBSConsultarLink.prg //
  AACBSBaixarArquivo.prg //

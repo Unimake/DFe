@@ -21,6 +21,8 @@ $sources = @(
     (Join-Path $examplesRoot 'AACBSAutenticar.prg')
     (Join-Path $examplesRoot 'AACBSConsultarDebitos.prg')
     (Join-Path $examplesRoot 'AACBSConsultarCreditos.prg')
+    (Join-Path $examplesRoot 'AACBSConsultarPagamentos.prg')
+    (Join-Path $examplesRoot 'AACBSConsultarRecolhimentos.prg')
     (Join-Path $examplesRoot 'AACBSGerarDarfAdquirente.prg')
     (Join-Path $examplesRoot 'AACBSGerarDarfContribuinte.prg')
     (Join-Path $examplesRoot 'AACBSConsultarSituacao.prg')
@@ -80,7 +82,10 @@ foreach ($source in $sources) {
     if ($text -match '(?i)(?<![A-Za-z0-9_])(CreateObject|MemoEdit|OleError)\s*\(') {
         throw "Substituicao de COM/tela incompleta em $name; execucao bloqueada."
     }
-    if ($text -notmatch 'AACBSTesteObjeto') { throw "Fabrica simulada ausente em $name; execucao bloqueada." }
+    $original = [IO.File]::ReadAllText($source)
+    if ($original -match '\bCreateObject\s*\(' -and $text -notmatch 'AACBSTesteObjeto') {
+        throw "Fabrica simulada ausente em $name; execucao bloqueada."
+    }
 }
 
 $executable = Join-Path $output 'AACBSOffline.exe'

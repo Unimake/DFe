@@ -20,6 +20,8 @@ AACBSExemplos.prg
 AACBSAutenticar.prg
 AACBSConsultarDebitos.prg
 AACBSConsultarCreditos.prg
+AACBSConsultarPagamentos.prg
+AACBSConsultarRecolhimentos.prg
 AACBSGerarDarfAdquirente.prg
 AACBSGerarDarfContribuinte.prg
 AACBSConsultarSituacao.prg

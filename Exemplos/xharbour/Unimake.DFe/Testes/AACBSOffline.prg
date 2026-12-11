@@ -140,10 +140,13 @@ Function Main()
    AACBSConsultarCreditos(aContexto)
    Conferir(Empty(aExecucoes), "Base de quatorze digitos rejeitada sem truncar")
    aContexto := ContextoTeste()
-   aContexto[AACBS_TIPO] := 3
+   aContexto[AACBS_TIPO] := 7
    Reiniciar("")
    AACBSBaixarArquivo(aContexto)
-   Conferir(Empty(aExecucoes), "Familia pendente bloqueada sem executar")
+   Conferir(Empty(aExecucoes), "Familia desconhecida bloqueada sem executar")
+
+   Checkpoint("Ciclo de pagamentos e recolhimentos")
+   TestarPagamentosRecolhimentos()
 
    Checkpoint("Consultas anteriores concluidas; entrada de URL longa")
    TestarEntradaURLLonga()
@@ -582,6 +585,87 @@ Static Procedure TestarEntradaURLLonga()
    Conferir(ValType(cLida) == "U", "Esc cancela a entrada sem produzir URL parcial")
 Return
 
+Static Procedure TestarPagamentosRecolhimentos()
+   Local aContexto, nFamilia, cFamilia, cOperacao, cTiquete, cNi, aChamada, cXml
+   Local cBase := "00000001", bAbrir
+   For nFamilia := 3 To 4
+      cFamilia := IIf(nFamilia == 3, "Pagamentos", "Recolhimentos")
+      cOperacao := "Consultar" + cFamilia
+      cTiquete := "TIQUETE-" + cOperacao
+      bAbrir := IIf(nFamilia == 3, {| a | AACBSConsultarPagamentos(a) }, {| a | AACBSConsultarRecolhimentos(a) })
+      For Each cNi In {cBase, cBase + "000100"}
+         aContexto := ContextoTeste()
+         Reiniciar("")
+         Eval(bAbrir, aContexto)
+         Conferir(Len(aExecucoes) == 1 .and. Len(aObjetos) == 3, cOperacao + " cria apenas configuracao, modelo e servico e executa uma vez")
+         If Len(aExecucoes) != 1
+            Loop
+         Endif
+         aChamada := aExecucoes[1]
+         Conferir(aChamada[1] == "Unimake.Business.DFe.Servicos.AACBS." + cOperacao, "Abertura usa ProgID correto")
+         Conferir(aChamada[2]:Versao == "1.00" .and. aChamada[2]:UrlRetorno == "", "Abertura envia versao e omite webhook")
+         Conferir(aChamada[2]:Cnpj == cBase, "Abertura envia base8 como texto com zeros")
+         Conferir(aChamada[3]:ClientID == aContexto[AACBS_CLIENT_ID] .and. aChamada[3]:ClientSecret == aContexto[AACBS_CLIENT_SECRET], "Abertura recebe credenciais para a DLL")
+         Conferir(aContexto[AACBS_TIPO] == nFamilia .and. aContexto[AACBS_CNPJ] == cBase, "Abertura associa familia e base ao recibo")
+         Conferir(aContexto[AACBS_TIQUETE] == cTiquete, "Abertura substitui tiquete anterior pelo novo")
+         Conferir(Empty(aContexto[AACBS_URL]) .and. Empty(aContexto[AACBS_EXPIRACAO]), "Abertura limpa link e expiracao anteriores")
+         Conferir(("<ret" + cOperacao + ">") $ aContexto[AACBS_XML], "Abertura preserva XML do recibo da familia")
+
+         Reiniciar("")
+         AACBSBaixarArquivo(aContexto)
+         Conferir(Empty(aObjetos), "Download sem link da nova abertura bloqueado")
+
+         Reiniciar("concluida")
+         AACBSConsultarSituacao(aContexto)
+         Conferir(Len(aExecucoes) == 1, "Situacao e uma chamada manual")
+         If Len(aExecucoes) == 1
+            Conferir(aExecucoes[1][2]:TiqueteSolicitacao == cTiquete, "Situacao consulta novo tiquete")
+         Endif
+         Conferir("<situacao>CONCLUIDA</situacao>" $ aContexto[AACBS_XML], "Situacao preserva XML concluido")
+
+         Reiniciar("")
+         AACBSConsultarLink(aContexto)
+         Conferir(Len(aExecucoes) == 1, "Link nao encadeia download")
+         If Len(aExecucoes) == 1
+            Conferir(aExecucoes[1][2]:TiqueteSolicitacao == cTiquete, "Link consulta novo tiquete")
+         Endif
+         Conferir(aContexto[AACBS_URL] == UrlTeste() .and. aContexto[AACBS_EXPIRACAO] == ExpiracaoTeste(), "Link preserva URL e expiracao completas")
+
+         Reiniciar(cNi)
+         AACBSBaixarArquivo(aContexto)
+         Conferir(Len(aExecucoes) == 1 .and. Len(aObjetos) == 3, "Download executa uma vez sem autenticacao separada")
+         If Len(aExecucoes) == 1
+            aChamada := aExecucoes[1]
+            Conferir(aChamada[2]:Cnpj == cBase .and. aChamada[2]:TipoConsulta == nFamilia .and. aChamada[2]:TiqueteSolicitacao == cTiquete, "Download preserva base8, familia e tiquete da abertura")
+            Conferir(aChamada[2]:UrlAssinada == UrlTeste() .and. aChamada[2]:UrlAssinadaExpiraEmField == ExpiracaoTeste(), "Download preserva URL e expiracao da consulta")
+            Conferir(Empty(aChamada[3]:ClientID) .and. Empty(aChamada[3]:ClientSecret), "Download omite credenciais mesmo preenchidas no contexto")
+         Endif
+         cXml := ArquivoConsulta("retArquivo" + cFamilia, cTiquete, cNi)
+         Conferir(aContexto[AACBS_XML] == cXml .and. cXml $ cExibido, "Download preserva XML integral com NI de 8/14 digitos e zeros")
+         Conferir(aContexto[AACBS_CNPJ] == cBase, "NI do arquivo nao modifica o CNPJ base textual")
+      Next
+
+      aContexto := ContextoTeste()
+      Reiniciar("falha")
+      Eval(bAbrir, aContexto)
+      Conferir(Len(aExecucoes) == 1, "Abertura com falha nao repete nem executa outra etapa")
+      Conferir(Empty(aContexto[AACBS_TIQUETE]) .and. Empty(aContexto[AACBS_URL]) .and. Empty(aContexto[AACBS_EXPIRACAO]) .and. Empty(aContexto[AACBS_XML]), "Falha nao reaproveita contexto ou XML anterior")
+      Conferir(!(aContexto[AACBS_CLIENT_SECRET] $ cExibido) .and. !("SENTINELA-DESCRICAO" $ cExibido), "Diagnostico omite segredo e descricao bruta")
+
+      aContexto := ContextoTeste()
+      aContexto[AACBS_CNPJ] := cBase + "000100"
+      Reiniciar("")
+      Eval(bAbrir, aContexto)
+      Conferir(Empty(aObjetos) .and. Empty(aExecucoes), "Abertura rejeita CNPJ de 14 digitos sem converter")
+   Next
+Return
+
+Static Function ArquivoConsulta(cRaiz, cTiquete, cNi)
+Return '<retBaixarArquivoRetorno xmlns="http://www.unimake.com.br/dfe/aacbs" versao="1.00">' + ;
+   '<' + cRaiz + ' versao="1.00"><tiqueteSolicitacao>' + cTiquete + '</tiqueteSolicitacao>' + ;
+   '<ni>' + cNi + '</ni><niConsumidor>00000001000100</niConsumidor>' + ;
+   '<geradoEm>2099-12-01T10:11:12.123456789-03:00</geradoEm><apuracao /></' + cRaiz + '></retBaixarArquivoRetorno>'
+
 Static Function ContextoTeste()
    Local aContexto := AACBSNovoContexto()
    aContexto[AACBS_CLIENT_ID] := "CLIENTE-SINTETICO"
@@ -705,7 +789,7 @@ Method Invoke(cMetodo, oEnvio, oConfiguracao) Class AACBSObjetoFake
 Return ::Executar(oEnvio, oConfiguracao)
 
 Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
-   Local oErro, cOperacao, cRaizArquivo
+   Local oErro, cOperacao, cRaizArquivo, cNi
    AAdd(aExecucoes, {::ProgId, oEnvio, oConfiguracao})
    Conferir(oEnvio:ProgId == StrTran(::ProgId, ".Servicos.", ".Xml."), "Modelo XML corresponde ao servico COM")
    If cCenario == "falha"
@@ -728,8 +812,20 @@ Method Executar(oEnvio, oConfiguracao) Class AACBSObjetoFake
          ::Result:MensagemErro := "Falha sintetica"
          ::RetornoWSString := "<ret" + cOperacao + "><codigoErro>DADOS_DE_ENTRADA_INVALIDOS</codigoErro><mensagemErro>Falha sintetica</mensagemErro><dadosInvalidos><item><campo>pa</campo><valor>00/2028</valor></item></dadosInvalidos></ret" + cOperacao + ">"
       Endif
+   ElseIf "ConsultarPagamentos" $ ::ProgId .or. "ConsultarRecolhimentos" $ ::ProgId
+      cOperacao := IIf("ConsultarPagamentos" $ ::ProgId, "ConsultarPagamentos", "ConsultarRecolhimentos")
+      ::HttpStatusCode := 201
+      ::Result:TiqueteSolicitacao := "TIQUETE-" + cOperacao
+      ::RetornoWSString := "<ret" + cOperacao + "><tiqueteSolicitacao>" + ::Result:TiqueteSolicitacao + ;
+         "</tiqueteSolicitacao><tEASegundos>0</tEASegundos></ret" + cOperacao + ">"
+   ElseIf "ConsultarSituacaoSolicitacao" $ ::ProgId .and. cCenario == "concluida"
+      ::RetornoWSString := "<retConsultarSituacaoSolicitacao><situacao>CONCLUIDA</situacao></retConsultarSituacaoSolicitacao>"
    ElseIf "BaixarArquivoRetorno" $ ::ProgId
-      If oEnvio:TipoConsulta == 5 .or. oEnvio:TipoConsulta == 6
+      If oEnvio:TipoConsulta == 3 .or. oEnvio:TipoConsulta == 4
+         cRaizArquivo := IIf(oEnvio:TipoConsulta == 3, "retArquivoPagamentos", "retArquivoRecolhimentos")
+         cNi := IIf(cCenario == "00000001000100", cCenario, "00000001")
+         ::RetornoWSString := ArquivoConsulta(cRaizArquivo, oEnvio:TiqueteSolicitacao, cNi)
+      ElseIf oEnvio:TipoConsulta == 5 .or. oEnvio:TipoConsulta == 6
          cRaizArquivo := IIf(oEnvio:TipoConsulta == 5, "retArquivoDarfAdquirente", "retArquivoDarfContribuinte")
          ::RetornoWSString := "<retBaixarArquivoRetorno><" + cRaizArquivo + "><tiqueteSolicitacao>" + oEnvio:TiqueteSolicitacao + "</tiqueteSolicitacao><cdRetorno>DARF_GERADO</cdRetorno></" + cRaizArquivo + "></retBaixarArquivoRetorno>"
       Endif

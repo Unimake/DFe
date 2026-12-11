@@ -17,6 +17,8 @@ Function AACBSExemplos()
       "Autenticar (opcional; as consultas ja autenticam na DLL)", ;
       "1. Solicitar debitos", ;
       "1. Solicitar creditos", ;
+      "1. Solicitar pagamentos", ;
+      "1. Solicitar recolhimentos", ;
       "1. Solicitar DARF RAD (adquirente)", ;
       "1. Solicitar DARF PCONT (contribuinte)", ;
       "2. Consultar situacao do tiquete", ;
@@ -30,7 +32,7 @@ Function AACBSExemplos()
       Cls
       @ 0, 1 Say "AACBS - Apuracao Assistida da CBS | Producao Beta"
       @ 1, 1 Say "Cada escolha executa uma etapa. DARFs exigem confirmacao, sem polling."
-      nOpcao := AChoice(3, 1, Min(16, MaxRow() - 3), MaxCol() - 1, aOpcoes)
+      nOpcao := AChoice(3, 1, Min(2 + Len(aOpcoes), MaxRow() - 3), MaxCol() - 1, aOpcoes)
       If LastKey() == 27 .or. nOpcao == Len(aOpcoes)
          Exit
       Endif
@@ -46,22 +48,26 @@ Function AACBSExemplos()
       Case nOpcao == 5
          AACBSConsultarCreditos(aContexto)
       Case nOpcao == 6
+         AACBSConsultarPagamentos(aContexto)
+      Case nOpcao == 7
+         AACBSConsultarRecolhimentos(aContexto)
+      Case nOpcao == 8
          If AACBSInformarDarf(aContexto, .T.)
             AACBSGerarDarfAdquirente(aContexto)
          Endif
-      Case nOpcao == 7
+      Case nOpcao == 9
          If AACBSInformarDarf(aContexto, .F.)
             AACBSGerarDarfContribuinte(aContexto)
          Endif
-      Case nOpcao == 8
-         AACBSConsultarSituacao(aContexto)
-      Case nOpcao == 9
-         AACBSConsultarLink(aContexto)
       Case nOpcao == 10
-         AACBSBaixarArquivo(aContexto)
+         AACBSConsultarSituacao(aContexto)
       Case nOpcao == 11
-         AACBSExibirResumo(aContexto[AACBS_XML])
+         AACBSConsultarLink(aContexto)
       Case nOpcao == 12
+         AACBSBaixarArquivo(aContexto)
+      Case nOpcao == 13
+         AACBSExibirResumo(aContexto[AACBS_XML])
+      Case nOpcao == 14
          AACBSSalvarXML(aContexto)
       Endcase
    Enddo
@@ -110,15 +116,16 @@ Static Function AACBSLerSegredo()
 Return cSegredo
 
 Static Function AACBSInformarContexto(aContexto)
-   Local cCnpj := "", cTipo := "", cTiquete := "", cUrl := "", cExpira := ""
+   Local cCnpj := "", cTipo := "", cTiquete := "", cUrl := "", cExpira := "", nTipo
    Cls
    ? "Base da matriz: exatamente 8 digitos, preservando zeros."
-   ? "Familia: 1=Debitos, 2=Creditos, 5=RAD, 6=PCONT."
+   ? "Familia: 1=Debitos, 2=Creditos, 3=Pagamentos, 4=Recolhimentos, 5=RAD, 6=PCONT."
    ? "Ao retomar, copie os dados da mesma solicitacao. Nada sera chamado agora."
    Accept "CNPJ base: " To cCnpj
-   Accept "Familia (1, 2, 5 ou 6): " To cTipo
-   If !AACBSBaseValida(cCnpj) .or. !(cTipo == "1" .or. cTipo == "2" .or. cTipo == "5" .or. cTipo == "6")
-      AACBSExibirResumo("Contexto invalido. Informe base de 8 digitos e familia 1, 2, 5 ou 6.")
+   Accept "Familia (1 a 6): " To cTipo
+   nTipo := AScan({"1", "2", "3", "4", "5", "6"}, {| cFamilia | cFamilia == cTipo })
+   If !AACBSBaseValida(cCnpj) .or. nTipo == 0
+      AACBSExibirResumo("Contexto invalido. Informe base de 8 digitos e familia de 1 a 6.")
       Return NIL
    Endif
    Accept "Tiquete (opcional na abertura): " To cTiquete
@@ -131,7 +138,7 @@ Static Function AACBSInformarContexto(aContexto)
    If !Empty(cUrl)
       Accept "Expiracao original ISO 8601, se informada (Enter omite): " To cExpira
    Endif
-   AACBSAtualizarContexto(aContexto, cCnpj, Val(cTipo), cTiquete)
+   AACBSAtualizarContexto(aContexto, cCnpj, nTipo, cTiquete)
    aContexto[AACBS_URL] := cUrl
    aContexto[AACBS_EXPIRACAO] := cExpira
 Return NIL
@@ -193,9 +200,8 @@ Function AACBSValidarContexto(aContexto, lDownload)
       AACBSExibirResumo("Informe o CNPJ base da matriz com exatamente 8 digitos. Nao use 14 digitos.")
       Return .F.
    Endif
-   If !(aContexto[AACBS_TIPO] == 1 .or. aContexto[AACBS_TIPO] == 2 .or. ;
-        aContexto[AACBS_TIPO] == 5 .or. aContexto[AACBS_TIPO] == 6)
-      AACBSExibirResumo("Este exemplo contempla arquivos de debitos, creditos, RAD ou PCONT.")
+   If AScan({1, 2, 3, 4, 5, 6}, aContexto[AACBS_TIPO]) == 0
+      AACBSExibirResumo("Selecione uma familia AACBS de 1 a 6.")
       Return .F.
    Endif
    If lDownload
@@ -406,6 +412,43 @@ Function AACBSConfirmarDarf(aContexto, cOperacao)
    ? "Sem pagamento automatico. Se o resultado for incerto, reconciliar antes de repetir."
    nTecla := Inkey(0)
 Return nTecla == Asc("S") .or. nTecla == Asc("s")
+
+Function AACBSConsultarPorBase(aContexto, nTipo, cOperacao, cFamilia)
+   Local oConfiguracao, oXml, oServico, oRetorno, oErro
+   Local nEtapa := 1, nHRESULT := 0
+
+   AACBSLimparAbertura(aContexto, nTipo)
+   If !AACBSValidarContexto(aContexto, .F.)
+      Return NIL
+   Endif
+   Try
+      oConfiguracao := AACBSCriarConfiguracao(aContexto, .T.)
+      If ValType(oConfiguracao) == "O"
+         nEtapa := 2
+         oXml := CreateObject("Unimake.Business.DFe.Xml.AACBS." + cOperacao)
+         oXml:Versao := "1.00"
+         oXml:Cnpj := aContexto[AACBS_CNPJ]
+         oXml:UrlRetorno := ""
+         nEtapa := 3
+         oServico := CreateObject("Unimake.Business.DFe.Servicos.AACBS." + cOperacao)
+         nEtapa := 4
+         nHRESULT := AACBSExecutar(oServico, oXml, oConfiguracao)
+         If nHRESULT != 0
+            Break(nHRESULT)
+         Endif
+         nEtapa := 5
+         aContexto[AACBS_XML] := oServico:RetornoWSString
+         oRetorno := oServico:Result
+         If ValType(oRetorno:TiqueteSolicitacao) == "C"
+            aContexto[AACBS_TIQUETE] := oRetorno:TiqueteSolicitacao
+         Endif
+         nEtapa := 6
+         AACBSExibirRetorno(oServico, aContexto, "Abertura de " + cFamilia + ": guarde o tiquete, a base e a familia.")
+      Endif
+   Catch oErro
+      AACBSExibirFalha(oErro, nEtapa, !Empty(aContexto[AACBS_XML]), nHRESULT)
+   End
+Return NIL
 
 Function AACBSLimparAbertura(aContexto, nTipo)
    aContexto[AACBS_TIPO] := nTipo

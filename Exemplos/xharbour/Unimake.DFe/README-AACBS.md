@@ -15,7 +15,8 @@ equivalente.
   registrada para a arquitetura do executável. O Builder deste projeto gera
   executável de 32 bits. Instalar somente o pacote NuGet da versão .NET não
   registra os ProgIDs usados por `CreateObject`.
-- Dependências correspondentes à mesma versão da DLL instalada.
+- Versão da DLL que aceite NI de oito ou 14 dígitos nos arquivos de pagamentos
+  e recolhimentos, com as dependências correspondentes.
 - Client ID e Client Secret habilitados para as operações escolhidas no Beta.
   O consumo OAuth mostrado aqui não carrega certificado digital.
 - Para salvar o retorno pelo menu, o componente Windows `ADODB.Stream`, usado
@@ -73,6 +74,8 @@ funcionar. Cada cenário roda em um processo separado. A cópia e o log ficam em
 | `AACBSAutenticar.prg` | Diagnóstico opcional de autenticação. Não exibe nem grava o token. |
 | `AACBSConsultarDebitos.prg` | Abre a solicitação de débitos e recebe o tíquete. |
 | `AACBSConsultarCreditos.prg` | Abre a solicitação de créditos e recebe o tíquete. |
+| `AACBSConsultarPagamentos.prg` | Abre a consulta de pagamentos e recebe o tíquete. |
+| `AACBSConsultarRecolhimentos.prg` | Abre a consulta de recolhimentos e recebe o tíquete. |
 | `AACBSGerarDarfAdquirente.prg` | Abre a solicitação de DARF do adquirente (RAD) e recebe tíquete/TEA. |
 | `AACBSGerarDarfContribuinte.prg` | Abre a solicitação de DARF do contribuinte (PCONT) e recebe tíquete/TEA. |
 | `AACBSConsultarSituacao.prg` | Consulta o processamento do tíquete. |
@@ -97,13 +100,15 @@ HTTP, Basic, Bearer ou JSON por conta própria.
    **oito dígitos**, incluindo zeros iniciais, e a família conforme a tabela
    abaixo. Para uma abertura nova, deixe tíquete e link vazios. A tela
    não chama a API ao receber os dados e não reduz um CNPJ de 14 para oito dígitos.
-3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar DARF RAD
-   (adquirente)** ou **Solicitar DARF PCONT (contribuinte)**. Para DARF,
+3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar pagamentos**,
+   **Solicitar recolhimentos**, **Solicitar DARF RAD (adquirente)** ou
+   **Solicitar DARF PCONT (contribuinte)**. Para DARF,
    informe os dados e confirme explicitamente a abertura; a opção inicial é
    **Não**. As aberturas são assíncronas: um retorno HTTP 201 entrega tíquete e
    estimativa de atendimento (TEA). O DARF final será obtido nas etapas seguintes.
-   Em caso de sucesso, o exemplo guarda o tíquete e a família e limpa o link
-   anterior. Não repita a abertura para procurar seu resultado.
+   Ao abrir pagamentos ou recolhimentos, o exemplo limpa tíquete, URL, expiração
+   e XML anteriores. O novo tíquete fica associado à base e à família do pedido.
+   Para acompanhar um pedido existente, use o tíquete que ele retornou.
 4. Escolha **Consultar situação** com o mesmo tíquete. Se o processamento ainda
    estiver pendente, aguarde antes de fazer uma nova consulta. O exemplo não
    executa polling ou repetição automática.
@@ -118,6 +123,8 @@ HTTP, Basic, Bearer ou JSON por conta própria.
 | --- | --- | --- |
 | `1` | Débitos | `retArquivoDebitos` / `ArquivoDebitos` |
 | `2` | Créditos | `retArquivoCreditos` / `ArquivoCreditos` |
+| `3` | Pagamentos | `retArquivoPagamentos` / `ArquivoPagamentos` |
+| `4` | Recolhimentos | `retArquivoRecolhimentos` / `ArquivoRecolhimentos` |
 | `5` | RAD: DARF do adquirente | `retArquivoDarfAdquirente` / `ArquivoDarfAdquirente` |
 | `6` | PCONT: DARF do contribuinte | `retArquivoDarfContribuinte` / `ArquivoDarfContribuinte` |
 
@@ -125,6 +132,9 @@ Guarde a família COM e a base no contexto original. Situação e link enviam
 somente o tíquete; o download envia base, família e tíquete. Cada escolha do
 operador executa uma etapa; o menu
 não faz polling, retentativas nem encadeia novas requisições automaticamente.
+O `ni` no XML de pagamentos e recolhimentos pode ter oito ou 14 dígitos. O
+exemplo preserva esse texto integralmente, com os zeros iniciais. O `cnpj`
+do pedido de abertura e do contexto de download usa oito dígitos.
 
 ### Dados para RAD e PCONT
 
@@ -258,7 +268,7 @@ preservados. Outro diretório do compilador pode ser indicado em
 não executa `menu.exe` nem instancia objetos COM.
 
 Os BATs de compilação existentes abrem `menu.exe` depois do build. Para a
-compilação isolada, use o script acima. Os nove módulos AACBS estão em
+compilação isolada, use o script acima. Os onze módulos AACBS estão em
 `menu.exe.xbp` e `menu.hbp`. O `menu.hbp` mantém uma lista histórica incompleta
 frente ao menu atual, inclusive referências a módulos ausentes; use o XBP para
 compilar o menu completo. O `menu.bc` histórico não foi adaptado para RAD/PCONT.
@@ -275,7 +285,7 @@ Para compilar e executar somente os testes offline, no diretório deste exemplo:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Testes\Testar-AACBSOffline.ps1
 ```
 
-O runner compila os mesmos nove fontes AACBS com fábricas COM, exibição e
+O runner compila os mesmos onze fontes AACBS com fábricas COM, exibição e
 `OleError` substituídos na compilação, confere a substituição antes de executar
 e grava os artefatos em `.local`, ignorado pelo Git. Não executa `Menu.prg` nem
 os BATs existentes.
@@ -291,10 +301,9 @@ de 612 caracteres enviada por `Keyboard` e recebida por `Inkey` real. Confere
 igualdade integral, escapes e parâmetros repetidos até o download simulado,
 além de Backspace após 255 caracteres, Enter vazio e cancelamento por Esc.
 
-Pagamentos e recolhimentos permanecem fora deste submenu. Os exemplos RAD e
-PCONT demonstram o contrato assíncrono da DLL; a qualificação real dos serviços
-e suas pendências continuam registradas no plano AACBS. O AACBS não inclui
-conversão TXT, FTP ou impressão UniDANFE.
+Os testes de pagamentos e recolhimentos executam abertura, situação, link e
+download em chamadas simuladas separadas. A regressão confere o CNPJ base com
+zeros iniciais no pedido e o XML integral com NI de oito e 14 dígitos.
 
 ### Validação desta adaptação — 09/12/2026
 
