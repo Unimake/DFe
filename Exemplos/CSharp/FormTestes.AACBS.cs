@@ -29,7 +29,7 @@ namespace TreinamentoDLL
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             await ExecutarAACBS(
-                () => ExemploAACBS.Autenticar(ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.Autenticar(ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno => txtAACBSRetorno.Text = (retorno.HttpStatusCode == 0
                     ? "Token reutilizado do cache; nenhuma chamada HTTP."
                     : "Autenticação: HTTP " + (int)retorno.HttpStatusCode) +
@@ -45,7 +45,7 @@ namespace TreinamentoDLL
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Debitos);
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarDebitos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarDebitos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Debitos);
@@ -60,7 +60,7 @@ namespace TreinamentoDLL
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Creditos);
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarCreditos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarCreditos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Creditos);
@@ -75,7 +75,7 @@ namespace TreinamentoDLL
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Pagamentos);
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarPagamentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarPagamentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Pagamentos);
@@ -90,7 +90,7 @@ namespace TreinamentoDLL
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Recolhimentos);
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarRecolhimentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarRecolhimentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Recolhimentos);
@@ -110,10 +110,10 @@ namespace TreinamentoDLL
             if (!ConfirmarAberturaDarfAACBS("RAD — adquirente", cnpj, parcial)) return;
             PrepararAberturaAACBS(TipoConsultaAACBS.DarfAdquirente);
             await ExecutarAACBS(
-                () => ExemploAACBS.GerarDarfAdquirente(cnpj, LerLinhasAACBS(chaves),
+                diagnostico => ExemploAACBS.GerarDarfAdquirente(cnpj, LerLinhasAACBS(chaves),
                     parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
                     parcial ? LerLinhasAACBS(valores).Select(LerValorParcialAACBS) : null,
-                    ExemploAACBS.CriarConfiguracao(id, segredo)),
+                    ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfAdquirente);
@@ -134,10 +134,10 @@ namespace TreinamentoDLL
             if (!ConfirmarAberturaDarfAACBS("PCONT — contribuinte; PA " + pa, cnpj, parcial)) return;
             PrepararAberturaAACBS(TipoConsultaAACBS.DarfContribuinte);
             await ExecutarAACBS(
-                () => ExemploAACBS.GerarDarfContribuinte(cnpj, pa,
+                diagnostico => ExemploAACBS.GerarDarfContribuinte(cnpj, pa,
                     parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
                     parcial ? (decimal?)LerValorParcialAACBS(valor) : null,
-                    ExemploAACBS.CriarConfiguracao(id, segredo)),
+                    ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfContribuinte);
@@ -178,7 +178,7 @@ namespace TreinamentoDLL
             var segredo = txtAACBSClientSecret.Text;
             var tiquete = txtAACBSTiquete.Text;
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarSituacao(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarSituacao(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno => ExibirRetornoAACBS(retorno,
                     "Situação: " + retorno.Result.Situacao + ". Consulte o link quando a situação for Concluida."));
         }
@@ -192,7 +192,7 @@ namespace TreinamentoDLL
             txtAACBSUrlAssinada.Clear();
             txtAACBSExpiracao.Clear();
             await ExecutarAACBS(
-                () => ExemploAACBS.ConsultarLink(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                diagnostico => ExemploAACBS.ConsultarLink(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
                 retorno =>
                 {
                     txtAACBSUrlAssinada.Text = retorno.Result.UrlAssinada ?? string.Empty;
@@ -209,7 +209,7 @@ namespace TreinamentoDLL
             var url = txtAACBSUrlAssinada.Text;
             var expiraEm = txtAACBSExpiracao.Text;
             await ExecutarAACBS(
-                () => ExemploAACBS.BaixarArquivo(tipo, cnpj, tiquete, url, expiraEm),
+                diagnostico => ExemploAACBS.BaixarArquivo(tipo, cnpj, tiquete, url, expiraEm, diagnostico),
                 retorno => ExibirRetornoAACBS(retorno,
                     tipo == TipoConsultaAACBS.DarfAdquirente || tipo == TipoConsultaAACBS.DarfContribuinte
                         ? "Arquivo final DARF. Confira cdRetorno e os grupos presentes; HTTP 200 sozinho não confirma geração. O exemplo não baixa PDF nem efetua pagamento."
@@ -264,22 +264,23 @@ namespace TreinamentoDLL
         }
 
         // Cada clique executa somente o serviço escolhido. A tela não consulta situação em loop.
-        private async Task ExecutarAACBS<T>(Func<T> executar, Action<T> exibir, bool abertura = false)
+        private async Task ExecutarAACBS<T>(Func<DiagnosticoAACBS, T> executar, Action<T> exibir, bool abertura = false)
         {
             if (executandoAACBS) return;
             executandoAACBS = true;
             ultimoXmlAACBS = null;
             txtAACBSRetorno.Text = "Executando a operação solicitada...";
             AlterarControlesAACBS(false);
+            var diagnostico = new DiagnosticoAACBS(); // Nunca reutilize o HTTP de outro clique.
             try
             {
-                var retorno = await Task.Run(executar);
+                var retorno = await Task.Run(() => executar(diagnostico));
                 if (!IsDisposed && !Disposing) exibir(retorno);
             }
             catch (AACBSAutenticacaoException ex)
             {
                 if (!IsDisposed && !Disposing)
-                    txtAACBSRetorno.Text = "Falha na autenticação auxiliar. HTTP OAuth: " + (int)ex.HttpStatusCode +
+                    txtAACBSRetorno.Text = diagnostico.FormatarFalha(ex, abertura) +
                         Environment.NewLine + "Código OAuth: " + (ex.CodigoOAuth ?? "não informado/reconhecido") +
                         Environment.NewLine + "A operação fiscal não foi enviada.";
             }
@@ -287,15 +288,11 @@ namespace TreinamentoDLL
             {
                 if (!IsDisposed && !Disposing) txtAACBSRetorno.Text = ex.Message + Environment.NewLine + "Nenhuma solicitação foi enviada.";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Não use ex.ToString(): exceções técnicas podem conter URLs assinadas ou dados remotos.
                 if (!IsDisposed && !Disposing)
-                    txtAACBSRetorno.Text = "Não foi possível concluir a operação. Confira os campos, o ambiente e o acesso à rede. " +
-                        "Nenhuma repetição automática foi realizada. A falha técnica não confirma credencial inválida. " +
-                        (abertura
-                            ? "A abertura pode ter sido processada mesmo sem recibo. Reconcilie a tentativa antes de reenviar; um tíquete de outra solicitação não comprova seu resultado."
-                            : "Preserve o tíquete e o contexto da solicitação para retomar.");
+                    txtAACBSRetorno.Text = diagnostico.FormatarFalha(ex, abertura);
             }
             finally
             {
