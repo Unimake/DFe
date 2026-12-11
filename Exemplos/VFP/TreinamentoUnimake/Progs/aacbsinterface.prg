@@ -29,6 +29,8 @@ DEFINE CLASS AACBSPainel AS Container
         This.Controle("cmbFamilia", "AACBSFamilia", "", 478, 102, 280, 26)
         This.cmbFamilia.AddItem("Debitos (1)")
         This.cmbFamilia.AddItem("Creditos (2)")
+        This.cmbFamilia.AddItem("Pagamentos (3)")
+        This.cmbFamilia.AddItem("Recolhimentos (4)")
         This.cmbFamilia.AddItem("DARF adquirente - RAD (5)")
         This.cmbFamilia.AddItem("DARF contribuinte - PCONT (6)")
         This.cmbFamilia.ListIndex = 1
@@ -62,9 +64,11 @@ DEFINE CLASS AACBSPainel AS Container
         This.Controle("lblValorParcial", "Label", "Valor parcial (texto):", 606, 238, 150, 23)
         This.Controle("txtValorParcial", "AACBSTexto", "", 768, 234, 200, 26)
         This.Botao("btnDarfContribuinte", "1. Gerar DARF contribuinte (PCONT)", "darfcontribuinte", 606, 290, 320)
-        This.Botao("btnAutenticar", "Testar autenticacao", "autenticar", 12, 332, 200)
-        This.Botao("btnDebitos", "1. Solicitar debitos", "debitos", 224, 332, 200)
-        This.Botao("btnCreditos", "1. Solicitar creditos", "creditos", 436, 332, 200)
+        This.Botao("btnAutenticar", "Testar autenticacao", "autenticar", 12, 332, 166)
+        This.Botao("btnDebitos", "1. Solicitar debitos", "debitos", 188, 332, 166)
+        This.Botao("btnCreditos", "1. Solicitar creditos", "creditos", 364, 332, 166)
+        This.Botao("btnPagamentos", "1. Solicitar pagamentos", "pagamentos", 540, 332, 166)
+        This.Botao("btnRecolhimentos", "1. Solicitar recolhimentos", "recolhimentos", 716, 332, 166)
 
         This.Controle("lblTiquete", "Label", "Tiquete original:", 12, 376, 140, 23)
         This.Controle("txtTiquete", "AACBSTextoContexto", "", 160, 372, This.Width - 184, 26)
@@ -197,19 +201,8 @@ DEFINE CLASS AACBSPainel AS Container
         loContexto.ClientSecret = This.txtClientSecret.Value
         loContexto.Cnpj = This.txtCnpj.Value
         loContexto.Tiquete = This.txtTiquete.Value
-        * O indice visual nao e o enum COM: as familias DARF sao 5 e 6.
-        DO CASE
-        CASE This.cmbFamilia.ListIndex = 1
-            loContexto.TipoConsulta = 1
-        CASE This.cmbFamilia.ListIndex = 2
-            loContexto.TipoConsulta = 2
-        CASE This.cmbFamilia.ListIndex = 3
-            loContexto.TipoConsulta = 5
-        CASE This.cmbFamilia.ListIndex = 4
-            loContexto.TipoConsulta = 6
-        OTHERWISE
-            loContexto.TipoConsulta = 0
-        ENDCASE
+        * O combo segue a ordem do enum COM. Sem selecao, ListIndex vale zero.
+        loContexto.TipoConsulta = This.cmbFamilia.ListIndex
         loContexto.UrlAssinada = This.txtUrl.Value
         loContexto.UrlAssinadaExpiraEm = This.txtExpiracao.Value
         loContexto.ChavesDFE = This.ColecaoLinhas(This.txtChavesDFE.Value)
@@ -297,8 +290,26 @@ DEFINE CLASS AACBSPainel AS Container
         ENDIF
     ENDPROC
 
+    FUNCTION FamiliaDaAbertura(tcOperacao)
+        DO CASE
+        CASE m.tcOperacao == "debitos"
+            RETURN 1
+        CASE m.tcOperacao == "creditos"
+            RETURN 2
+        CASE m.tcOperacao == "pagamentos"
+            RETURN 3
+        CASE m.tcOperacao == "recolhimentos"
+            RETURN 4
+        CASE m.tcOperacao == "darfadquirente"
+            RETURN 5
+        CASE m.tcOperacao == "darfcontribuinte"
+            RETURN 6
+        ENDCASE
+        RETURN 0
+    ENDFUNC
+
     PROCEDURE Executar(tcOperacao)
-        LOCAL loContexto, loRetorno, loErro, loDiagnostico, lnMouse
+        LOCAL loContexto, loRetorno, loErro, loDiagnostico, lnMouse, lnFamilia
         IF This.lExecutando
             RETURN
         ENDIF
@@ -306,7 +317,8 @@ DEFINE CLASS AACBSPainel AS Container
             This.SalvarXML()
             RETURN
         ENDIF
-        IF m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+        lnFamilia = This.FamiliaDaAbertura(m.tcOperacao)
+        IF INLIST(m.lnFamilia, 5, 6)
             IF NOT This.ConfirmarGeracao(m.tcOperacao)
                 RETURN
             ENDIF
@@ -320,13 +332,13 @@ DEFINE CLASS AACBSPainel AS Container
         loDiagnostico = .NULL.
         TRY
             loDiagnostico = NEWOBJECT("AACBSDiagnostico", "aacbscomum.prg")
-            loContexto = This.LerContexto(m.tcOperacao)
-            loContexto.Diagnostico = m.loDiagnostico
-            IF m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
-                * Somente apos confirmar: um tiquete anterior nao identifica esta abertura.
+            IF m.lnFamilia > 0
+                * Um tiquete anterior nao identifica esta abertura.
                 This.txtTiquete.Value = ""
                 This.LimparLink()
             ENDIF
+            loContexto = This.LerContexto(m.tcOperacao)
+            loContexto.Diagnostico = m.loDiagnostico
             IF m.tcOperacao == "link"
                 This.LimparLink()
             ENDIF
@@ -337,6 +349,10 @@ DEFINE CLASS AACBSPainel AS Container
                 loRetorno = AACBSConsultarDebitos(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "creditos"
                 loRetorno = AACBSConsultarCreditos(m.loContexto, This.oFabrica)
+            CASE m.tcOperacao == "pagamentos"
+                loRetorno = AACBSConsultarPagamentos(m.loContexto, This.oFabrica)
+            CASE m.tcOperacao == "recolhimentos"
+                loRetorno = AACBSConsultarRecolhimentos(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "darfadquirente"
                 loRetorno = AACBSGerarDarfAdquirente(m.loContexto, This.oFabrica)
             CASE m.tcOperacao == "darfcontribuinte"
@@ -421,8 +437,7 @@ DEFINE CLASS AACBSPainel AS Container
             m.lcRotuloHTTP + m.lcHTTP + m.lcNL + ;
             "A etapa indica onde ocorreu a falha local; nao confirma se houve envio ou processamento remoto. " + ;
             "Uma falha tecnica nao confirma credencial invalida. Nenhuma repeticao automatica foi realizada."
-        IF m.tcOperacao == "debitos" OR m.tcOperacao == "creditos" OR ;
-            m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
+        IF This.FamiliaDaAbertura(m.tcOperacao) > 0
             This.txtRetorno.Value = This.txtRetorno.Value + m.lcNL + ;
                 "A abertura pode ter sido processada. Um tiquete de outra solicitacao nao identifica esta tentativa. " + ;
                 "Reconcilie o pedido antes de reenviar."
@@ -430,7 +445,7 @@ DEFINE CLASS AACBSPainel AS Container
     ENDPROC
 
     PROCEDURE MostrarResultado(toRetorno, tcOperacao)
-        LOCAL lcResumo, lcCodigo, lcSituacao, lcOrientacao
+        LOCAL lcResumo, lcCodigo, lcSituacao, lcOrientacao, lnFamilia
         IF m.tcOperacao == "autenticar"
             IF m.toRetorno.HttpStatusCode = 0
                 lcResumo = "Token reutilizado do cache; nenhuma chamada HTTP."
@@ -447,22 +462,10 @@ DEFINE CLASS AACBSPainel AS Container
                 "Token e XML de autenticacao nao sao exibidos nem salvos."
             RETURN
         ENDIF
-        IF m.tcOperacao == "debitos" OR m.tcOperacao == "creditos" OR ;
-            m.tcOperacao == "darfadquirente" OR m.tcOperacao == "darfcontribuinte"
-            IF NOT EMPTY(m.toRetorno.Tiquete)
-                This.txtTiquete.Value = m.toRetorno.Tiquete
-                DO CASE
-                CASE m.tcOperacao == "debitos"
-                    This.cmbFamilia.ListIndex = 1
-                CASE m.tcOperacao == "creditos"
-                    This.cmbFamilia.ListIndex = 2
-                CASE m.tcOperacao == "darfadquirente"
-                    This.cmbFamilia.ListIndex = 3 && TipoConsulta COM = 5.
-                CASE m.tcOperacao == "darfcontribuinte"
-                    This.cmbFamilia.ListIndex = 4 && TipoConsulta COM = 6.
-                ENDCASE
-                This.LimparLink()
-            ENDIF
+        lnFamilia = This.FamiliaDaAbertura(m.tcOperacao)
+        IF m.lnFamilia > 0 AND NOT EMPTY(m.toRetorno.Tiquete)
+            This.txtTiquete.Value = m.toRetorno.Tiquete
+            This.cmbFamilia.ListIndex = m.lnFamilia
         ENDIF
         IF m.tcOperacao == "link"
             This.txtUrl.Value = m.toRetorno.UrlAssinada

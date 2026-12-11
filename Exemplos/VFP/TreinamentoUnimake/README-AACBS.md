@@ -6,16 +6,17 @@ mais recentes de CIOT e dos demais documentos. As pastas `APP` e `APP2` mantêm
 outros exemplos e não são os pontos de entrada desta implementação.
 
 O formulário principal contém as abas **Demais documentos**, com os 61 botões
-anteriores, e **AACBS**, com consultas de débitos/créditos e geração assíncrona
-de DARF RAD/PCONT. Criar a tela não autentica nem abre uma solicitação. Os
-exemplos usam chamadas COM da DLL, como os demais programas do projeto.
+anteriores, e **AACBS**, com consultas de débitos, créditos, pagamentos e
+recolhimentos, além da geração assíncrona de DARF RAD/PCONT. Os exemplos usam
+chamadas COM da DLL, como os demais programas do projeto.
 
 ## Instalação necessária
 
 Visual FoxPro 9 é um aplicativo de **32 bits**. Instale e registre a versão
 INTEROP/COM da Unimake.DFe para **x86**, com suas dependências, em versão que
-contenha as classes AACBS de RAD e PCONT e os respectivos auxiliares COM. Ter
-somente o pacote NuGet ou o registro COM de 64 bits não disponibiliza os ProgIDs
+contenha as classes AACBS das consultas e de RAD/PCONT e os respectivos
+auxiliares COM. Ter somente o pacote NuGet ou o registro COM de 64 bits não
+disponibiliza os ProgIDs
 ao FoxPro. O exemplo não registra DLLs nem modifica a
 instalação de outros aplicativos.
 
@@ -33,13 +34,15 @@ o exemplo não carrega certificado digital.
 | `aacbsautenticar.prg` | `AACBSAutenticar`: diagnóstico opcional da autenticação, com HTTP, código OAuth sanitizado e indicação de token utilizável. |
 | `aacbsconsultardebitos.prg` | `AACBSConsultarDebitos`: abre uma solicitação de débitos e recebe seu tíquete. |
 | `aacbsconsultarcreditos.prg` | `AACBSConsultarCreditos`: abre uma solicitação de créditos e recebe seu tíquete. |
+| `aacbsconsultarpagamentos.prg` | `AACBSConsultarPagamentos` (API03) abre uma solicitação de pagamentos e recebe seu tíquete. |
+| `aacbsconsultarrecolhimentos.prg` | `AACBSConsultarRecolhimentos` (API04) abre uma solicitação de recolhimentos e recebe seu tíquete. |
 | `aacbsgerardarfadquirente.prg` | `AACBSGerarDarfAdquirente`: abre uma solicitação RAD para um lote de chaves DF-e. |
 | `aacbsgerardarfcontribuinte.prg` | `AACBSGerarDarfContribuinte`: abre uma solicitação PCONT para um período de apuração. |
 | `aacbsconsultarsituacao.prg` | `AACBSConsultarSituacao`: consulta o processamento do tíquete original. |
 | `aacbsconsultarlink.prg` | `AACBSConsultarLink`: obtém a URL assinada e sua expiração. |
 | `aacbsbaixararquivo.prg` | `AACBSBaixarArquivo`: baixa o arquivo e recebe o XML convertido e validado pela DLL. |
 
-São sete operações de negócio e um diagnóstico opcional de autenticação.
+São nove operações de negócio e um diagnóstico opcional de autenticação.
 **Salvar XML de retorno** é uma gravação local solicitada pelo usuário.
 `aacbscomum.prg` contém contexto, resultado, configuração e funções auxiliares.
 `aacbsinterface.prg` contém o painel e seus controles. Cada programa cria os
@@ -57,10 +60,12 @@ Não há implementação própria de HTTP, Basic ou Bearer no exemplo.
    transportados integralmente, sem aplicar `TRIM` às credenciais.
 2. Informe o **CNPJ base da matriz com oito dígitos**, preservando zeros iniciais.
    Um CNPJ completo de 14 dígitos é rejeitado, sem truncamento.
-3. Para consultas, clique em **Solicitar débitos** ou **Solicitar créditos**.
+3. Clique no botão da consulta desejada entre **Solicitar débitos**,
+   **Solicitar créditos**, **Solicitar pagamentos** e **Solicitar recolhimentos**.
    Para DARF, preencha o bloco RAD ou PCONT conforme a próxima seção e confirme
-   a abertura. O retorno inicial é um recibo; o arquivo será obtido em outra
-   etapa. Em uma abertura bem-sucedida, a tela preenche o tíquete e a família.
+   a abertura. A tela limpa o tíquete, a URL e a expiração anteriores e mantém
+   o CNPJ base informado. Quando recebe o recibo, preenche o tíquete e a família
+   da nova solicitação.
 4. Consulte a situação do mesmo tíquete. Se ainda estiver pendente ou em
    processamento, aguarde antes de consultar novamente. Quando estiver
    `CONCLUIDA`, consulte o link.
@@ -74,17 +79,32 @@ Não há implementação própria de HTTP, Basic ou Bearer no exemplo.
 | --- | --- | --- |
 | Débitos | `1` | `retArquivoDebitos` |
 | Créditos | `2` | `retArquivoCreditos` |
+| Pagamentos | `3` | `retArquivoPagamentos` |
+| Recolhimentos | `4` | `retArquivoRecolhimentos` |
 | DARF adquirente / RAD | `5` | `retArquivoDarfAdquirente` |
 | DARF contribuinte / PCONT | `6` | `retArquivoDarfContribuinte` |
 
-O download deste exemplo aceita somente as famílias `1`, `2`, `5` e `6`.
-Situação e link continuam sendo consultas explícitas do tíquete original;
-a família é preservada para selecionar o arquivo correto no download.
+As etapas de situação e link usam o tíquete original. A família acompanha o
+contexto para selecionar o ramo correto no download.
 
 Cada clique executa apenas a etapa escolhida. As chamadas são síncronas e os
 controles ficam bloqueados durante a execução. Não há polling, retentativas ou
 abertura automática de outra solicitação. Abrir novamente pode consumir limites
 e avançar o fluxo incremental: guarde o tíquete antes de fazer isso.
+
+## Interpretar os arquivos de pagamentos e recolhimentos
+
+O campo `cnpj` do pedido é sempre o CNPJ base com oito dígitos em texto.
+O campo `ni` no arquivo de pagamentos ou recolhimentos pode vir com oito ou
+quatorze dígitos. A DLL preserva a identificação completa e verifica se a
+raiz corresponde à base do pedido. A tela mantém o XML retornado pela DLL
+com os zeros iniciais, as composições e os valores zero explícitos. Para
+retomar o download, use a base original do pedido no campo CNPJ.
+
+A lista `apuracao` agrupa os registros pela data de arrecadação. Em pagamentos,
+os itens podem ser RAD ou PCONT. Em recolhimentos, a identificação do fornecedor
+vem em cada item de `composicao`. Confira o XML recebido antes de percorrer os
+respectivos grupos tipados. [Contratos das consultas](../../../docsplan/aacbs/contratos/CONSULTAS.md)
 
 ## Abrir um DARF RAD ou PCONT
 
@@ -153,10 +173,9 @@ Esse diagnóstico é opcional nas funções sem tela: atribua ao contexto um
 `Etapa`, `HttpStatusCode` e `CodigoVFP`. Contextos anteriores sem essa propriedade
 continuam aceitos.
 
-Se uma abertura de débitos, créditos, RAD ou PCONT falhar, preserve os registros
-e reconcilie a tentativa antes de repetir o POST. A falha pode ocorrer após processamento
-remoto. Um tíquete de outra solicitação que permaneça nos campos da tela não
-identifica essa tentativa; mantenha a família original do tíquete.
+Se uma abertura de consulta ou DARF falhar, preserve os registros e reconcilie
+a tentativa antes de repetir o POST. A falha pode ocorrer após o processamento
+remoto. Ao retomar uma solicitação identificada, informe a família do tíquete.
 O exemplo não consulta `ThrowHelper` para diagnosticar a falha e não exibe
 `Message`, `Details`, corpo remoto ou cabeçalhos.
 
@@ -235,6 +254,14 @@ loRetorno = AACBSConsultarCreditos(loContexto)
 * Conferir loRetorno.HttpStatusCode e os erros de negocio em loRetorno.Xml.
 * Guardar loRetorno.Tiquete antes de passar a consulta de situacao.
 ```
+
+Para pagamentos e recolhimentos, chame `AACBSConsultarPagamentos(loContexto)`
+ou `AACBSConsultarRecolhimentos(loContexto)`, respectivamente. Guarde
+`loRetorno.Tiquete` com a base original e `TipoConsulta = 3` ou `4`. Para
+continuar, informe `Tiquete` no contexto e chame `AACBSConsultarSituacao`.
+Quando `Situacao = 3` (`CONCLUIDA`), chame `AACBSConsultarLink` e copie
+`UrlAssinada` e `UrlAssinadaExpiraEm` do resultado para o contexto antes de
+chamar `AACBSBaixarArquivo`.
 
 Para RAD parcial, as listas do contexto são `Collection` nativas do VFP, com
 índices de **1 a `Count`**. Preencha uma chave e um valor textual em cada posição:
@@ -316,6 +343,10 @@ autenticação e cache, whitelist OAuth com comparação exata, URL acima de 255
 expiração integral/opcional, CNPJ base, retorno vazio, gravação UTF-8 e mensagens
 sanitizadas. Também abre o formulário SCX real, ativa a aba AACBS e confere os
 limites do painel e a preservação dos 61 botões anteriores, sem acioná-los.
+O ciclo de pagamentos e recolhimentos usa os quatro botões em sequência e
+confere uma execução por clique. Os retornos simulados cobrem `ni` de oito e
+quatorze dígitos com zeros iniciais, zeros monetários explícitos, XML integral
+na exibição e na gravação e rejeições que limpam o tíquete anterior.
 As regressões de entrada interativa inserem texto com `SelText` e trocam o foco
 antes de verificar os valores recebidos pela configuração e pelos modelos.
 Cobrem credenciais curtas e acima de 1.024 caracteres, símbolos e espaços
@@ -338,7 +369,5 @@ atual. A compilação do projeto completo pode depender de bibliotecas externas
 do ambiente VFP; preserve as referências existentes no PJX e mantenha os
 artefatos de validação na cópia isolada.
 
-Este exemplo inclui a abertura e a continuidade assíncrona de RAD/PCONT, sem
-chamadas reais necessárias à validação offline. Consultas de pagamentos e
-recolhimentos, pagamento de DARF, download de PDF, conversão TXT, FTP e impressão
-pelo UniDANFE ficam fora deste fluxo.
+A validação offline cobre as consultas e o fluxo assíncrono de RAD/PCONT. O fluxo
+demonstrado termina com o XML retornado pela DLL.

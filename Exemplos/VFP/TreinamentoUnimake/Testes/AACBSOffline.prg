@@ -10,6 +10,7 @@ TRY
    loTeste.TestarValidacoes()
    loTeste.TestarValidacoesDARF()
    loTeste.TestarInterface(tcResultado)
+   loTeste.TestarInterfaceConsultasFinanceiras(tcResultado)
    loTeste.TestarInterfaceDARF()
    loTeste.TestarEntradaInterativa()
    loTeste.TestarDiagnosticoSeguro()
@@ -322,7 +323,7 @@ DEFINE CLASS AACBSTestes AS Custom
          llCapturada = .T.
       ENDTRY
       THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0, "Base nao numerica rejeitada antes de COM")
-      FOR lnFamilia = 3 TO 4
+      FOR lnFamilia = 0 TO 7 STEP 7
          loContexto = THIS.Contexto()
          loContexto.TipoConsulta = lnFamilia
          loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
@@ -332,7 +333,7 @@ DEFINE CLASS AACBSTestes AS Custom
          CATCH TO loErro
             llCapturada = .T.
          ENDTRY
-         THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0, "Familia pendente rejeitada antes de COM")
+         THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0, "Familia fora do contrato rejeitada antes de COM")
       ENDFOR
       loContexto = THIS.Contexto()
       loContexto.ClientSecret = ""
@@ -556,6 +557,111 @@ DEFINE CLASS AACBSTestes AS Custom
       THIS.Conferir(NOT loPainel.btnSalvar.Enabled AND NOT loPainel.lExecutando, "UI falha restaura controles sem XML")
    ENDPROC
 
+   PROCEDURE TestarInterfaceConsultasFinanceiras(tcResultado)
+      LOCAL loPainel, loContexto, loFabrica, loBotao, loModelo, lnFamilia, lnDigitos
+      LOCAL lcServico, lcNome, lcTiquete, lcNi, lcXml, lcArquivo, lcResumo
+      loPainel = NEWOBJECT("AACBSPainel", "aacbsinterface.prg")
+      loContexto = THIS.Contexto()
+      loPainel.txtClientID.Value = loContexto.ClientID
+      loPainel.txtClientSecret.Value = loContexto.ClientSecret
+      loPainel.txtCnpj.Value = loContexto.Cnpj
+      FOR lnFamilia = 3 TO 4
+         lcNome = IIF(lnFamilia = 3, "Pagamentos", "Recolhimentos")
+         lcServico = "Consultar" + lcNome
+         lcTiquete = "TIQUETE-" + UPPER(lcNome)
+         loBotao = GETPEM(loPainel, "btn" + lcNome)
+         FOR lnDigitos = 8 TO 14 STEP 6
+            lcNi = IIF(lnDigitos = 8, "00000001", "00000001000100")
+            loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+            loFabrica.Cenario = "consulta_financeira"
+            loFabrica.NiArquivo = lcNi
+            loPainel.oFabrica = loFabrica
+            loPainel.cmbFamilia.ListIndex = 2
+            loPainel.txtTiquete.Value = loContexto.Tiquete
+            loPainel.txtUrl.Value = loContexto.UrlAssinada
+            loPainel.txtExpiracao.Value = loContexto.UrlAssinadaExpiraEm
+            loBotao.Click()
+            THIS.ConferirChamada(loFabrica, lcServico)
+            THIS.Conferir(loFabrica.Criacoes = 3 AND loFabrica.Confirmacoes = 0, "Consulta financeira abre sem autenticacao separada ou confirmacao DARF")
+            THIS.Conferir(loFabrica.UltimoModelo.Cnpj == "00000001" AND loFabrica.UltimoModelo.UrlRetorno == "", ;
+               "Consulta financeira envia base textual com zeros e URL de webhook vazia")
+            THIS.Conferir(loFabrica.UltimaConfiguracao.ClientID == loContexto.ClientID AND ;
+               loFabrica.UltimaConfiguracao.ClientSecret == loContexto.ClientSecret, "Consulta financeira preserva credenciais")
+            THIS.Conferir(loPainel.cmbFamilia.ListIndex = lnFamilia AND loPainel.txtTiquete.Value == lcTiquete AND ;
+               loPainel.txtCnpj.Value == "00000001", "Abertura guarda familia, tiquete novo e base")
+            THIS.Conferir(loPainel.txtUrl.Value == "" AND loPainel.txtExpiracao.Value == "", "Abertura limpa dados assinados anteriores")
+            THIS.Conferir(("HTTP fiscal/download: 201" + CHR(13)) $ loPainel.txtRetorno.Value AND ;
+               ("<ret" + lcServico + ">") $ loPainel.cUltimoXML AND "<tEASegundos>5</tEASegundos>" $ loPainel.cUltimoXML, ;
+               "Consulta financeira apresenta recibo HTTP 201 com estimativa")
+
+            loPainel.btnSituacao.Click()
+            THIS.Conferir(loFabrica.Chamadas = 2 AND loFabrica.UltimoModelo.TiqueteSolicitacao == lcTiquete AND ;
+               loFabrica.UltimoServico == "Unimake.Business.DFe.Servicos.AACBS.ConsultarSituacaoSolicitacao", ;
+               "Consulta financeira usa tiquete novo na etapa unica de situacao")
+            THIS.Conferir("Situacao: CONCLUIDA" $ loPainel.txtRetorno.Value AND loPainel.txtUrl.Value == "", ;
+               "Situacao concluida aguarda clique no link")
+            loPainel.btnLink.Click()
+            THIS.Conferir(loFabrica.Chamadas = 3 AND loFabrica.UltimoModelo.TiqueteSolicitacao == lcTiquete AND ;
+               loFabrica.UltimoServico == "Unimake.Business.DFe.Servicos.AACBS.ConsultarLinkDownload", ;
+               "Consulta financeira usa tiquete novo na etapa unica de link")
+            THIS.Conferir(LEN(loPainel.txtUrl.Value) > 255 AND ;
+               loPainel.txtUrl.Value == loContexto.UrlAssinada + REPLICATE("x", 300) AND ;
+               loPainel.txtExpiracao.Value == loContexto.UrlAssinadaExpiraEm, "Link e expiracao financeira chegam integrais")
+            loPainel.btnBaixar.Click()
+            loModelo = loFabrica.UltimoModelo
+            THIS.Conferir(loFabrica.Chamadas = 4 AND loFabrica.Criacoes = 12 AND ;
+               loFabrica.UltimoServico == "Unimake.Business.DFe.Servicos.AACBS.BaixarArquivoRetorno", ;
+               "Consulta financeira executa apenas as quatro etapas manuais")
+            THIS.Conferir(loModelo.TipoConsulta = lnFamilia AND loModelo.TiqueteSolicitacao == lcTiquete AND ;
+               loModelo.Cnpj == "00000001", "Download recebe familia, tiquete original e base de oito digitos")
+            THIS.Conferir(loModelo.UrlAssinada == loContexto.UrlAssinada + REPLICATE("x", 300) AND ;
+               loModelo.UrlAssinadaExpiraEmField == loContexto.UrlAssinadaExpiraEm AND ;
+               loFabrica.UltimaConfiguracao.ClientID == "" AND loFabrica.UltimaConfiguracao.ClientSecret == "", ;
+               "Download recebe URL integral e nenhum dado OAuth")
+            lcXml = AACBSArquivoConsultaSintetico(lnFamilia, lcTiquete, lcNi)
+            THIS.Conferir(loPainel.cUltimoXML == lcXml AND RIGHT(loPainel.txtRetorno.Value, LEN(lcXml)) == lcXml AND ;
+               loPainel.btnSalvar.Enabled, "Consulta financeira apresenta e disponibiliza XML completo")
+            THIS.Conferir(("<retArquivo" + lcNome + [ versao="1.00">]) $ lcXml AND ;
+               ("<ni>" + lcNi + "</ni>") $ lcXml AND "<principal>0.00</principal>" $ lcXml AND ;
+               "<multa>0</multa><juros>0.00</juros><total>0.00</total>" $ lcXml, "Arquivo sintetico tem NI integral e zeros explicitos")
+            lcArquivo = ADDBS(JUSTPATH(tcResultado)) + LOWER(lcNome) + "-" + TRANSFORM(lnDigitos) + ".xml"
+            loPainel.GravarXML(lcArquivo)
+            THIS.Conferir(FILETOSTR(lcArquivo) == STRCONV(lcXml, 9), "Consulta financeira salva XML integral em UTF-8")
+         ENDFOR
+
+         loPainel.txtCnpj.Value = "00000001000100"
+         loPainel.txtTiquete.Value = loContexto.Tiquete
+         loPainel.txtUrl.Value = loContexto.UrlAssinada
+         loPainel.txtExpiracao.Value = loContexto.UrlAssinadaExpiraEm
+         loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+         loPainel.oFabrica = loFabrica
+         loBotao.Click()
+         THIS.Conferir(loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0 AND ;
+            "Etapa: VALIDAR_CAMPOS" $ loPainel.txtRetorno.Value, "Base completa rejeitada na abertura sem criar COM")
+         THIS.Conferir(loPainel.txtTiquete.Value == "" AND loPainel.txtUrl.Value == "" AND ;
+            loPainel.txtExpiracao.Value == "" AND NOT loPainel.btnSalvar.Enabled, "Abertura invalida limpa o contexto anterior")
+         loPainel.txtCnpj.Value = loContexto.Cnpj
+         loFabrica.Cenario = "fiscal"
+         loPainel.txtTiquete.Value = loContexto.Tiquete
+         loBotao.Click()
+         THIS.Conferir(loFabrica.Chamadas = 1 AND loPainel.txtTiquete.Value == "" AND ;
+            "NEGADO-SINTETICO" $ loPainel.cUltimoXML, "Rejeicao fiscal conserva o XML e nao reutiliza o tiquete anterior")
+
+         loFabrica.Cenario = "diag_criar_servico"
+         loBotao.Click()
+         lcResumo = loPainel.txtRetorno.Value
+         THIS.Conferir(loFabrica.Chamadas = 1 AND "Etapa: CRIAR_SERVICO" $ lcResumo AND ;
+            "HTTP fiscal/download: nao informado" $ lcResumo, "Diagnostico financeiro registra criacao sem HTTP ou nova execucao")
+         loFabrica.Cenario = "diag_executar_429"
+         loBotao.Click()
+         lcResumo = loPainel.txtRetorno.Value
+         THIS.Conferir(loFabrica.Chamadas = 2 AND "Etapa: EXECUTAR_SERVICO" $ lcResumo AND ;
+            ("HTTP fiscal/download: 429" + CHR(13)) $ lcResumo AND ;
+            ("Codigo VFP: " + TRANSFORM(loFabrica.CodigoOriginal) + CHR(13)) $ lcResumo AND ;
+            "Reconcilie o pedido" $ lcResumo AND NOT "SENTINELA" $ lcResumo, "Diagnostico financeiro preserva codigo e HTTP sem expor excecao")
+      ENDFOR
+   ENDPROC
+
    PROCEDURE PreencherPainelDARF(toPainel)
       LOCAL loContexto
       loContexto = THIS.ContextoDARF()
@@ -583,8 +689,8 @@ DEFINE CLASS AACBSTestes AS Custom
       TRY
          loForm.Show()
          DOEVENTS
-         THIS.Conferir(loPainel.cmbFamilia.ListCount = 4, "UI oferece somente as quatro familias do escopo")
-         THIS.Conferir(THIS.ContarBotoes(loPainel) = 9, "UI oferece os dois botoes DARF adicionais")
+         THIS.Conferir(loPainel.cmbFamilia.ListCount = 6, "UI oferece as seis familias")
+         THIS.Conferir(THIS.ContarBotoes(loPainel) = 11, "UI oferece onze botoes AACBS")
          loPainel.cmbOpcaoRAD.ListIndex = 1
          loPainel.cmbOpcaoPCONT.ListIndex = 2
          loContexto = loPainel.LerContexto("darfadquirente")
@@ -653,7 +759,7 @@ DEFINE CLASS AACBSTestes AS Custom
             loPainel.Executar(lcOperacao)
             THIS.Conferir(loFabrica.Confirmacoes = 1 AND loFabrica.Chamadas = 1, "UI geracao confirmada executa somente a abertura")
             THIS.Conferir(loPainel.txtTiquete.Value == "TIQUETE-SINTETICO", "UI copia tiquete da abertura DARF")
-            THIS.Conferir(loPainel.cmbFamilia.ListIndex = lnPerfil + 2, "UI seleciona familia DARF sem consultar automaticamente")
+            THIS.Conferir(loPainel.cmbFamilia.ListIndex = lnPerfil + 4, "UI seleciona familia DARF sem consultar automaticamente")
             THIS.Conferir(loPainel.txtUrl.Value == "" AND loPainel.txtExpiracao.Value == "", "UI geracao invalida link anterior")
             THIS.Conferir(("<" + lcRaiz + ">") $ loPainel.cUltimoXML AND loPainel.btnSalvar.Enabled, "UI preserva XML da abertura DARF")
             loContexto = loPainel.LerContexto()
@@ -1200,7 +1306,7 @@ DEFINE CLASS AACBSTestes AS Custom
             " Painel=" + TRANSFORM(loPainel.Width) + "x" + TRANSFORM(loPainel.Height) + ;
             " RetornoBottom=" + TRANSFORM(loPainel.txtRetorno.Top + loPainel.txtRetorno.Height) + ;
             " SalvarBottom=" + TRANSFORM(loPainel.btnSalvar.Top + loPainel.btnSalvar.Height) + CHR(13) + CHR(10)
-         THIS.Conferir(THIS.ContarBotoes(loPainel) = 9, "SCX carrega nove botoes AACBS")
+         THIS.Conferir(THIS.ContarBotoes(loPainel) = 11, "SCX carrega onze botoes AACBS")
          THIS.Conferir(loPainel.Width = loForm.pgfDocumentos.PageWidth, "SCX painel acompanha largura da aba")
          THIS.Conferir(loPainel.Height = loForm.pgfDocumentos.PageHeight, "SCX painel acompanha altura da aba")
          THIS.Conferir(loPainel.Visible AND loPainel.txtRetorno.Visible AND loPainel.btnSalvar.Visible, "SCX controles visiveis apos ativar aba")
@@ -1211,13 +1317,13 @@ DEFINE CLASS AACBSTestes AS Custom
          THIS.Conferir(loPainel.txtRetorno.Left + loPainel.txtRetorno.Width <= loPainel.Width, "SCX retorno cabe horizontalmente")
          THIS.Conferir(loPainel.txtClientSecret.Value == "" AND loPainel.txtClientSecret.PasswordChar == "*", "SCX inicia segredo vazio e mascarado")
          THIS.Conferir(ISNULL(loPainel.oFabrica), "SCX construcao nao inicia objetos fiscais")
-         THIS.Conferir(loPainel.cmbFamilia.ListCount = 4 AND loPainel.txtChavesDFE.Value == "" AND ;
-            loPainel.txtValoresParciais.Value == "", "SCX inicia DARF sem dados ficticios e oferece quatro familias")
+         THIS.Conferir(loPainel.cmbFamilia.ListCount = 6 AND loPainel.txtChavesDFE.Value == "" AND ;
+            loPainel.txtValoresParciais.Value == "", "SCX inicia DARF sem dados ficticios e oferece seis familias")
          THIS.Conferir(loForm.MinWidth > 0 AND loForm.MinHeight > 0, "SCX define tamanho minimo para campos e retorno DARF")
          loForm.Width = loForm.MinWidth
          loForm.Height = loForm.MinHeight
          DOEVENTS
-         THIS.Conferir(THIS.BotoesCabem(loPainel), "SCX nove botoes cabem no tamanho minimo")
+         THIS.Conferir(THIS.BotoesCabem(loPainel), "SCX onze botoes cabem no tamanho minimo")
          THIS.Conferir(loPainel.txtRetorno.Height > 0 AND ;
             loPainel.txtRetorno.Top + loPainel.txtRetorno.Height <= loPainel.Height, "SCX retorno cabe apos reduzir ao tamanho minimo")
          THIS.Conferir(loPainel.txtPa.Left + loPainel.txtPa.Width <= loPainel.Width AND ;
@@ -1243,6 +1349,7 @@ DEFINE CLASS AACBSFabricaSimulada AS Custom
    Confirmacao = .T.
    Confirmacoes = 0
    UltimaConfirmacao = ""
+   NiArquivo = "00000001"
 
    FUNCTION ConfirmarGeracao(tcOperacao)
       THIS.Confirmacoes = THIS.Confirmacoes + 1
@@ -1367,6 +1474,22 @@ FUNCTION AACBSRetornoSintetico
    RETURN loRetorno
 ENDFUNC
 
+* Amostra do XML que a DLL ja entregaria ao exemplo. Somente dados simulados.
+FUNCTION AACBSArquivoConsultaSintetico(tnFamilia, tcTiquete, tcNi)
+   LOCAL lcRaiz, lcIdentificacao, lcFornecedor
+   lcRaiz = IIF(tnFamilia = 3, "retArquivoPagamentos", "retArquivoRecolhimentos")
+   lcIdentificacao = IIF(tnFamilia = 3, "<niAdquirente>00000001000100</niAdquirente>", "")
+   lcFornecedor = IIF(tnFamilia = 4, "<niFornecedor>00000002000100</niFornecedor>", "")
+   RETURN [<retBaixarArquivoRetorno xmlns="http://www.unimake.com.br/dfe/aacbs" versao="1.00">] + ;
+      "<" + lcRaiz + [ versao="1.00"><tiqueteSolicitacao>] + tcTiquete + "</tiqueteSolicitacao>" + ;
+      "<ni>" + tcNi + "</ni><niConsumidor>00000001000100</niConsumidor><geradoEm>2099-12-01T10:11:12-03:00</geradoEm>" + ;
+      "<apuracao><item><dataArrecadacao>2099-12-01</dataArrecadacao><pagamentos><item>" + ;
+      "<numeroDARF>00000000000000001</numeroDARF><tipo>1</tipo>" + lcIdentificacao + "<composicao><item>" + ;
+      "<sequencial>1</sequencial><pa>11/2099</pa><vencimento>2099-12-01</vencimento>" + lcFornecedor + ;
+      "<principal>0.00</principal><multa>0</multa><juros>0.00</juros><total>0.00</total>" + ;
+      "</item></composicao></item></pagamentos></item></apuracao></" + lcRaiz + "></retBaixarArquivoRetorno>"
+ENDFUNC
+
 DEFINE CLASS AACBSServicoSimulado AS Custom
    Fabrica = .NULL.
    ProgID = ""
@@ -1400,6 +1523,14 @@ DEFINE CLASS AACBSServicoSimulado AS Custom
          THIS.HttpStatusCode = 201
       CASE ".ConsultarDebitos" $ THIS.ProgID
          lcRaiz = "retConsultarDebitos"
+      CASE ".ConsultarPagamentos" $ THIS.ProgID
+         lcRaiz = "retConsultarPagamentos"
+         THIS.Result.TiqueteSolicitacao = "TIQUETE-PAGAMENTOS"
+         THIS.HttpStatusCode = 201
+      CASE ".ConsultarRecolhimentos" $ THIS.ProgID
+         lcRaiz = "retConsultarRecolhimentos"
+         THIS.Result.TiqueteSolicitacao = "TIQUETE-RECOLHIMENTOS"
+         THIS.HttpStatusCode = 201
       CASE ".ConsultarSituacaoSolicitacao" $ THIS.ProgID
          lcRaiz = "retConsultarSituacaoSolicitacao"
       CASE ".ConsultarLinkDownload" $ THIS.ProgID
@@ -1407,7 +1538,19 @@ DEFINE CLASS AACBSServicoSimulado AS Custom
       CASE ".BaixarArquivoRetorno" $ THIS.ProgID
          lcRaiz = "retBaixarArquivoRetorno"
       ENDCASE
-      THIS.cXmlFiscal = "<" + lcRaiz + "><tiqueteSolicitacao>TIQUETE-SINTETICO</tiqueteSolicitacao></" + lcRaiz + ">"
+      THIS.cXmlFiscal = "<" + lcRaiz + "><tiqueteSolicitacao>" + THIS.Result.TiqueteSolicitacao + "</tiqueteSolicitacao>" + ;
+         IIF(THIS.HttpStatusCode = 201, "<tEASegundos>5</tEASegundos>", "") + "</" + lcRaiz + ">"
+      IF THIS.Fabrica.Cenario == "consulta_financeira"
+         THIS.Result.Situacao = 3
+         THIS.Result.UrlAssinada = THIS.Result.UrlAssinada + REPLICATE("x", 300)
+         IF lcRaiz == "retConsultarSituacaoSolicitacao" OR lcRaiz == "retConsultarLinkDownload"
+            THIS.cXmlFiscal = STRTRAN(THIS.cXmlFiscal, "TIQUETE-SINTETICO", toModelo.TiqueteSolicitacao)
+         ENDIF
+         IF lcRaiz == "retBaixarArquivoRetorno"
+            THIS.cXmlFiscal = AACBSArquivoConsultaSintetico(toModelo.TipoConsulta, toModelo.TiqueteSolicitacao, THIS.Fabrica.NiArquivo)
+            RETURN
+         ENDIF
+      ENDIF
       IF ".BaixarArquivoRetorno" $ THIS.ProgID
          DO CASE
          CASE toModelo.TipoConsulta = 1

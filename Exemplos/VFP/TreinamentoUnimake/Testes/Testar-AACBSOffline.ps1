@@ -22,8 +22,8 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AACBSOffline.prg') -Destination
 foreach ($extension in @('scx', 'sct')) {
     Copy-Item -LiteralPath (Join-Path $examplesRoot "Forms\formprincipal.$extension") -Destination $forms
 }
-if (@(Get-ChildItem -LiteralPath $programs -Filter 'aacbs*.prg').Count -lt 10) {
-    throw 'Fontes dos oito exemplos AACBS e suporte nao encontrados.'
+if (@(Get-ChildItem -LiteralPath $programs -Filter 'aacbs*.prg').Count -lt 12) {
+    throw 'Fontes dos dez exemplos AACBS e suporte nao encontrados.'
 }
 
 # A automacao VFP fica em processo separado para permitir um limite de tempo.

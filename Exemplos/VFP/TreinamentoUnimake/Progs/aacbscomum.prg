@@ -6,7 +6,7 @@ DEFINE CLASS AACBSContexto AS Custom
    ClientSecret = ""
    Cnpj = ""
    Tiquete = ""
-   TipoConsulta = 1 && Valores COM: 1=Debitos; 2=Creditos; 5=RAD; 6=PCONT.
+   TipoConsulta = 1 && Valores COM: 1=Debitos; 2=Creditos; 3=Pagamentos; 4=Recolhimentos; 5=RAD; 6=PCONT.
    UrlAssinada = ""
    UrlAssinadaExpiraEm = ""
    Diagnostico = .NULL.
@@ -72,7 +72,8 @@ DEFINE CLASS AACBSExemplo AS Custom
             lcOperacao = SUBSTR(tcProgID, 37)
          ENDIF
          IF lcOperacao == "Autenticar" OR lcOperacao == "ConsultarDebitos" OR ;
-            lcOperacao == "ConsultarCreditos" OR lcOperacao == "ConsultarSituacaoSolicitacao" OR ;
+            lcOperacao == "ConsultarCreditos" OR lcOperacao == "ConsultarPagamentos" OR ;
+            lcOperacao == "ConsultarRecolhimentos" OR lcOperacao == "ConsultarSituacaoSolicitacao" OR ;
             lcOperacao == "ConsultarLinkDownload" OR lcOperacao == "BaixarArquivoRetorno" OR ;
             lcOperacao == "GerarDarfAdquirente" OR lcOperacao == "GerarDarfContribuinte"
             IF LEFT(tcProgID, 31) == "Unimake.Business.DFe.Xml.AACBS."
