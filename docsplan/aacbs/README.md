@@ -14,6 +14,8 @@ Em 11/12/2026, o DEV autorizou aceitar oito ou 14 dígitos ASCII no `ni` da raiz
 
 O DEV configurou as chaves e o modo local de verificação passou na preparação original. O PDCA registra as aprovações das etapas e o roteiro local documenta a proteção dos dados e a retomada. [PDCA](PDCA.md) · [Acesso local](ACESSO-LOCAL.md)
 
+**Atualização de 11/12/2026: testes reais pausados por decisão do DEV.** Foi relatada uma abertura PCONT no TreinamentoDLL com HTTP fiscal 403 e resposta incompatível, sem recibo/tíquete confirmado. A autorização da credencial fornecida por um cliente ainda não foi verificada; geração e ausência de processamento não estão comprovadas. O [registro da pausa, pendências e condições de retomada](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) preserva também o relato de pagamentos 502, os 404 históricos e a RAD-01. As entregas técnicas aprovadas permanecem aprovadas; não executar chamadas ou emissões durante a pausa.
+
 A especificação vigente reúne catálogo de raízes, matrizes por campo e critérios adotados nas divergências entre fontes. As duas capturas mantêm seus próprios hashes e registram as versões qualificadas antes e depois da mudança nos DARFs. [Especificação](contratos/ESPECIFICACAO.md) · [Captura de 24/11](fontes/2026-11-24/README.md) · [Captura de 09/12](fontes/2026-12-09/README.md)
 
 ## Encerramento da entrega original

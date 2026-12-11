@@ -8,6 +8,8 @@ As etapas AACBS-000 a AACBS-005 estão aprovadas desde o encerramento de 30/11/2
 
 O contrato vigente dos DARFs é assíncrono: CNPJ base de oito dígitos, recibo HTTP 201 com tíquete e estimativa e chamadas explícitas de situação, link e download. As seções datadas de novembro preservam o planejamento e as condições daquele momento; referências ao contrato síncrono ou a entregas então bloqueadas não substituem o aditivo e o aceite posterior. As condições reais pendentes continuam preservadas, sem chamadas, emissão, pagamento ou publicação nesta consolidação.
 
+**Orientação operacional de 11/12/2026:** o DEV pausou os testes reais após relatar PCONT HTTP 403 no exemplo C#, sem recibo confirmado. A pausa não altera os aceites acima. Antes de qualquer consumo futuro, observar o [registro e as condições de retomada](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md), incluindo autorização/contexto do cliente, reconciliação da tentativa e nova liberação explícita do DEV. RAD-01 e demais pendências continuam preservadas; não há reenvio ou nova emissão autorizado.
+
 ## Critério de fechamento revisto — 30/11/2026
 
 O DEV determinou adiar a validação real dos DARFs RAD/PCONT e encerrar este plano sem essa execução. Essa decisão substitui a exigência de prova real de DARF como condição de encerramento nas etapas abaixo; mantém implementação, XMLs, XSDs e testes offline já entregues. A [matriz de fechamento e passos restantes](FECHAMENTO-2026-11-30.md) registra o adiamento e as demais ressalvas reais aceitas explicitamente pelo DEV. Após revisar essas ressalvas, o DEV aprovou explicitamente a AACBS-005 e o encerramento técnico do plano em 30/11/2026. O estado é APPROVED; a aprovação não comprova os resultados reais pendentes.

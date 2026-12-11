@@ -14,6 +14,12 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
 | AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | APPROVED | DEV aprovou explicitamente a entrega offline em 09/12/2026 e determinou consolidar as evidências da DLL e dos exemplos. Pendências reais e RAD-01 preservadas; sem liberação de chamadas reais, emissões, pagamentos ou publicação |
 
+## Situação operacional dos testes reais — 11/12/2026
+
+**PAUSADOS por decisão explícita do DEV.** A pausa se refere ao consumo real; as etapas acima continuam `APPROVED`, sem reabertura ou nova etapa. O DEV relatou PCONT HTTP fiscal 403, resposta incompatível com o contrato e ausência de recibo/tíquete confirmado. A habilitação da credencial de um cliente não foi verificada; não há prova de geração nem de ausência de processamento. Preservar também pagamentos 502, os 404 históricos, a RAD-01 e as demais lacunas reais.
+
+O [registro operacional](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) reúne a evidência informada, os dados ainda desconhecidos e os responsáveis pela retomada. Nenhum tráfego durante a pausa; eventual retomada exige orientação explícita do DEV, reconciliação aplicável e confirmação específica dos parâmetros antes de nova emissão.
+
 ## Estados
 
 | Estado | Significado |
@@ -194,3 +200,7 @@ Aprovação recebida: "Aprovo a entrega offline AACBS-DARF-ASYNC. Consolide o pl
 A [consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) relaciona os contratos, os resultados offline da DLL e as adaptações em C#, Object Pascal/Lazarus, xHarbour, Visual FoxPro e VB6, com fontes e commits. Os resultados anteriores permanecem vinculados às respectivas execuções; esta consolidação não repete testes ou builds nem transforma o prompt do UniNFe em prova de implementação.
 
 Etapas AACBS-000 a AACBS-005 e incremento AACBS-DARF-ASYNC aprovados. Não há nova etapa ou aceite humano pendente para essas entregas offline. Reconciliação da RAD-01, cenários reais RAD/PCONT, pagamentos/recolhimentos, débitos com itens e PRR continuam sujeitos às condições de retomada documentadas; não existe autorização automática de consumo. Esta atualização documental não inclui commit.
+
+## Pausa dos testes reais informada pelo DEV — 11/12/2026
+
+DEV: "vou deixar para testar mais para frente. Por hora vamos pausar." Em seguida, determinou anotar a pausa e o PCONT HTTP 403 sem recibo confirmado, preservar pendências/retomada e não fazer chamadas reais ou novas emissões. Solicitou o versionamento documental no ticket corrente ID #190456. O [registro de 11/12](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) diferencia essa tentativa dos cenários históricos e da RAD-01. Este evento não é transição de aceite: as entregas técnicas continuam `APPROVED`; os testes reais ficam pausados, sem retomada automática.
