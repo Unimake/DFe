@@ -106,7 +106,7 @@ A confirmação de abertura do exemplo não substitui essa reconciliação. A RA
 
 ## Validação offline
 
-Nesta entrega, o projeto usa temporariamente o pacote offline Unimake.DFe 20261211.1031.50, que contém a compatibilidade NI 8/14 de pagamentos/recolhimentos. Antes do commit das referências, substitua-o pela versão pública correspondente e atualize juntos packages.config e os HintPaths da DLL principal e de GeradorCIOTShared.dll. Não versione a pasta packages.
+O projeto usa o pacote oficial Unimake.DFe 20261211.1140.10, publicado no nuget.org, com a compatibilidade NI 8/14 de pagamentos/recolhimentos. Ao atualizar o pacote, mantenha sincronizados packages.config e os dois HintPaths da DLL principal e de GeradorCIOTShared.dll, ambos em lib/netstandard2.0 do mesmo pacote. Este é um projeto clássico com packages.config: a restauração pela solução deve incluir RestorePackagesConfig=true. Não versione a pasta packages.
 
 ExemploCSharpAACBSTest compila por link o mesmo AACBS/ExemploAACBS.cs e executa os métodos reais com AACBSTransporteControlado e ApiTransportExecutorFactory.Override. Cobre os ciclos explícitos de consulta e DARF, total/parcial, recibos, erros, contexto do arquivo, URL e expiração, sem autenticar o storage nem realizar requests extras.
 
