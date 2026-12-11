@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using Unimake.Business.DFe.ConsumirServico.Transport;
 using Unimake.Business.DFe.Servicos;
@@ -24,6 +25,9 @@ namespace Unimake.DFe.Test.AACBS.Parsing
         public AACBSArquivosConsultasTest(ITestOutputHelper saida) => this.saida = saida;
 
         internal const string TiqueteArquivo = "TÍQUETE-SINTÉTICO-01";
+        private const string NiCompleto = "00000001000002";
+        private const string ConsumidorCnpj = "00000001000001";
+        private const string ConsumidorCpf = "00000000001";
         private const string CreditoCompleto = """
             {
               "origem": 0, "documento": 55, "chave": "CHAVE-SINTETICA-2",
@@ -119,7 +123,7 @@ namespace Unimake.DFe.Test.AACBS.Parsing
                 TipoConsultaAACBS.Recolhimentos => Recolhimentos,
                 _ => throw new ArgumentOutOfRangeException(nameof(familia))
             };
-            var consumidor = vazio || familia != TipoConsultaAACBS.Creditos ? "00000001000001" : "00000000001";
+            var consumidor = vazio || familia != TipoConsultaAACBS.Creditos ? ConsumidorCnpj : ConsumidorCpf;
             return $$"""
                 {
                   "apuracao": {{apuracao}},
@@ -274,24 +278,119 @@ namespace Unimake.DFe.Test.AACBS.Parsing
         }
 
         [Theory]
-        [InlineData(TipoConsultaAACBS.Pagamentos)]
-        [InlineData(TipoConsultaAACBS.Recolhimentos)]
-        public void PagamentosERecolhimentosRejeitamNiDeQuatorzeDigitos(TipoConsultaAACBS familia)
+        [InlineData(TipoConsultaAACBS.Pagamentos, Cnpj, false)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, Cnpj, true)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, NiCompleto, false)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, NiCompleto, true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, Cnpj, false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, Cnpj, true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, NiCompleto, false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, NiCompleto, true)]
+        public void PagamentosERecolhimentosPreservamNiDaMesmaRaiz(TipoConsultaAACBS familia, string ni, bool vazio)
         {
-            RejeitarArquivo(familia, ArquivoJsonComNi(familia, "\"00000001000001\""), "$.ni");
+            var consumidor = vazio ? ConsumidorCpf : ConsumidorCnpj;
+            var json = ArquivoJsonComNi(familia, JsonSerializer.Serialize(ni), vazio)
+                .Replace($"\"niConsumidor\": \"{ConsumidorCnpj}\"", $"\"niConsumidor\": \"{consumidor}\"", StringComparison.Ordinal);
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.OK, json);
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            using var baixar = new ServicosAACBS.BaixarArquivoRetorno(CriarPedido(familia), CriarConfiguracao());
+
+            baixar.Executar();
+
+            Assert.Equal(Cnpj, baixar.Envio.Cnpj);
+            Assert.Equal(TiqueteArquivo, baixar.Envio.TiqueteSolicitacao);
+            ValidarRetorno(baixar, "retBaixarArquivoRetorno");
+            var raiz = "retArquivo" + familia;
+            var arquivo = SelecionarArquivo(baixar.Result, familia);
+            var identidade = arquivo switch
+            {
+                RetArquivoPagamentos pagamentos => (pagamentos.Ni, pagamentos.NiConsumidor, pagamentos.TiqueteSolicitacao),
+                RetArquivoRecolhimentos recolhimentos => (recolhimentos.Ni, recolhimentos.NiConsumidor, recolhimentos.TiqueteSolicitacao),
+                _ => throw new ArgumentOutOfRangeException(nameof(familia))
+            };
+            Assert.Equal((ni, consumidor, TiqueteArquivo), identidade);
+
+            var esperado = AACBSFixture.Carregar(raiz);
+            AACBSFixture.Procurar(esperado, "ni").InnerText = ni;
+            AACBSFixture.Procurar(esperado, "niConsumidor").InnerText = consumidor;
+            if (vazio)
+            {
+                AACBSFixture.Procurar(esperado, "apuracao").RemoveAll();
+            }
+
+            CompararXml(esperado.DocumentElement.OuterXml, arquivo.GerarXML().DocumentElement.OuterXml);
+            CompararXml(esperado.DocumentElement.OuterXml, AACBSFixture.Procurar(baixar.RetornoWSXML, raiz).OuterXml);
+            Assert.Single(transporte.Requisicoes);
+        }
+
+        public static TheoryData<TipoConsultaAACBS, string, string> IdentificacoesDeArquivoInvalidas
+        {
+            get
+            {
+                var dados = new TheoryData<TipoConsultaAACBS, string, string>();
+                var textosInvalidos = AACBSFixture.IdentificacoesDeRetornoInvalidas
+                    .Concat(new[] { "00000002", "00000002000001" });
+                foreach (var familia in new[] { TipoConsultaAACBS.Pagamentos, TipoConsultaAACBS.Recolhimentos })
+                {
+                    foreach (var texto in textosInvalidos)
+                    {
+                        dados.Add(familia, JsonSerializer.Serialize(texto), Cnpj);
+                    }
+
+                    dados.Add(familia, "12345678", "12345678");
+                    dados.Add(familia, "12345678901234", "12345678");
+                    dados.Add(familia, "null", Cnpj);
+                    dados.Add(familia, "true", Cnpj);
+                    dados.Add(familia, "{}", Cnpj);
+                    dados.Add(familia, "[]", Cnpj);
+                    dados.Add(familia, null, Cnpj);
+                }
+
+                return dados;
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(IdentificacoesDeArquivoInvalidas))]
+        public void PagamentosERecolhimentosRejeitamNiInvalidoOuComRaizDivergente(TipoConsultaAACBS familia, string niJson, string cnpj)
+        {
+            var json = niJson == null
+                ? ArquivoJson(familia, vazio: true).Replace($"\"ni\": \"{Cnpj}\",", "", StringComparison.Ordinal)
+                : ArquivoJsonComNi(familia, niJson, vazio: true);
+            RejeitarArquivo(familia, json, "$.ni", cnpj);
         }
 
         private static string ArquivoJsonComNi(TipoConsultaAACBS familia, string niJson, bool vazio = false) =>
             ArquivoJson(familia, vazio).Replace($"\"ni\": \"{Cnpj}\"", "\"ni\": " + niJson, StringComparison.Ordinal);
 
         [Theory]
-        [InlineData(TipoConsultaAACBS.Creditos, TipoConsultaAACBS.Debitos)]
-        [InlineData(TipoConsultaAACBS.Pagamentos, TipoConsultaAACBS.Recolhimentos)]
-        [InlineData(TipoConsultaAACBS.Recolhimentos, TipoConsultaAACBS.Pagamentos)]
-        public void ArquivoPreenchidoDeOutraFamiliaERecusado(TipoConsultaAACBS esperada, TipoConsultaAACBS recebida) =>
+        [InlineData(TipoConsultaAACBS.Creditos, TipoConsultaAACBS.Debitos, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, TipoConsultaAACBS.Recolhimentos, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, TipoConsultaAACBS.Recolhimentos, NiCompleto)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, TipoConsultaAACBS.Pagamentos, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, TipoConsultaAACBS.Pagamentos, NiCompleto)]
+        public void ArquivoPreenchidoDeOutraFamiliaERecusado(TipoConsultaAACBS esperada, TipoConsultaAACBS recebida, string ni) =>
             RejeitarArquivo(esperada, recebida == TipoConsultaAACBS.Debitos
                 ? JsonArquivo.Replace(Tiquete, TiqueteArquivo, StringComparison.Ordinal)
-                : ArquivoJson(recebida), "$.apuracao");
+                : ArquivoJsonComNi(recebida, JsonSerializer.Serialize(ni)), "$.apuracao");
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "niConsumidor", ConsumidorCnpj, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, "niConsumidor", ConsumidorCnpj, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "niAdquirente", ConsumidorCnpj, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "niContribuinte", ConsumidorCnpj, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, "niFornecedor", ConsumidorCnpj, Cnpj)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "tiqueteSolicitacao", TiqueteArquivo, "SENTINELA-VALOR-REMOTO")]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, "tiqueteSolicitacao", TiqueteArquivo, "SENTINELA-VALOR-REMOTO")]
+        public void NiCompletoMantemValidacaoDoTiqueteEDemaisIdentificacoes(
+            TipoConsultaAACBS familia, string campo, string original, string invalido)
+        {
+            var json = ArquivoJsonComNi(familia, JsonSerializer.Serialize(NiCompleto));
+            var trecho = $"\"{campo}\": \"{original}\"";
+            Assert.Contains(trecho, json);
+            RejeitarArquivo(familia, json.Replace(trecho, $"\"{campo}\": \"{invalido}\"", StringComparison.Ordinal), "." + campo);
+        }
 
         [Theory]
         [InlineData(TipoConsultaAACBS.Creditos, "\"saldoCredor\": 0", "\"saldoCredor\": null", ".saldoCredor")]
@@ -367,12 +466,14 @@ namespace Unimake.DFe.Test.AACBS.Parsing
                 $"Envelope XML UTF-8: {Encoding.UTF8.GetByteCount(baixar.RetornoWSString)} bytes.");
         }
 
-        private static void RejeitarArquivo(TipoConsultaAACBS familia, string json, string caminho)
+        private static void RejeitarArquivo(TipoConsultaAACBS familia, string json, string caminho, string cnpj = Cnpj)
         {
+            var pedido = CriarPedido(familia);
+            pedido.Cnpj = cnpj;
             var transporte = new AACBSTransporteControlado();
             transporte.Enfileirar(HttpStatusCode.OK, json);
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
-            using var baixar = new ServicosAACBS.BaixarArquivoRetorno(CriarPedido(familia), CriarConfiguracao());
+            using var baixar = new ServicosAACBS.BaixarArquivoRetorno(pedido, CriarConfiguracao());
 
             var erro = Assert.Throws<FormatException>(baixar.Executar);
 

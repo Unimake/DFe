@@ -28,13 +28,13 @@ namespace Unimake.Business.DFe.Servicos.AACBS
 
         internal static RetBaixarArquivoRetorno ArquivoPagamentos(JsonElement json, HttpStatusCode status, Xml.AACBS.BaixarArquivoRetorno envio)
         {
-            var obj = CabecalhoArquivo(json, status, envio);
+            var obj = CabecalhoArquivo(json, status, envio, true);
             return new RetBaixarArquivoRetorno
             {
                 ArquivoPagamentos = new RetArquivoPagamentos
                 {
                     TiqueteSolicitacao = envio.TiqueteSolicitacao,
-                    Ni = envio.Cnpj,
+                    Ni = obj.Texto("ni"),
                     NiConsumidor = DigitosArquivo(obj, "niConsumidor", 11, 14),
                     GeradoEmField = obj.Instante("geradoEm"),
                     Apuracao = obj.Lista("apuracao", DataPagamentos)
@@ -44,13 +44,13 @@ namespace Unimake.Business.DFe.Servicos.AACBS
 
         internal static RetBaixarArquivoRetorno ArquivoRecolhimentos(JsonElement json, HttpStatusCode status, Xml.AACBS.BaixarArquivoRetorno envio)
         {
-            var obj = CabecalhoArquivo(json, status, envio);
+            var obj = CabecalhoArquivo(json, status, envio, true);
             return new RetBaixarArquivoRetorno
             {
                 ArquivoRecolhimentos = new RetArquivoRecolhimentos
                 {
                     TiqueteSolicitacao = envio.TiqueteSolicitacao,
-                    Ni = envio.Cnpj,
+                    Ni = obj.Texto("ni"),
                     NiConsumidor = DigitosArquivo(obj, "niConsumidor", 11, 14),
                     GeradoEmField = obj.Instante("geradoEm"),
                     Apuracao = obj.Lista("apuracao", DataRecolhimentos)

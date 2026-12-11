@@ -17,11 +17,11 @@ namespace Unimake.DFe.Test.AACBS.Validacao
     public class AACBSLimitesContratoTest
     {
         [Theory]
-        [InlineData("retArquivoDebitos", true)]
-        [InlineData("retArquivoCreditos", true)]
-        [InlineData("retArquivoPagamentos", false)]
-        [InlineData("retArquivoRecolhimentos", false)]
-        public void SchemasAceitamNiDeQuatorzeDigitosSomenteNosDebitosECreditos(string raiz, bool aceitaQuatorze)
+        [InlineData("retArquivoDebitos")]
+        [InlineData("retArquivoCreditos")]
+        [InlineData("retArquivoPagamentos")]
+        [InlineData("retArquivoRecolhimentos")]
+        public void SchemasDeConsultasAceitamNiDeOitoOuQuatorzeDigitos(string raiz)
         {
             var arquivo = AACBSFixture.Carregar(raiz);
             var ni = AACBSFixture.Procurar(arquivo, "ni");
@@ -29,7 +29,7 @@ namespace Unimake.DFe.Test.AACBS.Validacao
             ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, true);
 
             ni.InnerText = "00000001000001";
-            ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, aceitaQuatorze);
+            ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, true);
         }
 
         [Theory]
@@ -72,29 +72,74 @@ namespace Unimake.DFe.Test.AACBS.Validacao
             ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, false);
         }
 
+        public static TheoryData<string, string> NiInvalidoDePagamentosERecolhimentos
+        {
+            get
+            {
+                var dados = new TheoryData<string, string>();
+                foreach (var raiz in new[] { "retArquivoPagamentos", "retArquivoRecolhimentos" })
+                {
+                    foreach (var texto in AACBSFixture.IdentificacoesDeRetornoInvalidas)
+                    {
+                        dados.Add(raiz, texto);
+                    }
+                }
+
+                return dados;
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(NiInvalidoDePagamentosERecolhimentos))]
+        public void SchemasDePagamentosERecolhimentosRejeitamNiForaDoContrato(string raiz, string texto)
+        {
+            var arquivo = AACBSFixture.Carregar(raiz);
+            AACBSFixture.Procurar(arquivo, "ni").InnerText = texto;
+
+            ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, false);
+        }
+
+        [Theory]
+        [InlineData("retArquivoPagamentos", "niConsumidor")]
+        [InlineData("retArquivoRecolhimentos", "niConsumidor")]
+        [InlineData("retArquivoPagamentos", "apuracao/item[1]/pagamentos/item[1]/niAdquirente")]
+        [InlineData("retArquivoPagamentos", "apuracao/item[1]/pagamentos/item[2]/niContribuinte")]
+        [InlineData("retArquivoPagamentos", "apuracao/item[1]/pagamentos/item[1]/composicao/item[1]/niContribuinte")]
+        [InlineData("retArquivoRecolhimentos", "apuracao/item[1]/pagamentos/item[1]/composicao/item[1]/niFornecedor")]
+        public void SchemasDePagamentosERecolhimentosMantemLimitesDeOutrasIdentificacoes(string raiz, string caminho)
+        {
+            var arquivo = AACBSFixture.Carregar(raiz);
+            AACBSFixture.Procurar(arquivo, "ni").InnerText = "00000001000002";
+            AACBSFixture.Procurar(arquivo, caminho).InnerText = "00000001";
+
+            ConferirSchemasDoArquivoEEnvelope(arquivo, raiz, false);
+        }
+
         [Theory]
         [InlineData("consultarDebitos")]
         [InlineData("consultarCreditos")]
         [InlineData("consultarPagamentos")]
         [InlineData("consultarRecolhimentos")]
         [InlineData("baixarArquivoRetorno")]
+        [InlineData("gerarDarfAdquirente")]
+        [InlineData("gerarDarfContribuinte")]
         public void EnviosContinuamExigindoCnpjDeOitoDigitos(string raiz)
         {
             var envio = AACBSFixture.Carregar(raiz);
             var cnpj = AACBSFixture.Procurar(envio, "cnpj");
             Assert.Equal("00000001", cnpj.InnerText);
+            Assert.True(AACBSFixture.ValidarSchemaDe(envio, raiz).Success);
             Assert.True(Validar(envio).Validado);
 
             cnpj.InnerText = "00000001000001";
+            Assert.False(AACBSFixture.ValidarSchemaDe(envio, raiz).Success);
             Assert.False(Validar(envio).Validado);
         }
 
         private static void ConferirSchemasDoArquivoEEnvelope(XmlDocument arquivo, string raiz, bool sucessoEsperado)
         {
             const string raizEnvelope = "retBaixarArquivoRetorno";
-            var envelope = AACBSFixture.Carregar(raizEnvelope);
-            envelope.DocumentElement.ReplaceChild(envelope.ImportNode(arquivo.DocumentElement, true),
-                AACBSFixture.Procurar(envelope, "retArquivoDebitos"));
+            var envelope = AACBSFixture.EnveloparArquivo(arquivo);
 
             Assert.Equal(sucessoEsperado, AACBSFixture.ValidarSchemaDe(arquivo, raiz).Success);
             Assert.Equal(sucessoEsperado, AACBSFixture.ValidarSchemaDe(envelope, raizEnvelope).Success);

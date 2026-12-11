@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Xml;
 using Unimake.Business.DFe.Servicos;
 using Unimake.Business.DFe.Utility;
@@ -104,15 +105,54 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
         [InlineData("retArquivoDarfContribuinte", "ArquivoDarfContribuinte")]
         public void EnvelopePreservaCadaFamiliaComoObjetoConcreto(string raiz, string propriedade)
         {
-            var arquivo = AACBSFixture.Carregar(raiz).DocumentElement;
-            var envelope = AACBSFixture.Carregar("retBaixarArquivoRetorno");
-            envelope.DocumentElement.ReplaceChild(envelope.ImportNode(arquivo, true), envelope.DocumentElement.FirstChild);
+            var arquivo = AACBSFixture.Carregar(raiz);
+            var envelope = AACBSFixture.EnveloparArquivo(arquivo);
             var resultado = XMLUtility.Deserializar<RetBaixarArquivoRetorno>(envelope);
             var familia = Assert.IsAssignableFrom<Unimake.Business.DFe.Xml.XMLBase>(
                 typeof(RetBaixarArquivoRetorno).GetProperty(propriedade).GetValue(resultado));
 
-            CompararEstrutura(arquivo, familia.GerarXML().DocumentElement);
+            CompararEstrutura(arquivo.DocumentElement, familia.GerarXML().DocumentElement);
             ConferirRoundTrip(envelope, typeof(RetBaixarArquivoRetorno));
+        }
+
+        [Theory]
+        [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), "00000001")]
+        [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), "00000001000002")]
+        [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "00000001")]
+        [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "00000001000002")]
+        public void RoundTripPreservaNiDePagamentosERecolhimentosNoArquivoENoEnvelope(string raiz, Type modelo, string ni)
+        {
+            var arquivo = AACBSFixture.Carregar(raiz);
+            AACBSFixture.Procurar(arquivo, "ni").InnerText = ni;
+
+            ConferirRoundTrip(arquivo, modelo);
+            ConferirRoundTrip(AACBSFixture.EnveloparArquivo(arquivo), typeof(RetBaixarArquivoRetorno));
+        }
+
+        [Theory]
+        [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), null)]
+        [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), "00000001000")]
+        [InlineData("retArquivoPagamentos", typeof(RetArquivoPagamentos), "0000000100000\u0661")]
+        [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), null)]
+        [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "00000001000")]
+        [InlineData("retArquivoRecolhimentos", typeof(RetArquivoRecolhimentos), "0000000100000\u0661")]
+        public void LeituraXmlRejeitaNiInvalidoOuAusenteNoArquivoENoEnvelope(string raiz, Type modelo, string texto)
+        {
+            var arquivo = AACBSFixture.Carregar(raiz);
+            var ni = AACBSFixture.Procurar(arquivo, "ni");
+            if (texto == null)
+            {
+                ni.ParentNode.RemoveChild(ni);
+            }
+            else
+            {
+                ni.InnerText = texto;
+            }
+
+            var erro = Assert.Throws<TargetInvocationException>(() => AACBSFixture.Desserializar(arquivo, modelo));
+            Assert.IsType<XmlException>(erro.InnerException);
+            var envelope = AACBSFixture.EnveloparArquivo(arquivo);
+            Assert.Throws<XmlException>(() => XMLUtility.Deserializar<RetBaixarArquivoRetorno>(envelope));
         }
 
         [Theory]
@@ -350,7 +390,7 @@ namespace Unimake.DFe.Test.AACBS.Serializacao
             {
                 campo.InnerText = valor;
 
-                var excecao = Assert.Throws<System.Reflection.TargetInvocationException>(() => AACBSFixture.Gerar(xml, modelo));
+                var excecao = Assert.Throws<TargetInvocationException>(() => AACBSFixture.Gerar(xml, modelo));
                 Assert.IsType<XmlException>(excecao.InnerException);
             }
         }

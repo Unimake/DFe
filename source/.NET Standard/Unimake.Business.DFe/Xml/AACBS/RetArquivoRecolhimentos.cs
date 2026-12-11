@@ -37,7 +37,8 @@ namespace Unimake.Business.DFe.Xml.AACBS
         public string TiqueteSolicitacao { get; set; }
 
         /// <summary>
-        /// CNPJ base do contribuinte.
+        /// CNPJ base de oito dígitos ou CNPJ completo de quatorze dígitos recebido da API.
+        /// A compatibilidade do retorno preserva o valor integral e exige a mesma raiz do pedido no download.
         /// </summary>
         [XmlElement("ni", Order = 1)]
         public string Ni { get; set; }

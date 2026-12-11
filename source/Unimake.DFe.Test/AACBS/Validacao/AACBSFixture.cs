@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -19,6 +20,16 @@ namespace Unimake.DFe.Test.AACBS.Validacao
 
         private static readonly MethodInfo DeserializarXml = typeof(XMLUtility).GetMethod(
             nameof(XMLUtility.Deserializar), new[] { typeof(XmlDocument) });
+
+        internal static IEnumerable<string> IdentificacoesDeRetornoInvalidas => Enumerable.Range(0, 17)
+            .Where(tamanho => tamanho != 8 && tamanho != 14)
+            .Select(tamanho => "00000001".PadRight(tamanho, '0').Substring(0, tamanho))
+            .Concat(new[]
+            {
+                "0000000100000A", "00000001+00001", "00000001-00001", "00000001.00001",
+                "0000000100000\u0661", "0000000100000\uFF11", " 00000001 ", "00000001000001 ",
+                "\t00000001000001"
+            });
 
         internal static TheoryData<string, Type, Servico> Raizes => new()
         {
@@ -62,6 +73,14 @@ namespace Unimake.DFe.Test.AACBS.Validacao
             var xml = new XmlDocument { XmlResolver = null };
             xml.LoadXml(conteudo);
             return xml;
+        }
+
+        internal static XmlDocument EnveloparArquivo(XmlDocument arquivo)
+        {
+            var envelope = Carregar("retBaixarArquivoRetorno");
+            var filho = envelope.ImportNode(arquivo.DocumentElement, true);
+            envelope.DocumentElement.ReplaceChild(filho, Procurar(envelope, "retArquivoDebitos"));
+            return envelope;
         }
 
         internal static XmlElement Procurar(XmlDocument xml, string caminho)
