@@ -1,0 +1,115 @@
+{
+    "data":  "2026-12-11",
+    "tipo":  "EXEMPLOS-PAGAMENTOS-RECOLHIMENTOS",
+    "estado":  "VALIDADO_OFFLINE",
+    "base_git":  "7df6995eea4599737ab473916edab73ad00bcd44",
+    "arquivos_checkpoint":  55,
+    "chamadas_reais":  0,
+    "registro_com_fiscal":  false,
+    "publicacao":  false,
+    "commit":  false,
+    "dados":  "Somente sinteticos; .local/aacbs nao acessado",
+    "pacote_csharp":  {
+                          "versao":  "20261211.1031.50",
+                          "assembly":  "2026.12.11.1031",
+                          "product_version":  "20261211.1031.50+7df6995eea4599737ab473916edab73ad00bcd44",
+                          "sha256_dfe":  "BEA977776203024A32B5591731DE193E0AF5DD2C1A7F398A88CEEAACCE2BD89D",
+                          "sha256_ciot":  "BB94512BBC44FAB09E9D6DE9D8370519EEDD32B90BE46EFE7E9DE1660DA6238D",
+                          "referencia_temporaria":  true,
+                          "atualizar_antes_commit":  "DEV substituira pela versao publica correspondente"
+                      },
+    "resultados":  [
+                       {
+                           "verificacao":  "CSharp Debug",
+                           "quantidade":  46,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-pagrec/testes-csharp-debug.log",
+                           "sha256":  "3249D594B157D07BEAFFEC544E10C1B1FE440DEA92539643B8DEE606EE58EBE2"
+                       },
+                       {
+                           "verificacao":  "CSharp INTEROP_Release",
+                           "quantidade":  46,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-pagrec/testes-csharp-interop.log",
+                           "sha256":  "FB6F822321E98697978456FB36ECAC870EBFB42794E9926963874CF00E5DB692"
+                       },
+                       {
+                           "verificacao":  "CSharp interface",
+                           "quantidade":  55,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-pagrec/interface-csharp.log",
+                           "sha256":  "B4684821710E1D5EEC8ED52389B13E868C946D40149F630B42B7960A2CAC35D4"
+                       },
+                       {
+                           "verificacao":  "Lazarus console",
+                           "quantidade":  488,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-lazarus-tests/469a3a0c5b9d451a8f74526531f78229/resultado.log",
+                           "sha256":  "9D38389B1E6B99CBBB2F5D398F1128F719309942D56C2F635AD2A88975F77229"
+                       },
+                       {
+                           "verificacao":  "Lazarus interface",
+                           "quantidade":  248,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-lazarus-ui-tests/bc880b50005a43d1b361a6b7888d4a70/resultado.log",
+                           "sha256":  "D96BD247B1B6F56CE6C7EB568A52674CE3D67E092C41A8E9678D026E6CF82248"
+                       },
+                       {
+                           "verificacao":  "VFP",
+                           "quantidade":  925,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-vfp-tests/20743ede4a3148bc878cda9d8fc0bb20/resultado.log",
+                           "sha256":  "DB1511D1BCBE9B5B3D42439F0C8DB0430B462F1C82F53DCD7D76A8EFB71B0DB6"
+                       },
+                       {
+                           "verificacao":  "VB6",
+                           "quantidade":  1926,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos-vb6-tests/a85a0b42b0a846d59086d1f5ef9622cc/resultado.log",
+                           "sha256":  "2365C9ADFD266F9C8BE60AC0A16ADFB19779EAB885AECFBA03EBA58484C939CA"
+                       },
+                       {
+                           "verificacao":  "xHarbour",
+                           "quantidade":  939,
+                           "falhas":  0,
+                           "log":  ".local/aacbs-exemplos/testes-xharbour/6d97df5052cf4898b1de283df0aff74f/resultado.log",
+                           "sha256":  "605155B457B88DFE1E70231BE3535264F631E8B404B8DA870C90A3BCA73FE685"
+                       }
+                   ],
+    "compilacoes":  [
+                        "Biblioteca/testes Debug e INTEROP_Release",
+                        "CSharp WinForms Debug",
+                        "Lazarus console e interface",
+                        "VFP harness em copia isolada",
+                        "VB6 harness e VBP principal em copia isolada",
+                        "xHarbour harness e menu completo"
+                    ],
+    "limites":  [
+                    "Fakes COM comprovam a montagem e preservacao XML; parsing JSON e XSD exercitados no filtro .NET com transporte controlado",
+                    "Nenhuma prova nova de disponibilidade da Receita",
+                    "RAD-01 e pendencias historicas preservadas",
+                    "Instalador INTEROP providenciado pelo DEV",
+                    "Alteracoes previas NI 8/14 preservadas; checkpoint anterior mantido como historico"
+                ],
+    "correcao_assercao_situacao_lazarus":  {
+                                               "data":  "2026-12-11",
+                                               "arquivo":  "Exemplos/ObjectPascal/Testes/AACBSInterfaceOffline.lpr",
+                                               "estado":  "VALIDADO_OFFLINE",
+                                               "regra":  "Prefixo UTF-8 Situacao: CONCLUIDA. na segunda linha do resumo, apos HTTP",
+                                               "novas_verificacoes":  8,
+                                               "resultado_anterior":  {
+                                                                          "quantidade":  240,
+                                                                          "falhas":  0,
+                                                                          "log":  ".local/aacbs-exemplos-lazarus-ui-tests/06418f38959040aaa53a69ed9767230f/resultado.log",
+                                                                          "sha256":  "733085C7E7B6AC2390CFC1FF8E5FC6098C09094B908CCDA9EA4CB73E709CE317",
+                                                                          "sha256_fonte":  "383E3EE4E24F4F865170CAA5259F1BB3838C4B2C0CC96A13B4142460AC7A733E"
+                                                                      },
+                                               "sha256_fonte_final":  "16740BA18534C290C870D274C745B9595512C715282E9E3969314E8501739754",
+                                               "outros_arquivos_checkpoint":  "54 arquivos conferidos sem alteracoes",
+                                               "chamadas_reais":  0,
+                                               "testes_reexecutados":  [
+                                                                           "Testar-AACBSInterfaceOffline.ps1"
+                                                                       ],
+                                               "revisao_independente":  "revisao_assercao_lazarus; gpt-6.2-sol; medium; sem defeitos remanescentes"
+                                           }
+}

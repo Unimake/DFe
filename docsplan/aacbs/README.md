@@ -10,6 +10,8 @@ O catálogo tem **dez serviços**, incluindo as quatro aberturas de consulta, as
 
 **Estado consolidado em 09/12/2026: entrega original e incremento offline aprovados pelo DEV.** A adaptação dos DARFs assíncronos RAD e PCONT usa CNPJ base de oito dígitos e confirma a abertura com tíquete e estimativa em HTTP 201. A aplicação controla situação, link e download do resultado final. O aditivo prevalece para os DARFs; o contrato síncrono permanece somente como histórico da entrega de novembro. As provas offline não comprovam disponibilidade operacional atual nem reconciliam a RAD-01. [PDCA e aceite](PDCA.md) · [Consolidação e exemplos](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [Contrato DARF](contratos/DARF.md) · [Entrega e resultados offline](evidencias/DARF-ASSINCRONO-2026-12-09/ENTREGA.md)
 
+Em 11/12/2026, o DEV autorizou aceitar oito ou 14 dígitos ASCII no `ni` da raiz dos retornos de pagamentos e recolhimentos. A DLL preserva o texto recebido e confere os oito primeiros dígitos com o CNPJ base do pedido, como em débitos e créditos. A extensão é uma compatibilidade da Unimake diante do retorno relatado pelo DEV. As fontes oficiais de pagamentos e recolhimentos descrevem oito dígitos. [Contrato das consultas](contratos/CONSULTAS.md) · [Dossiê de 11/12](evidencias/NI-PAGAMENTOS-RECOLHIMENTOS-2026-12-11/ENTREGA.md)
+
 O DEV configurou as chaves e o modo local de verificação passou na preparação original. O PDCA registra as aprovações das etapas e o roteiro local documenta a proteção dos dados e a retomada. [PDCA](PDCA.md) · [Acesso local](ACESSO-LOCAL.md)
 
 A especificação vigente reúne catálogo de raízes, matrizes por campo e critérios adotados nas divergências entre fontes. As duas capturas mantêm seus próprios hashes e registram as versões qualificadas antes e depois da mudança nos DARFs. [Especificação](contratos/ESPECIFICACAO.md) · [Captura de 24/11](fontes/2026-11-24/README.md) · [Captura de 09/12](fontes/2026-12-09/README.md)
@@ -44,6 +46,8 @@ Na entrega de novembro, a AACBS-005 registrou 499 testes Debug, 509 INTEROP, com
 ## Exemplos adaptados ao contrato assíncrono
 
 As cinco linguagens já têm as duas aberturas DARF, pagamento total/parcial e continuidade explícita pelas famílias de arquivo 5 e 6. Os testes dos exemplos usam dados sintéticos e execução simulada. A [consolidação](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) identifica commits, verificações e limites de cada entrega.
+
+Em 11/12/2026, os cinco aplicativos receberam também as consultas de pagamentos e recolhimentos, com botões/menu e continuação manual pelas famílias 3 e 4. As seis famílias estão disponíveis, com o CNPJ-base de envio preservado em oito dígitos e o XML de retorno integral. A [entrega dos exemplos](evidencias/EXEMPLOS-PAGAMENTOS-RECOLHIMENTOS-2026-12-11/ENTREGA.md) registra os testes offline e a referência NuGet temporária do C#; não constitui nova prova real da API nem altera as pendências históricas.
 
 | Linguagem | Guia do exemplo |
 |---|---|
