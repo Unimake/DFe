@@ -216,6 +216,8 @@ namespace TreinamentoDLL
             this.txtAACBSExpiracao = new System.Windows.Forms.TextBox();
             this.btnAACBSConsultarDebitos = new System.Windows.Forms.Button();
             this.btnAACBSConsultarCreditos = new System.Windows.Forms.Button();
+            this.btnAACBSConsultarPagamentos = new System.Windows.Forms.Button();
+            this.btnAACBSConsultarRecolhimentos = new System.Windows.Forms.Button();
             this.btnAACBSConsultarSituacao = new System.Windows.Forms.Button();
             this.btnAACBSConsultarLink = new System.Windows.Forms.Button();
             this.btnAACBSBaixarArquivo = new System.Windows.Forms.Button();
@@ -2386,6 +2388,8 @@ namespace TreinamentoDLL
             this.groupAACBSConsulta.Controls.Add(this.lblAACBSOrientacaoDownload);
             this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarDebitos);
             this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarCreditos);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarPagamentos);
+            this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarRecolhimentos);
             this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarSituacao);
             this.groupAACBSConsulta.Controls.Add(this.btnAACBSConsultarLink);
             this.groupAACBSConsulta.Controls.Add(this.btnAACBSBaixarArquivo);
@@ -2404,7 +2408,7 @@ namespace TreinamentoDLL
             this.txtAACBSCnpjBase.Name = "txtAACBSCnpjBase";
             this.txtAACBSCnpjBase.Size = new System.Drawing.Size(160, 26);
             this.txtAACBSCnpjBase.TabIndex = 1;
-            this.txtAACBSCnpjBase.MaxLength = 8;
+            this.txtAACBSCnpjBase.MaxLength = 0;
             this.txtAACBSCnpjBase.TextChanged += new System.EventHandler(this.AACBSContextoAlterado);
             //
             // lblAACBSTipoConsulta
@@ -2423,7 +2427,7 @@ namespace TreinamentoDLL
             this.cmbAACBSTipoConsulta.TabIndex = 3;
             this.cmbAACBSTipoConsulta.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbAACBSTipoConsulta.FormattingEnabled = true;
-            this.cmbAACBSTipoConsulta.Items.AddRange(new object[] { "Débitos", "Créditos", "DARF adquirente RAD", "DARF contribuinte PCONT" });
+            this.cmbAACBSTipoConsulta.Items.AddRange(new object[] { "Débitos", "Créditos", "Pagamentos", "Recolhimentos", "DARF adquirente RAD", "DARF contribuinte PCONT" });
             this.cmbAACBSTipoConsulta.SelectedIndex = 0;
             this.cmbAACBSTipoConsulta.SelectedIndexChanged += new System.EventHandler(this.AACBSContextoAlterado);
             //
@@ -2496,32 +2500,52 @@ namespace TreinamentoDLL
             this.btnAACBSConsultarCreditos.UseVisualStyleBackColor = true;
             this.btnAACBSConsultarCreditos.Click += new System.EventHandler(this.BtnAACBSConsultarCreditos_Click);
             //
+            // btnAACBSConsultarPagamentos
+            //
+            this.btnAACBSConsultarPagamentos.Location = new System.Drawing.Point(624, 200);
+            this.btnAACBSConsultarPagamentos.Name = "btnAACBSConsultarPagamentos";
+            this.btnAACBSConsultarPagamentos.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarPagamentos.TabIndex = 12;
+            this.btnAACBSConsultarPagamentos.Text = "1. Solicitar pagamentos";
+            this.btnAACBSConsultarPagamentos.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarPagamentos.Click += new System.EventHandler(this.BtnAACBSConsultarPagamentos_Click);
+            //
+            // btnAACBSConsultarRecolhimentos
+            //
+            this.btnAACBSConsultarRecolhimentos.Location = new System.Drawing.Point(928, 200);
+            this.btnAACBSConsultarRecolhimentos.Name = "btnAACBSConsultarRecolhimentos";
+            this.btnAACBSConsultarRecolhimentos.Size = new System.Drawing.Size(290, 36);
+            this.btnAACBSConsultarRecolhimentos.TabIndex = 13;
+            this.btnAACBSConsultarRecolhimentos.Text = "1. Solicitar recolhimentos";
+            this.btnAACBSConsultarRecolhimentos.UseVisualStyleBackColor = true;
+            this.btnAACBSConsultarRecolhimentos.Click += new System.EventHandler(this.BtnAACBSConsultarRecolhimentos_Click);
+            //
             // btnAACBSConsultarSituacao
             //
-            this.btnAACBSConsultarSituacao.Location = new System.Drawing.Point(624, 200);
+            this.btnAACBSConsultarSituacao.Location = new System.Drawing.Point(16, 248);
             this.btnAACBSConsultarSituacao.Name = "btnAACBSConsultarSituacao";
             this.btnAACBSConsultarSituacao.Size = new System.Drawing.Size(290, 36);
-            this.btnAACBSConsultarSituacao.TabIndex = 12;
+            this.btnAACBSConsultarSituacao.TabIndex = 14;
             this.btnAACBSConsultarSituacao.Text = "2. Consultar situação";
             this.btnAACBSConsultarSituacao.UseVisualStyleBackColor = true;
             this.btnAACBSConsultarSituacao.Click += new System.EventHandler(this.BtnAACBSConsultarSituacao_Click);
             //
             // btnAACBSConsultarLink
             //
-            this.btnAACBSConsultarLink.Location = new System.Drawing.Point(16, 248);
+            this.btnAACBSConsultarLink.Location = new System.Drawing.Point(320, 248);
             this.btnAACBSConsultarLink.Name = "btnAACBSConsultarLink";
             this.btnAACBSConsultarLink.Size = new System.Drawing.Size(290, 36);
-            this.btnAACBSConsultarLink.TabIndex = 13;
+            this.btnAACBSConsultarLink.TabIndex = 15;
             this.btnAACBSConsultarLink.Text = "3. Consultar link e expiração";
             this.btnAACBSConsultarLink.UseVisualStyleBackColor = true;
             this.btnAACBSConsultarLink.Click += new System.EventHandler(this.BtnAACBSConsultarLink_Click);
             //
             // btnAACBSBaixarArquivo
             //
-            this.btnAACBSBaixarArquivo.Location = new System.Drawing.Point(320, 248);
+            this.btnAACBSBaixarArquivo.Location = new System.Drawing.Point(624, 248);
             this.btnAACBSBaixarArquivo.Name = "btnAACBSBaixarArquivo";
             this.btnAACBSBaixarArquivo.Size = new System.Drawing.Size(290, 36);
-            this.btnAACBSBaixarArquivo.TabIndex = 14;
+            this.btnAACBSBaixarArquivo.TabIndex = 16;
             this.btnAACBSBaixarArquivo.Text = "4. Baixar arquivo de retorno";
             this.btnAACBSBaixarArquivo.UseVisualStyleBackColor = true;
             this.btnAACBSBaixarArquivo.Click += new System.EventHandler(this.BtnAACBSBaixarArquivo_Click);
@@ -2950,6 +2974,8 @@ namespace TreinamentoDLL
         private System.Windows.Forms.TextBox txtAACBSExpiracao;
         private System.Windows.Forms.Button btnAACBSConsultarDebitos;
         private System.Windows.Forms.Button btnAACBSConsultarCreditos;
+        private System.Windows.Forms.Button btnAACBSConsultarPagamentos;
+        private System.Windows.Forms.Button btnAACBSConsultarRecolhimentos;
         private System.Windows.Forms.Button btnAACBSConsultarSituacao;
         private System.Windows.Forms.Button btnAACBSConsultarLink;
         private System.Windows.Forms.Button btnAACBSBaixarArquivo;

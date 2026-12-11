@@ -13,27 +13,31 @@ O ambiente do exemplo é **Produção Beta**, correspondente a TipoAmbiente.Prod
 | Autenticar | Autenticar | Diagnóstico opcional: HTTP OAuth, código sanitizado e indicação de token utilizável. O token não é exibido nem salvo. |
 | 1. Solicitar débitos | ConsultarDebitos | Recibo com tíquete e estimativa; os débitos vêm no arquivo final. |
 | 1. Solicitar créditos | ConsultarCreditos | Recibo com tíquete e estimativa; os créditos vêm no arquivo final. |
+| 1. Solicitar pagamentos | ConsultarPagamentos | Recibo da consulta de pagamentos registrados; os dados vêm no arquivo final. Não efetua pagamento. |
+| 1. Solicitar recolhimentos | ConsultarRecolhimentos | Recibo da consulta de recolhimentos; os dados vêm no arquivo final. |
 | 1. Solicitar DARF RAD | GerarDarfAdquirente | Recibo de abertura do DARF como adquirente, com tíquete e estimativa. |
 | 1. Solicitar DARF PCONT | GerarDarfContribuinte | Recibo de abertura do DARF do contribuinte por período de apuração. |
 | 2. Consultar situação | ConsultarSituacaoSolicitacao | Andamento do mesmo tíquete, inclusive erros de processamento. |
 | 3. Consultar link e expiração | ConsultarLinkDownload | URL assinada e sua expiração, quando informada. |
 | 4. Baixar arquivo de retorno | BaixarArquivoRetorno | Envelope retBaixarArquivoRetorno com o ramo selecionado da tabela abaixo. |
 
-São sete operações de negócio e um diagnóstico opcional de autenticação. Não é necessário clicar em Autenticar antes de abrir ou acompanhar uma solicitação: a DLL obtém e reutiliza o token. Cada clique faz somente a operação escolhida, sem repetição, polling ou encadeamento automático. No download, a URL assinada é suficiente; o exemplo não exige credenciais OAuth nem as envia ao armazenamento.
+São nove operações de negócio e um diagnóstico opcional de autenticação. Não é necessário clicar em Autenticar antes de abrir ou acompanhar uma solicitação: a DLL obtém e reutiliza o token. Cada clique faz somente a operação escolhida, sem repetição, polling ou encadeamento automático. No download, a URL assinada é suficiente; o exemplo não exige credenciais OAuth nem as envia ao armazenamento.
 
 | Família na tela | TipoConsultaAACBS | Propriedade do resultado do download |
 | --- | --- | --- |
 | Débitos | Debitos | Result.ArquivoDebitos |
 | Créditos | Creditos | Result.ArquivoCreditos |
+| Pagamentos | Pagamentos | Result.ArquivoPagamentos |
+| Recolhimentos | Recolhimentos | Result.ArquivoRecolhimentos |
 | DARF adquirente (RAD) | DarfAdquirente | Result.ArquivoDarfAdquirente |
 | DARF contribuinte (PCONT) | DarfContribuinte | Result.ArquivoDarfContribuinte |
 
-Pagamentos e recolhimentos continuam fora deste exemplo. Não há TXT, FTP, UniDANFE, impressão, download automático de PDF ou pagamento no fluxo AACBS.
+Consultar pagamentos e recolhimentos apenas recupera os registros da Receita; não efetua pagamento. Não há TXT, FTP, UniDANFE, impressão, download automático de PDF ou pagamento no fluxo AACBS.
 
 ## Como percorrer o fluxo
 
 1. Informe as credenciais e o CNPJ **base da matriz com exatamente oito dígitos**, como string, incluindo zeros iniciais. Não informe o CNPJ completo de 14 dígitos.
-2. Escolha a abertura de débitos, créditos, RAD ou PCONT. Antes de iniciar outra solicitação, guarde o recibo e o contexto anterior. Uma nova abertura limpa o tíquete e o link anteriores para não atribuí-los à nova tentativa. Em sucesso, a tela preenche o novo tíquete e seleciona a família correspondente.
+2. Escolha a abertura de débitos, créditos, pagamentos, recolhimentos, RAD ou PCONT. Antes de iniciar outra solicitação, guarde o recibo e o contexto anterior. Uma nova abertura limpa o tíquete e o link anteriores para não atribuí-los à nova tentativa. Em sucesso, a tela preenche o novo tíquete e seleciona a família correspondente.
 3. Confirme HTTP 201, ausência de erro e presença de tiqueteSolicitacao no recibo. tEASegundos é a estimativa em segundos; -1 significa estimativa desconhecida. HTTP 201 confirma somente a abertura, sem comprovar geração de DARF.
 4. Consulte a situação com o mesmo tíquete. PENDENTE e EM_PROCESSAMENTO exigem acompanhamento posterior decidido pela aplicação. ERRO e EXPIRADA são resultados do processamento e mantêm seus dados no XML.
 5. Em CONCLUIDA, consulte o link. A tela copia a URL assinada integral e a expiração para os campos de download.
@@ -42,6 +46,8 @@ Pagamentos e recolhimentos continuam fora deste exemplo. Não há TXT, FTP, UniD
 Alterar base, tíquete ou família limpa o link e sua expiração. Preencha o contexto antes de inserir uma URL. Preserve também ambiente e contexto de acesso da abertura.
 
 urlAssinadaExpiraEm é opcional no pedido de download. Quando vier no retorno do link, copie o texto integral, incluindo frações e fuso. Não invente data, não trunque a URL nem modifique sua query. Uma expiração conhecida já vencida impede o download na DLL. Para obter outro link do mesmo tíquete, siga a disponibilidade permitida pela Receita; não abra outra solicitação apenas para renovar a URL.
+
+Para consultar pagamentos por código, abra com `ExemploAACBS.ConsultarPagamentos(cnpjBase, configuracao)`, guarde `Result.TiqueteSolicitacao` e acompanhe pelas mesmas chamadas `ConsultarSituacao` e `ConsultarLink`. No download, use `ExemploAACBS.BaixarArquivo(TipoConsultaAACBS.Pagamentos, cnpjBase, tiquete, url, expiracao)` e leia `Result.ArquivoPagamentos`. Para recolhimentos, use `ConsultarRecolhimentos`, `TipoConsultaAACBS.Recolhimentos` e `Result.ArquivoRecolhimentos`. Cada método executa somente sua própria etapa. A tela não transforma um CNPJ completo em base: a entrada integral chega à validação da DLL, que recusa tamanhos diferentes de oito antes do transporte.
 
 ## Parâmetros dos DARFs
 
@@ -86,7 +92,7 @@ PIX, código de barras e linkDarfPDF são dados do resultado. A tela não abre o
 
 Na abertura e na situação, DadosInvalidos contém itens estruturados com campo, valor e tipo texto/número. No arquivo final DARF, a lista é textual. Código, mensagem e dados inválidos permanecem no XML, inclusive quando a aplicação retorna erro.
 
-Débitos e créditos continuam usando ni/apuracao; uma apuração vazia pode ser válida em consulta incremental. O arquivo DARF tem outro contrato, sem esses campos.
+Débitos, créditos, pagamentos e recolhimentos usam ni/apuracao; uma apuração vazia pode ser válida em consulta incremental. O ni retornado é texto de oito ou 14 dígitos da mesma raiz do pedido, preservado integralmente com seus zeros iniciais. A tolerância a 14 dígitos é uma compatibilidade da DLL com o comportamento observado da API. O CNPJ-base dos pedidos continua exigindo exatamente oito dígitos; não copie automaticamente o ni completo para um novo pedido. O arquivo DARF tem outro contrato, sem esses campos.
 
 O botão Salvar grava somente o XML retornado, sem o cabeçalho informativo da visualização. Credenciais, tíquetes, URLs assinadas e dados fiscais devem ser protegidos no aplicativo consumidor. O XML de autenticação e o token não são exibidos nem salvos.
 
@@ -100,6 +106,16 @@ A confirmação de abertura do exemplo não substitui essa reconciliação. A RA
 
 ## Validação offline
 
+Nesta entrega, o projeto usa temporariamente o pacote offline Unimake.DFe 20261211.1031.50, que contém a compatibilidade NI 8/14 de pagamentos/recolhimentos. Antes do commit das referências, substitua-o pela versão pública correspondente e atualize juntos packages.config e os HintPaths da DLL principal e de GeradorCIOTShared.dll. Não versione a pasta packages.
+
 ExemploCSharpAACBSTest compila por link o mesmo AACBS/ExemploAACBS.cs e executa os métodos reais com AACBSTransporteControlado e ApiTransportExecutorFactory.Override. Cobre os ciclos explícitos de consulta e DARF, total/parcial, recibos, erros, contexto do arquivo, URL e expiração, sem autenticar o storage nem realizar requests extras.
 
 Os dados são sintéticos e o transporte é simulado. Compilar, inspecionar a interface e executar esses testes não exige credenciais reais nem chamadas à Receita. O aplicativo faz chamadas reais somente quando o usuário solicita uma operação; não use massas sintéticas da suíte em operações reais.
+
+Após compilar o exemplo Debug, execute a verificação dos controles no Windows PowerShell:
+
+~~~powershell
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Exemplos\CSharp\AACBS\Testes\Testar-InterfaceOffline.ps1"
+~~~
+
+O comando parte da raiz do repositório. Ele instancia a tela sem exibi-la nem clicar em operações remotas e verifica os seis tipos de arquivo, o novo tíquete, a limpeza do link anterior e a habilitação dos novos botões. Os ciclos HTTP simulados e a validação do NI ficam em `ExemploCSharpAACBSTest`, usando o mesmo helper de produção do exemplo.

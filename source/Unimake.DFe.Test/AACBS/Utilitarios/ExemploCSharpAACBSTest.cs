@@ -9,6 +9,7 @@ using TreinamentoDLL.AACBS;
 using Unimake.Business.DFe.ConsumirServico.Transport;
 using Unimake.Business.DFe.Servicos;
 using Unimake.DFe.Test.AACBS.Servicos;
+using Unimake.DFe.Test.AACBS.Validacao;
 using Xunit;
 using ServicosAACBS = Unimake.Business.DFe.Servicos.AACBS;
 using XmlAACBS = Unimake.Business.DFe.Xml.AACBS;
@@ -24,6 +25,144 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
     {
         private const string PagamentoTotal = "PAGAMENTO_TOTAL";
         private const string PagamentoParcial = "PAGAMENTO_PARCIAL";
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos, Cnpj, false)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, Cnpj, true)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "00000001000002", false)]
+        [InlineData(TipoConsultaAACBS.Pagamentos, "00000001000002", true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, Cnpj, false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, Cnpj, true)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, "00000001000002", false)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos, "00000001000002", true)]
+        public void ExemploPagamentosERecolhimentosPercorreFluxoCompletoEPreservaNi(
+            TipoConsultaAACBS familia, string ni, bool vazio)
+        {
+            var transporte = TransporteComAberturaDarf();
+            transporte.Enfileirar(HttpStatusCode.OK, """{"situacao":"PENDENTE"}""");
+            transporte.Enfileirar(HttpStatusCode.OK, """{"situacao":"CONCLUIDA"}""");
+            transporte.Enfileirar(HttpStatusCode.OK, JsonSerializer.Serialize(new
+            {
+                urlAssinada = UrlAssinada,
+                urlAssinadaExpiraEm = UrlExpiraEm
+            }));
+            transporte.Enfileirar(HttpStatusCode.OK, ArquivoJson(familia, vazio)
+                .Replace($"\"ni\": \"{Cnpj}\"", $"\"ni\": \"{ni}\"", StringComparison.Ordinal));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var configuracao = NovaConfiguracao();
+
+            var tiquete = AbrirConsulta(familia, Cnpj, configuracao);
+            Assert.Equal(TiqueteArquivo, tiquete);
+            Assert.Equal(2, transporte.Requisicoes.Count); // Só OAuth e abertura, sem polling.
+            var post = ConferirPostDarf(transporte, familia == TipoConsultaAACBS.Pagamentos ? "pagamentos" : "recolhimentos");
+            using (var corpo = JsonDocument.Parse(post.Corpo))
+            {
+                Assert.Equal(string.Empty, corpo.RootElement.GetProperty("urlRetorno").GetString());
+                Assert.Single(corpo.RootElement.EnumerateObject());
+            }
+
+            Assert.Equal(SituacaoSolicitacaoAACBS.Pendente, ExemploAACBS.ConsultarSituacao(tiquete, configuracao).Result.Situacao);
+            Assert.Equal(3, transporte.Requisicoes.Count);
+            Assert.Equal(SituacaoSolicitacaoAACBS.Concluida, ExemploAACBS.ConsultarSituacao(tiquete, configuracao).Result.Situacao);
+            Assert.Equal(4, transporte.Requisicoes.Count);
+            var link = ExemploAACBS.ConsultarLink(tiquete, configuracao);
+            Assert.Equal(UrlAssinada, link.Result.UrlAssinada);
+            Assert.Equal(UrlExpiraEm, link.Result.UrlAssinadaExpiraEmField);
+            Assert.Equal(5, transporte.Requisicoes.Count);
+            var arquivo = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete,
+                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField);
+
+            Assert.Equal(HttpStatusCode.OK, arquivo.HttpStatusCode);
+            Assert.Null(arquivo.Result.ErroLocal);
+            string niRecebido;
+            int periodos;
+            if (familia == TipoConsultaAACBS.Pagamentos)
+            {
+                Assert.Null(arquivo.Result.ArquivoRecolhimentos);
+                niRecebido = arquivo.Result.ArquivoPagamentos.Ni;
+                periodos = arquivo.Result.ArquivoPagamentos.Apuracao.Count;
+                Assert.Equal(tiquete, arquivo.Result.ArquivoPagamentos.TiqueteSolicitacao);
+            }
+            else
+            {
+                Assert.Null(arquivo.Result.ArquivoPagamentos);
+                niRecebido = arquivo.Result.ArquivoRecolhimentos.Ni;
+                periodos = arquivo.Result.ArquivoRecolhimentos.Apuracao.Count;
+                Assert.Equal(tiquete, arquivo.Result.ArquivoRecolhimentos.TiqueteSolicitacao);
+            }
+            Assert.Equal(ni, niRecebido);
+            Assert.Equal(vazio, periodos == 0);
+            Assert.Contains("<ni>" + ni + "</ni>", arquivo.Xml);
+            Assert.Null(arquivo.Result.ArquivoDebitos);
+            Assert.Null(arquivo.Result.ArquivoCreditos);
+            Assert.Null(arquivo.Result.ArquivoDarfAdquirente);
+            Assert.Null(arquivo.Result.ArquivoDarfContribuinte);
+            CompararXml(arquivo.Xml, arquivo.Result.GerarXML().OuterXml);
+            Assert.True(AACBSFixture.ValidarSchemaDe(arquivo.Result.GerarXML(), "retBaixarArquivoRetorno").Success);
+            var relido = Unimake.Business.DFe.Utility.XMLUtility.Deserializar<XmlAACBS.RetBaixarArquivoRetorno>(arquivo.Xml);
+            Assert.Equal(ni, familia == TipoConsultaAACBS.Pagamentos ? relido.ArquivoPagamentos.Ni : relido.ArquivoRecolhimentos.Ni);
+            Assert.Equal(6, transporte.Requisicoes.Count);
+            Assert.Single(transporte.Requisicoes, request => request.Transporte.RequestUri == EndpointToken);
+            for (var indice = 2; indice <= 4; indice++)
+            {
+                var get = transporte.Requisicoes[indice];
+                Assert.Equal("GET", get.Transporte.Method);
+                Assert.Equal(BaseNegocio + (indice == 4 ? "/download/" : "/situacao/") +
+                    Uri.EscapeDataString(tiquete), get.Transporte.RequestUri);
+            }
+            ConferirGetStorage(transporte.Requisicoes[5], UrlAssinada);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos)]
+        public void ExemploNovasConsultasPreservaFalhaOAuthSemPostFiscal(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            transporte.Enfileirar(HttpStatusCode.BadRequest, """{"error":"invalid_client"}""");
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            var erro = Assert.Throws<ServicosAACBS.AACBSAutenticacaoException>(() => AbrirConsulta(familia, Cnpj, NovaConfiguracao()));
+
+            Assert.Equal(HttpStatusCode.BadRequest, erro.HttpStatusCode);
+            Assert.Equal("invalid_client", erro.CodigoOAuth);
+            Assert.Equal(EndpointToken, Assert.Single(transporte.Requisicoes).Transporte.RequestUri);
+        }
+
+        [Theory]
+        [InlineData(TipoConsultaAACBS.Pagamentos)]
+        [InlineData(TipoConsultaAACBS.Recolhimentos)]
+        public void ExemploNovasConsultasRecusaCnpjCompletoAntesDoTransporte(TipoConsultaAACBS familia)
+        {
+            var transporte = new AACBSTransporteControlado();
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+
+            Assert.Throws<Unimake.Exceptions.ValidarXMLException>(() => AbrirConsulta(familia, "00000001000002", NovaConfiguracao()));
+
+            Assert.Empty(transporte.Requisicoes);
+        }
+
+        private static string AbrirConsulta(TipoConsultaAACBS familia, string cnpj, Configuracao configuracao)
+        {
+            if (familia == TipoConsultaAACBS.Pagamentos)
+            {
+                var retorno = ExemploAACBS.ConsultarPagamentos(cnpj, configuracao);
+                Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
+                Assert.Null(retorno.Result.ErroLocal);
+                Assert.Equal(-1, retorno.Result.TEASegundos);
+                Assert.Contains("retConsultarPagamentos", retorno.Xml);
+                return retorno.Result.TiqueteSolicitacao;
+            }
+            else
+            {
+                var retorno = ExemploAACBS.ConsultarRecolhimentos(cnpj, configuracao);
+                Assert.Equal(HttpStatusCode.Created, retorno.HttpStatusCode);
+                Assert.Null(retorno.Result.ErroLocal);
+                Assert.Equal(-1, retorno.Result.TEASegundos);
+                Assert.Contains("retConsultarRecolhimentos", retorno.Xml);
+                return retorno.Result.TiqueteSolicitacao;
+            }
+        }
 
         [Theory]
         [InlineData(PagamentoTotal)]
@@ -535,9 +674,9 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
         }
 
         [Theory]
-        [InlineData(TipoConsultaAACBS.Pagamentos)]
-        [InlineData(TipoConsultaAACBS.Recolhimentos)]
-        public void ExemploNaoDisponibilizaFamiliasPendentesDeComprovacaoReal(TipoConsultaAACBS familia)
+        [InlineData((TipoConsultaAACBS)0)]
+        [InlineData((TipoConsultaAACBS)7)]
+        public void ExemploRecusaFamiliaInexistenteAntesDoTransporte(TipoConsultaAACBS familia)
         {
             var transporte = new AACBSTransporteControlado();
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);

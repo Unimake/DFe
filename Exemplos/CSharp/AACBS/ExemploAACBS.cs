@@ -60,6 +60,26 @@ namespace TreinamentoDLL.AACBS
             }
         }
 
+        internal static ResultadoAACBS<XmlAACBS.RetConsultarPagamentos> ConsultarPagamentos(string cnpj, Configuracao configuracao)
+        {
+            var envio = new XmlAACBS.ConsultarPagamentos { Cnpj = cnpj, UrlRetorno = string.Empty };
+            using (var servico = new ServicosAACBS.ConsultarPagamentos(envio, configuracao))
+            {
+                servico.Executar(); // Abre uma consulta de pagamentos; não efetua pagamento.
+                return new ResultadoAACBS<XmlAACBS.RetConsultarPagamentos>(servico.Result, servico.RetornoWSString, servico.HttpStatusCode);
+            }
+        }
+
+        internal static ResultadoAACBS<XmlAACBS.RetConsultarRecolhimentos> ConsultarRecolhimentos(string cnpj, Configuracao configuracao)
+        {
+            var envio = new XmlAACBS.ConsultarRecolhimentos { Cnpj = cnpj, UrlRetorno = string.Empty };
+            using (var servico = new ServicosAACBS.ConsultarRecolhimentos(envio, configuracao))
+            {
+                servico.Executar(); // Os recolhimentos estarão no arquivo final do mesmo tíquete.
+                return new ResultadoAACBS<XmlAACBS.RetConsultarRecolhimentos>(servico.Result, servico.RetornoWSString, servico.HttpStatusCode);
+            }
+        }
+
         // RAD: a opção vale para todo o lote. No parcial, cada valor corresponde à chave na mesma posição.
         internal static ResultadoAACBS<XmlAACBS.RetGerarDarfAdquirente> GerarDarfAdquirente(
             string cnpj, IEnumerable<string> chaves, string opcaoPagamento,
@@ -124,8 +144,9 @@ namespace TreinamentoDLL.AACBS
             TipoConsultaAACBS tipo, string cnpj, string tiquete, string url, string expiraEm)
         {
             if (tipo != TipoConsultaAACBS.Debitos && tipo != TipoConsultaAACBS.Creditos &&
+                tipo != TipoConsultaAACBS.Pagamentos && tipo != TipoConsultaAACBS.Recolhimentos &&
                 tipo != TipoConsultaAACBS.DarfAdquirente && tipo != TipoConsultaAACBS.DarfContribuinte)
-                throw new ArgumentException("Escolha débitos, créditos, DARF RAD ou DARF PCONT.");
+                throw new ArgumentException("Escolha débitos, créditos, pagamentos, recolhimentos, DARF RAD ou DARF PCONT.");
 
             var envio = new XmlAACBS.BaixarArquivoRetorno
             {

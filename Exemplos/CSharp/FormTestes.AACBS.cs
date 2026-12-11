@@ -68,6 +68,36 @@ namespace TreinamentoDLL
                 }, abertura: true);
         }
 
+        private async void BtnAACBSConsultarPagamentos_Click(object sender, EventArgs e)
+        {
+            var id = txtAACBSClientID.Text;
+            var segredo = txtAACBSClientSecret.Text;
+            var cnpj = txtAACBSCnpjBase.Text;
+            PrepararAberturaAACBS(TipoConsultaAACBS.Pagamentos);
+            await ExecutarAACBS(
+                () => ExemploAACBS.ConsultarPagamentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                retorno =>
+                {
+                    RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Pagamentos);
+                    ExibirRetornoAACBS(retorno, "Abertura da consulta de pagamentos. Guarde o tíquete e a base da matriz. Esta consulta não efetua pagamento.");
+                }, abertura: true);
+        }
+
+        private async void BtnAACBSConsultarRecolhimentos_Click(object sender, EventArgs e)
+        {
+            var id = txtAACBSClientID.Text;
+            var segredo = txtAACBSClientSecret.Text;
+            var cnpj = txtAACBSCnpjBase.Text;
+            PrepararAberturaAACBS(TipoConsultaAACBS.Recolhimentos);
+            await ExecutarAACBS(
+                () => ExemploAACBS.ConsultarRecolhimentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo)),
+                retorno =>
+                {
+                    RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Recolhimentos);
+                    ExibirRetornoAACBS(retorno, "Abertura da consulta de recolhimentos. Guarde o tíquete e a base da matriz antes de abrir outra solicitação.");
+                }, abertura: true);
+        }
+
         private async void BtnAACBSGerarDarfAdquirente_Click(object sender, EventArgs e)
         {
             if (executandoAACBS) return;
@@ -192,8 +222,10 @@ namespace TreinamentoDLL
             {
                 case 0: return TipoConsultaAACBS.Debitos;
                 case 1: return TipoConsultaAACBS.Creditos;
-                case 2: return TipoConsultaAACBS.DarfAdquirente;
-                case 3: return TipoConsultaAACBS.DarfContribuinte;
+                case 2: return TipoConsultaAACBS.Pagamentos;
+                case 3: return TipoConsultaAACBS.Recolhimentos;
+                case 4: return TipoConsultaAACBS.DarfAdquirente;
+                case 5: return TipoConsultaAACBS.DarfContribuinte;
                 default: throw new InvalidOperationException("Escolha a família da solicitação.");
             }
         }
@@ -206,8 +238,10 @@ namespace TreinamentoDLL
             {
                 case TipoConsultaAACBS.Debitos: cmbAACBSTipoConsulta.SelectedIndex = 0; break;
                 case TipoConsultaAACBS.Creditos: cmbAACBSTipoConsulta.SelectedIndex = 1; break;
-                case TipoConsultaAACBS.DarfAdquirente: cmbAACBSTipoConsulta.SelectedIndex = 2; break;
-                case TipoConsultaAACBS.DarfContribuinte: cmbAACBSTipoConsulta.SelectedIndex = 3; break;
+                case TipoConsultaAACBS.Pagamentos: cmbAACBSTipoConsulta.SelectedIndex = 2; break;
+                case TipoConsultaAACBS.Recolhimentos: cmbAACBSTipoConsulta.SelectedIndex = 3; break;
+                case TipoConsultaAACBS.DarfAdquirente: cmbAACBSTipoConsulta.SelectedIndex = 4; break;
+                case TipoConsultaAACBS.DarfContribuinte: cmbAACBSTipoConsulta.SelectedIndex = 5; break;
             }
             txtAACBSUrlAssinada.Clear();
             txtAACBSExpiracao.Clear();
@@ -276,6 +310,7 @@ namespace TreinamentoDLL
             txtAACBSTiquete.Enabled = cmbAACBSTipoConsulta.Enabled = habilitar;
             txtAACBSUrlAssinada.Enabled = txtAACBSExpiracao.Enabled = habilitar;
             btnAACBSAutenticar.Enabled = btnAACBSConsultarDebitos.Enabled = btnAACBSConsultarCreditos.Enabled = habilitar;
+            btnAACBSConsultarPagamentos.Enabled = btnAACBSConsultarRecolhimentos.Enabled = habilitar;
             btnAACBSConsultarSituacao.Enabled = btnAACBSConsultarLink.Enabled = btnAACBSBaixarArquivo.Enabled = habilitar;
             cmbAACBSOpcaoPagamento.Enabled = txtAACBSChavesDFE.Enabled = txtAACBSPa.Enabled = habilitar;
             btnAACBSGerarDarfAdquirente.Enabled = btnAACBSGerarDarfContribuinte.Enabled = habilitar;
