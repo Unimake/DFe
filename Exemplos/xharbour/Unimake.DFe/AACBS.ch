@@ -15,5 +15,6 @@
 #define AACBS_OPCAO_PAGAMENTO  11
 #define AACBS_PA              12
 #define AACBS_VALOR_PARCIAL   13
+#define AACBS_AMBIENTE        14
 
 #endif

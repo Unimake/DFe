@@ -82,6 +82,7 @@ procedure ValidarAbas(Frame: TAACBSFrame; const Etapa: string);
 begin
   ValidarControleVisivel(Frame.PgAbertura, Etapa);
   ValidarControleVisivel(Frame.CmbTipoConsulta, Etapa);
+  ValidarControleVisivel(Frame.CmbAmbiente, Etapa);
   Conferir(Frame.PgAbertura.PageCount = 4, 'Consultas, RAD, PCONT e continuacao possuem abas proprias');
 
   Frame.PgAbertura.ActivePage := Frame.TabConsultas;
@@ -276,6 +277,8 @@ var
   XmlEsperado: WideString;
 begin
   C := ContextoTeste;
+  Frame.CmbAmbiente.ItemIndex := 1;
+  Frame.AmbienteAlterado(Frame.CmbAmbiente);
   Frame.FabricaObjetos := @FabricaSimulada;
   Frame.EdtClientID.Text := UTF8Encode(C.ClientID);
   Frame.EdtClientSecret.Text := UTF8Encode(C.ClientSecret);
@@ -292,6 +295,7 @@ begin
     Botoes.Aberturas[Familia](Frame);
     Conferir((Length(Chamadas) = 1) and (Criacoes = 3),
       'Botao de abertura faz uma unica chamada simulada');
+    Conferir(Chamadas[0].Configuracao.TipoAmbiente = 2, 'Abertura usa Piloto');
     Conferir(Chamadas[0].ProgID = 'Unimake.Business.DFe.Servicos.AACBS.Consultar' +
       Familias[Familia], 'Botao de abertura aponta para o servico da familia');
     Conferir((Frame.EdtTiquete.Text = TiqueteSintetico) and
@@ -305,11 +309,14 @@ begin
     Botoes.Situacao(Frame.BtnSituacao);
     Conferir((Length(Chamadas) = 2) and ResumoInformaSituacao(Frame.MemoRetorno.Lines, 'CONCLUIDA') and
       (Frame.EdtUrl.Text = ''), 'Situacao concluida aguarda acao explicita para obter link');
+    Conferir(Chamadas[1].Configuracao.TipoAmbiente = 2, 'Situacao usa Piloto');
     Botoes.Link(Frame.BtnLink);
     Conferir((Length(Chamadas) = 3) and (Frame.EdtUrl.Text = UTF8Encode(C.UrlAssinada)) and
       (Frame.EdtExpiracao.Text = UTF8Encode(C.UrlAssinadaExpiraEm)),
       'Botao de link preserva URL e expiracao e aguarda download manual');
+    Conferir(Chamadas[2].Configuracao.TipoAmbiente = 2, 'Link usa Piloto');
     Botoes.Baixar(Frame.BtnBaixar);
+    Conferir(Chamadas[3].Configuracao.TipoAmbiente = 2, 'Download usa Piloto');
     Conferir((Length(Chamadas) = 4) and (Criacoes = 12),
       'Interface chama somente as quatro etapas manuais');
     Conferir((Integer(Chamadas[3].Envio.TipoConsulta) = Tipos[Familia]) and
@@ -320,6 +327,12 @@ begin
     Conferir(Frame.BtnSalvar.Enabled and (Pos(UTF8Encode(XmlEsperado), Frame.MemoRetorno.Text) > 0),
       'Interface exibe XML integral com NI textual e habilita salvar');
   end;
+
+  Frame.CmbAmbiente.ItemIndex := 0;
+  Frame.AmbienteAlterado(Frame.CmbAmbiente);
+  Conferir((Frame.EdtTiquete.Text = '') and (Frame.EdtUrl.Text = '') and
+    (Frame.EdtExpiracao.Text = '') and (Frame.MemoRetorno.Text = '') and not Frame.BtnSalvar.Enabled,
+    'Troca de ambiente limpa tiquete, link, expiracao e ultimo retorno');
 
   // Uma nova abertura tecnica malsucedida nao pode reutilizar a solicitacao anterior.
   Reiniciar('falha');

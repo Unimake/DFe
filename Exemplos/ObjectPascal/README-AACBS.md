@@ -51,13 +51,33 @@ operação, por exemplo `TAACBSConsultarPagamentos.Create` ou
 
 ## Como executar as etapas
 
-O ambiente deste exemplo é **Produção Beta**, correspondente a
-`TipoAmbiente = 1`. As rotas de Produção Restrita ainda não estão qualificadas
-para este fluxo. Não altere o ambiente para homologação esperando uma rota igual.
+Selecione explicitamente **Produção (1)** ou **Produção Restrita (Piloto) (2)**
+antes de abrir ou retomar uma solicitação. Produção substitui o antigo rótulo
+Produção Beta e continua com o valor 1; a seleção inicial permanece Produção.
+O valor 2 usa as rotas prr-apuracao-cbs/v2 publicadas para o piloto.
+A API enumera o valor 2 como Homologacao, mas neste exemplo AACBS ele significa
+Produção Restrita (Piloto), sem presumir regras de homologação da NF-e.
+
+Ao usar as unidades sem a tela, preencha `Contexto.TipoAmbiente` explicitamente
+com 1 ou 2; um record inicializado com `Default(TContextoAACBS)` possui zero,
+que é rejeitado.
+
+O ambiente acompanha abertura, situação, link e download. Trocar o ambiente
+limpa tíquete, URL, expiração e último retorno. Para retomar manualmente,
+selecione primeiro o ambiente original e só depois informe base, família,
+tíquete e URL assinada. Não reutilize tíquetes entre as rotas. O endpoint OAuth
+/token é comum aos dois ambientes; a DLL escolhe as rotas fiscais, sem fallback.
+
+O uso das rotas do piloto requer uma nova DLL com esse suporte publicada e,
+nos exemplos COM, a instalação INTEROP correspondente. O pacote já referenciado
+pelo C# (20261211.1140.10) não comprova suporte às rotas PRR; sua referência
+foi preservada. As mudanças e os testes deste ajuste são offline, sem chamadas
+à Receita, atualização de pacote, publicação ou comprovação de habilitação.
+
 
 1. Digite Client ID e Client Secret na aba. O segredo fica mascarado e as
    credenciais permanecem somente na memória, sem arquivo de configuração.
-   Elas precisam estar habilitadas para as operações escolhidas no Beta.
+   Elas precisam estar habilitadas para as operações escolhidas no ambiente selecionado.
 2. Informe o CNPJ base da matriz com **exatamente oito dígitos**, como texto,
    preservando zeros iniciais. Um CNPJ de 14 dígitos é rejeitado, sem truncamento.
 3. Escolha **Solicitar débitos**, **Solicitar créditos**, **Solicitar pagamentos**,

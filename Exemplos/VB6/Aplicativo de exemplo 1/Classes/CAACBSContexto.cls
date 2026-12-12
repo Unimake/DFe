@@ -15,6 +15,7 @@ Public ClientID As String
 Public ClientSecret As String
 Public Cnpj As String
 Public Tiquete As String
+Public TipoAmbiente As Long
 Public TipoConsulta As Long
 Public UrlAssinada As String
 Public UrlAssinadaExpiraEm As String
@@ -26,6 +27,7 @@ Public Pa As String
 Public ValorParcial As String
 
 Private Sub Class_Initialize()
+    TipoAmbiente = 1 ' Producao; 2 = Producao Restrita (Piloto).
     TipoConsulta = 1 ' Debitos.
     Set ChavesDFE = New Collection
     Set ValoresParciais = New Collection

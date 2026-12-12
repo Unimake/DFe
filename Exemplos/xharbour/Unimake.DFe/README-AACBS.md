@@ -4,10 +4,26 @@ Este projeto usa um menu de console com `AChoice`. Execute o exemplo e escolha
 **AACBS - Apuracao Assistida da CBS** no menu principal. O submenu segue esse
 mesmo padrão, com uma opção por serviço e sem alterar as outras demonstrações.
 
-O ambiente desta entrega é **Produção Beta**, correspondente a
-`TipoAmbiente = 1`. As rotas de Produção Restrita ainda não estão qualificadas
-para este exemplo. Não troque o ambiente para homologação esperando uma rota
-equivalente.
+Selecione explicitamente **Produção (1)** ou **Produção Restrita (Piloto) (2)**
+antes de abrir ou retomar uma solicitação. Produção substitui o antigo rótulo
+Produção Beta e continua com o valor 1; a seleção inicial permanece Produção.
+O valor 2 usa as rotas prr-apuracao-cbs/v2 publicadas para o piloto.
+A API enumera o valor 2 como Homologacao, mas neste exemplo AACBS ele significa
+Produção Restrita (Piloto), sem presumir regras de homologação da NF-e.
+
+O ambiente acompanha abertura, situação, link e download. Trocar o ambiente
+limpa tíquete, URL, expiração e último retorno. Para retomar manualmente,
+selecione primeiro o ambiente original e só depois informe base, família,
+tíquete e URL assinada. Não reutilize tíquetes entre as rotas. O endpoint OAuth
+/token é comum aos dois ambientes; a DLL escolhe as rotas fiscais, sem fallback.
+
+O uso das rotas do piloto requer uma nova DLL com esse suporte publicada e,
+nos exemplos COM, a instalação INTEROP correspondente. O pacote já referenciado
+pelo C# (20261211.1140.10) não comprova suporte às rotas PRR; sua referência
+foi preservada. As mudanças e os testes deste ajuste são offline, sem chamadas
+à Receita, atualização de pacote, publicação ou comprovação de habilitação.
+
+Use a opção **Selecionar ambiente** no submenu; o cabeçalho mostra a seleção atual.
 
 ## Pré-requisitos
 
@@ -17,7 +33,7 @@ equivalente.
   registra os ProgIDs usados por `CreateObject`.
 - Versão da DLL que aceite NI de oito ou 14 dígitos nos arquivos de pagamentos
   e recolhimentos, com as dependências correspondentes.
-- Client ID e Client Secret habilitados para as operações escolhidas no Beta.
+- Client ID e Client Secret habilitados para as operações escolhidas no ambiente selecionado.
   O consumo OAuth mostrado aqui não carrega certificado digital.
 - Para salvar o retorno pelo menu, o componente Windows `ADODB.Stream`, usado
   para escrever o texto em UTF-8. A gravação é uma ação explícita do operador.
@@ -168,7 +184,7 @@ ser reconciliada; o tíquete de outro pedido não comprova seu resultado.
 
 Nos testes e em demonstrações locais, use apenas bases, chaves e valores
 sintéticos. A compilação e o runner offline não demonstram habilitação real
-para emitir DARF no Beta.
+para emitir DARF no ambiente selecionado.
 
 A autenticação explícita é opcional: as chamadas fiscais já autenticam quando
 necessário e reutilizam o cache da DLL. Se o token veio do cache, o exemplo
@@ -214,6 +230,11 @@ usa estas posições adicionais, compartilhadas pelos módulos:
 | `11` | `AACBS_OPCAO_PAGAMENTO` | Texto `PAGAMENTO_TOTAL` ou `PAGAMENTO_PARCIAL`. |
 | `12` | `AACBS_PA` | Período PCONT no formato `MM/AAAA`. |
 | `13` | `AACBS_VALOR_PARCIAL` | Valor PCONT como texto; omitido do envio no pagamento total. |
+| `14` | `AACBS_AMBIENTE` | Ambiente do pedido: 1 Produção; 2 Produção Restrita (Piloto). |
+
+Crie o array por `AACBSNovoContexto()`. Para selecionar o ambiente sem o menu,
+use `AACBSDefinirAmbiente(aContexto, nAmbiente)` antes de informar o tíquete;
+a função valida 1/2 e limpa o contexto remoto quando a seleção muda.
 
 Ao reabrir o aplicativo, informe o contexto original manualmente. Alterar base,
 família ou tíquete limpa o link e a expiração anteriores. Para retomar diretamente

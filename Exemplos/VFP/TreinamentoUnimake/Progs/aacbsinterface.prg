@@ -16,8 +16,12 @@ DEFINE CLASS AACBSPainel AS Container
 
     PROCEDURE Montar
         This.Controle("lblAmbiente", "Label", ;
-            "AACBS - Producao Beta (ambiente 1). Cada botao executa uma etapa; a geracao de DARF exige confirmacao.", ;
-            12, 8, This.Width - 24, 28)
+            "AACBS - selecione o ambiente da solicitacao.", ;
+            12, 8, 460, 28)
+        This.Controle("cmbAmbiente", "AACBSAmbiente", "", 500, 8, This.Width - 524, 26)
+        This.cmbAmbiente.AddItem("Producao (1)")
+        This.cmbAmbiente.AddItem("Producao Restrita (Piloto) (2)")
+        This.cmbAmbiente.ListIndex = 1
         This.Controle("lblClientID", "Label", "Client ID:", 12, 42, 140, 23)
         This.Controle("txtClientID", "AACBSTexto", "", 160, 38, This.Width - 184, 26)
         This.Controle("lblClientSecret", "Label", "Client Secret:", 12, 74, 140, 23)
@@ -137,7 +141,8 @@ DEFINE CLASS AACBSPainel AS Container
         lnDireita = 24 + m.lnColuna
         lnChaves = INT(m.lnColuna * 0.65)
         lnValores = m.lnColuna - m.lnChaves - 12
-        This.lblAmbiente.Width = This.Width - 24
+        This.lblAmbiente.Width = 460
+        This.cmbAmbiente.Width = This.Width - 524
         This.txtClientID.Width = This.Width - 184
         This.txtClientSecret.Width = This.Width - 184
         This.cmbFamilia.Width = MIN(320, This.Width - This.cmbFamilia.Left - 24)
@@ -197,6 +202,7 @@ DEFINE CLASS AACBSPainel AS Container
     PROCEDURE LerContexto(tcOperacao)
         LOCAL loContexto, lcOperacao
         loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+        loContexto.TipoAmbiente = This.cmbAmbiente.ListIndex
         loContexto.ClientID = This.txtClientID.Value
         loContexto.ClientSecret = This.txtClientSecret.Value
         loContexto.Cnpj = This.txtCnpj.Value
@@ -278,10 +284,20 @@ DEFINE CLASS AACBSPainel AS Container
             RETURN .F.
         ENDIF
         lcFamilia = IIF(m.tcOperacao == "darfadquirente", "adquirente (RAD)", "contribuinte (PCONT)")
-        RETURN MESSAGEBOX("Confirmar a abertura de uma solicitacao de geracao de DARF " + m.lcFamilia + "?" + ;
+        RETURN MESSAGEBOX("Confirmar a abertura de uma solicitacao de geracao de DARF " + m.lcFamilia + " em " + This.cmbAmbiente.DisplayValue + "?" + ;
             CHR(13) + CHR(10) + "Esta acao pode criar uma solicitacao remota. Em falha tecnica, reconcilie antes de reenviar.", ;
             292, "AACBS - confirmar geracao de DARF") = 6 && Sim/Nao; padrao Nao.
     ENDFUNC
+
+    PROCEDURE AmbienteAlterado
+        IF PEMSTATUS(This, "txtTiquete", 5)
+            This.txtTiquete.Value = ""
+            This.LimparLink()
+            This.cUltimoXML = ""
+            This.txtRetorno.Value = ""
+            This.btnSalvar.Enabled = .F.
+        ENDIF
+    ENDPROC
 
     PROCEDURE LimparLink
         IF PEMSTATUS(This, "txtUrl", 5)
@@ -539,6 +555,16 @@ DEFINE CLASS AACBSTextoContexto AS AACBSTexto
     ENDPROC
     PROCEDURE ProgrammaticChange
         This.Parent.LimparLink()
+    ENDPROC
+ENDDEFINE
+
+DEFINE CLASS AACBSAmbiente AS ComboBox
+    Style = 2
+    PROCEDURE InteractiveChange
+        This.Parent.AmbienteAlterado()
+    ENDPROC
+    PROCEDURE ProgrammaticChange
+        This.Parent.AmbienteAlterado()
     ENDPROC
 ENDDEFINE
 

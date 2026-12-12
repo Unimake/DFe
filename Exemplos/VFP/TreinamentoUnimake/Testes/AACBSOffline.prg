@@ -9,6 +9,7 @@ TRY
    loTeste.TestarOAuth()
    loTeste.TestarValidacoes()
    loTeste.TestarValidacoesDARF()
+   loTeste.TestarAmbientes()
    loTeste.TestarInterface(tcResultado)
    loTeste.TestarInterfaceConsultasFinanceiras(tcResultado)
    loTeste.TestarInterfaceDARF()
@@ -347,6 +348,18 @@ DEFINE CLASS AACBSTestes AS Custom
       THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0, "Credenciais ausentes nao iniciam COM")
 
       loContexto = THIS.Contexto()
+      loContexto.TipoAmbiente = 0
+      loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+      llCapturada = .F.
+      TRY
+         loResultado = AACBSConsultarCreditos(loContexto, loFabrica)
+      CATCH TO loErro
+         llCapturada = .T.
+      ENDTRY
+      THIS.Conferir(llCapturada AND loFabrica.Criacoes = 0 AND loFabrica.Chamadas = 0, ;
+         "Ambiente explicito invalido nao e convertido para Producao ou Piloto")
+
+      loContexto = THIS.Contexto()
       loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
       loFabrica.Cenario = "falha"
       llCapturada = .F.
@@ -467,6 +480,34 @@ DEFINE CLASS AACBSTestes AS Custom
       loResultado = AACBSGerarDarfAdquirente(loContexto, loFabrica)
       THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimoModelo.ValoresParciais.Item(1) == "10", ;
          "RAD aceita minimo de uma chave e decimal inteiro textual")
+   ENDPROC
+
+   PROCEDURE TestarAmbientes
+      LOCAL loPainel, loFabrica, loContexto
+      loPainel = NEWOBJECT("AACBSPainel", "aacbsinterface.prg")
+      THIS.Conferir(loPainel.cmbAmbiente.ListCount = 2 AND loPainel.cmbAmbiente.ListIndex = 1, ;
+         "Ambientes explicitos; padrao historico Producao")
+      loPainel.cmbAmbiente.ListIndex = 2
+      loPainel.cmbAmbiente.InteractiveChange()
+      loContexto = THIS.Contexto()
+      loPainel.txtClientID.Value = loContexto.ClientID
+      loPainel.txtClientSecret.Value = loContexto.ClientSecret
+      loPainel.txtCnpj.Value = loContexto.Cnpj
+      loFabrica = CREATEOBJECT("AACBSFabricaSimulada")
+      loPainel.oFabrica = loFabrica
+      loPainel.btnCreditos.Click()
+      THIS.Conferir(loFabrica.Chamadas = 1 AND loFabrica.UltimaConfiguracao.TipoAmbiente = 2, "Piloto na abertura")
+      loPainel.btnSituacao.Click()
+      THIS.Conferir(loFabrica.Chamadas = 2 AND loFabrica.UltimaConfiguracao.TipoAmbiente = 2, "Piloto na situacao")
+      loPainel.btnLink.Click()
+      THIS.Conferir(loFabrica.Chamadas = 3 AND loFabrica.UltimaConfiguracao.TipoAmbiente = 2, "Piloto no link")
+      loPainel.btnBaixar.Click()
+      THIS.Conferir(loFabrica.Chamadas = 4 AND loFabrica.UltimaConfiguracao.TipoAmbiente = 2, "Piloto no download")
+      loPainel.cmbAmbiente.ListIndex = 1
+      loPainel.cmbAmbiente.InteractiveChange()
+      THIS.Conferir(loPainel.txtTiquete.Value == "" AND loPainel.txtUrl.Value == "" AND ;
+         loPainel.txtExpiracao.Value == "" AND loPainel.txtRetorno.Value == "" AND ;
+         loPainel.cUltimoXML == "" AND NOT loPainel.btnSalvar.Enabled, "Troca de ambiente limpa contexto remoto")
    ENDPROC
 
    PROCEDURE TestarInterface(tcResultado)
@@ -1056,6 +1097,8 @@ DEFINE CLASS AACBSTestes AS Custom
       loResultado = AACBSConsultarCreditos(loLegado, loFabrica)
       THIS.Conferir(loResultado.Tiquete == "TIQUETE-SINTETICO" AND loFabrica.Chamadas = 1, ;
          "Contexto legado sem diagnostico continua executando uma vez")
+      THIS.Conferir(loFabrica.UltimaConfiguracao.TipoAmbiente = 1, ;
+         "Contexto legado sem ambiente preserva Producao historica, sem redirecionar ao Piloto")
 
       loContexto = THIS.Contexto()
       loContexto.Diagnostico = CREATEOBJECT("AACBSDiagnosticoQuebrado")

@@ -14,11 +14,24 @@ object AACBSFrame: TAACBSFrame
     Left = 12
     Height = 40
     Top = 12
-    Width = 1176
+    Width = 664
     AutoSize = False
-    Caption = 'AACBS — Apuração Assistida da CBS | Produção Beta (ambiente 1). Consultas e DARFs RAD/PCONT assíncronos: cada botão executa somente uma etapa, sem polling.'
+    Caption = 'AACBS — Apuração Assistida da CBS. Cada botão executa uma etapa; a geração de DARF exige confirmação.'
     Anchors = [akTop, akLeft, akRight]
     WordWrap = True
+  end
+  object CmbAmbiente: TComboBox
+    Left = 688
+    Height = 28
+    Top = 12
+    Width = 500
+    Anchors = [akTop, akRight]
+    Style = csDropDownList
+    ItemIndex = 0
+    Items.Strings = ('Produção (1)' 'Produção Restrita (Piloto) (2)')
+    Text = 'Produção (1)'
+    TabOrder = 4
+    OnChange = AmbienteAlterado
   end
   object GrpCredenciais: TGroupBox
     Left = 12

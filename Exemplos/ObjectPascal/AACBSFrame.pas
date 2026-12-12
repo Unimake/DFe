@@ -26,6 +26,7 @@ type
     BtnLink: TButton;
     BtnBaixar: TButton;
     BtnSalvar: TButton;
+    CmbAmbiente: TComboBox;
     CmbTipoConsulta: TComboBox;
     CmbOpcaoPagamento: TComboBox;
     CmbOpcaoPagamentoContribuinte: TComboBox;
@@ -79,6 +80,7 @@ type
     procedure BtnBaixarClick(Sender: TObject);
     procedure BtnSalvarClick(Sender: TObject);
     procedure ContextoAlterado(Sender: TObject);
+    procedure AmbienteAlterado(Sender: TObject);
     procedure OpcaoPagamentoAlterada(Sender: TObject);
   private
     FUltimoXML: WideString;
@@ -114,6 +116,7 @@ var
   I, Opcao: Integer;
 begin
   Result := Default(TContextoAACBS);
+  Result.TipoAmbiente := CmbAmbiente.ItemIndex + 1;
   // A LCL usa UTF-8. BSTR/COM usa texto Unicode, sem aparar a URL ou credenciais.
   Result.ClientID := UTF8Decode(EdtClientID.Text);
   Result.ClientSecret := UTF8Decode(EdtClientSecret.Text);
@@ -150,6 +153,7 @@ end;
 
 procedure TAACBSFrame.HabilitarControles(Habilitar: Boolean);
 begin
+  CmbAmbiente.Enabled := Habilitar;
   GrpCredenciais.Enabled := Habilitar;
   GrpConsulta.Enabled := Habilitar;
   BtnSalvar.Enabled := Habilitar and (FUltimoXML <> '');
@@ -166,7 +170,7 @@ begin
     if FExecutando then Exit;
     if (Operacao in [aoDarfAdquirente, aoDarfContribuinte]) and
       (MessageDlg('Abrir solicitação de DARF',
-        'Esta ação abre uma nova solicitação de DARF no ambiente de Produção Beta. ' +
+        'Esta ação abre uma nova solicitação de DARF em ' + CmbAmbiente.Text + '. ' +
         'Guarde o tíquete atual para retomá-lo sem repetir a abertura. Confirma a solicitação?',
         mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
     FExecutando := True;
@@ -278,6 +282,17 @@ begin
     Situacao + 'Confira os erros de negócio no XML. Uma lista de apuração vazia pode ser válida.' +
     NL + NL + UnicodeString(Retorno.Xml);
   MemoRetorno.Text := UTF8Encode(Resumo);
+end;
+
+procedure TAACBSFrame.AmbienteAlterado(Sender: TObject);
+begin
+  // OnChange tambem pode ocorrer durante a leitura do LFM.
+  if not Assigned(EdtTiquete) then Exit;
+  EdtTiquete.Clear;
+  ContextoAlterado(Sender);
+  FUltimoXML := '';
+  MemoRetorno.Clear;
+  BtnSalvar.Enabled := False;
 end;
 
 procedure TAACBSFrame.ContextoAlterado(Sender: TObject);

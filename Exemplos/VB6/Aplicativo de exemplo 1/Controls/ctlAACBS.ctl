@@ -15,11 +15,19 @@ Begin VB.UserControl ctlAACBS
       _Version        =   393216
    End
    Begin VB.Label lblTitulo
-      Caption         =   "AACBS - Apuracao Assistida da CBS | Producao Beta"
+      Caption         =   "AACBS - Apuracao Assistida da CBS"
       Height          =   360
       Left            =   240
       Top             =   180
       Width           =   11100
+   End
+   Begin VB.ComboBox cmbAmbiente
+      Height          =   315
+      Left            =   6000
+      Style           =   2
+      TabIndex        =   30
+      Top             =   180
+      Width           =   5100
    End
    Begin VB.Label lblClientID
       Caption         =   "Client ID:"
@@ -396,6 +404,10 @@ End Sub
 
 Private Sub InicializarTela()
     mAtualizando = True
+    cmbAmbiente.Clear
+    cmbAmbiente.AddItem "Producao (1)"
+    cmbAmbiente.AddItem "Producao Restrita (Piloto) (2)"
+    cmbAmbiente.ListIndex = 0
     cmbFamilia.Clear
     cmbFamilia.AddItem "Debitos"
     cmbFamilia.AddItem "Creditos"
@@ -437,7 +449,8 @@ Private Sub UserControl_Resize()
     Coluna = (Largura - 720) / 2
     Direita = Coluna + 480
     Botao = (Coluna - 120) / 2
-    lblTitulo.Width = Largura - 480
+    lblTitulo.Width = Coluna
+    cmbAmbiente.Move Direita, 180, Coluna
     txtClientID.Width = Coluna - 1320
     txtClientSecret.Width = Coluna - 1320
     cmbFamilia.Width = Coluna - 1320
@@ -476,6 +489,15 @@ Private Sub UserControl_Resize()
     txtRetorno.Height = Altura - txtRetorno.Top - 240
 End Sub
 
+Private Sub cmbAmbiente_Click()
+    If mAtualizando Then Exit Sub
+    txtTiquete.Text = ""
+    InvalidarLink
+    mXML = ""
+    txtRetorno.Text = ""
+    cmdSalvar.Enabled = False
+End Sub
+
 Private Sub InvalidarLink()
     If mAtualizando Then Exit Sub
     txtUrl.Text = ""
@@ -495,6 +517,7 @@ Private Sub cmbFamilia_Click()
 End Sub
 
 Private Sub HabilitarTela(ByVal Habilitar As Boolean)
+    cmbAmbiente.Enabled = Habilitar
     txtClientID.Enabled = Habilitar
     txtClientSecret.Enabled = Habilitar
     txtCnpj.Enabled = Habilitar
@@ -524,6 +547,7 @@ End Sub
 Private Function ContextoAtual(ByVal Diagnostico As CAACBSDiagnostico) As CAACBSContexto
     Dim Contexto As CAACBSContexto
     Set Contexto = New CAACBSContexto
+    Contexto.TipoAmbiente = cmbAmbiente.ListIndex + 1
     Contexto.ClientID = txtClientID.Text
     Contexto.ClientSecret = txtClientSecret.Text
     Contexto.Cnpj = txtCnpj.Text
@@ -717,7 +741,7 @@ Private Function ConfirmarGeracao(ByVal Operacao As String, ByVal Contexto As CA
         ConfirmarGeracao = mFabrica.ConfirmarGeracao(Operacao, Contexto)
         Exit Function
     End If
-    Mensagem = "Esta chamada pode gerar DARF real em Producao Beta." & vbCrLf & _
+    Mensagem = "Abrir solicitacao de DARF em " & cmbAmbiente.Text & "." & vbCrLf & _
                "CNPJ base: " & Contexto.Cnpj & vbCrLf & _
                "Opcao: " & Contexto.OpcaoPagamento & vbCrLf
     If Operacao = "GerarDarfAdquirente" Then

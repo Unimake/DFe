@@ -52,9 +52,26 @@ no retorno do POST.
 
 ## Como executar o fluxo
 
-O ambiente está fixado em **Produção Beta**, com `TipoAmbiente = 1` e
-`TipoDFe = 24`. Este exemplo não qualifica rotas de Produção Restrita; mudar o
-número do ambiente não torna essas rotas disponíveis.
+Selecione explicitamente **Produção (1)** ou **Produção Restrita (Piloto) (2)**
+antes de abrir ou retomar uma solicitação. Produção substitui o antigo rótulo
+Produção Beta e continua com o valor 1; a seleção inicial permanece Produção.
+O valor 2 usa as rotas prr-apuracao-cbs/v2 publicadas para o piloto.
+A API enumera o valor 2 como Homologacao, mas neste exemplo AACBS ele significa
+Produção Restrita (Piloto), sem presumir regras de homologação da NF-e.
+
+O ambiente acompanha abertura, situação, link e download. Trocar o ambiente
+limpa tíquete, URL, expiração e último retorno. Para retomar manualmente,
+selecione primeiro o ambiente original e só depois informe base, família,
+tíquete e URL assinada. Não reutilize tíquetes entre as rotas. O endpoint OAuth
+/token é comum aos dois ambientes; a DLL escolhe as rotas fiscais, sem fallback.
+
+O uso das rotas do piloto requer uma nova DLL com esse suporte publicada e,
+nos exemplos COM, a instalação INTEROP correspondente. O pacote já referenciado
+pelo C# (20261211.1140.10) não comprova suporte às rotas PRR; sua referência
+foi preservada. As mudanças e os testes deste ajuste são offline, sem chamadas
+à Receita, atualização de pacote, publicação ou comprovação de habilitação.
+
+O contexto VB6 mantém TipoAmbiente junto de TipoDFe = 24 na configuração.
 
 1. Informe Client ID e Client Secret habilitados para as operações pretendidas.
    O segredo fica mascarado. Os valores são entregues à DLL sem aparar,
@@ -200,6 +217,7 @@ do armazenamento privado da aplicação, nunca de literais com credenciais reais
 Dim contexto As CAACBSContexto
 Dim resultado As CAACBSResultado
 Set contexto = New CAACBSContexto
+contexto.TipoAmbiente = ambienteSelecionado ' 1=Producao; 2=Producao Restrita (Piloto).
 contexto.ClientID = clientIDInformado
 contexto.ClientSecret = clientSecretInformado
 contexto.Cnpj = cnpjBaseInformado

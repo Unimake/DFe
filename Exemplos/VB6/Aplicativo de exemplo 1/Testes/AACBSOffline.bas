@@ -358,7 +358,7 @@ Private Sub TestarInterface(ByVal caminho As String)
     For Each dimensao In Array(Array(10380, 8700), Array(11580, 10800), Array(14640, 11520))
         frmAACBSTeste.ComponenteAACBS.Move 120, 120, CLng(dimensao(0)), CLng(dimensao(1))
         DoEvents
-        For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdPagamentos", "cmdRecolhimentos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar", "txtChavesDFE", "txtValoresParciais", "cmbOpcaoRAD", "cmbOpcaoPCONT", "txtPaPCONT", "txtValorPCONT", "cmdDarfAdquirente", "cmdDarfContribuinte")
+        For Each nome In Array("txtClientID", "txtClientSecret", "txtCnpj", "txtTiquete", "cmbAmbiente", "cmbFamilia", "txtUrl", "txtExpiracao", "txtRetorno", "cmdAutenticar", "cmdDebitos", "cmdCreditos", "cmdPagamentos", "cmdRecolhimentos", "cmdSituacao", "cmdLink", "cmdBaixar", "cmdSalvar", "txtChavesDFE", "txtValoresParciais", "cmbOpcaoRAD", "cmbOpcaoPCONT", "txtPaPCONT", "txtValorPCONT", "cmdDarfAdquirente", "cmdDarfContribuinte")
             Set campo = painel.ControleParaTeste(CStr(nome))
             Conferir campo.Visible, "UI controle visivel " & CStr(nome)
             Conferir campo.Left >= 0 And campo.Top >= 0, "UI escala preserva origem " & CStr(nome)
@@ -490,6 +490,7 @@ Private Sub TestarInterface(ByVal caminho As String)
     Conferir InStr(1, campo.Text, "HTTP fiscal/download", vbBinaryCompare) = 0, "UI autenticacao auxiliar sem HTTP fiscal inventado"
 
     MarcarFase "INTERFACE_PAGAMENTOS_RECOLHIMENTOS"
+    TestarInterfaceAmbientes painel
     TestarInterfacePagamentosRecolhimentos painel
 
     MarcarFase "INTERFACE_DARF"
@@ -750,6 +751,32 @@ Private Sub TestarDARFs()
     ConferirTexto r.Tiquete, "", "Download nao inventa novo tiquete"
     Conferir f.Chamadas = 1, "DARF erro negocio nao abre ou repete pedido"
 End Sub
+Private Sub TestarInterfaceAmbientes(ByVal painel As ctlAACBS)
+    Dim campo As Object, f As CFabricaAACBSTeste, nome As Variant
+    Set campo = painel.ControleParaTeste("cmbAmbiente")
+    Conferir campo.ListCount = 2 And campo.ListIndex = 0, "Ambientes explicitos; padrao historico Producao"
+    campo.ListIndex = 1
+    Digitar painel, "txtClientID", "CLIENTE-SINTETICO", "txtClientSecret"
+    Digitar painel, "txtClientSecret", "SEGREDO-SINTETICO", "txtCnpj"
+    Digitar painel, "txtCnpj", "00000001", "txtTiquete"
+    For Each nome In Array("cmdCreditos", "cmdSituacao", "cmdLink", "cmdBaixar")
+        Set f = New CFabricaAACBSTeste
+        Set painel.FabricaTeste = f
+        Clicar painel, CStr(nome)
+        Conferir f.Chamadas = 1, "Piloto executa uma etapa por clique"
+        Conferir f.UltimaConfiguracao.TipoAmbiente = 2, "Piloto acompanha as quatro etapas"
+    Next nome
+    Set campo = painel.ControleParaTeste("cmbAmbiente")
+    campo.ListIndex = 0
+    For Each nome In Array("txtTiquete", "txtUrl", "txtExpiracao", "txtRetorno")
+        Set campo = painel.ControleParaTeste(CStr(nome))
+        ConferirTexto campo.Text, "", "Troca de ambiente limpa " & CStr(nome)
+    Next nome
+    ConferirTexto painel.UltimoXML, "", "Troca de ambiente limpa XML para salvar"
+    Set campo = painel.ControleParaTeste("cmdSalvar")
+    Conferir Not campo.Enabled, "Troca de ambiente desabilita salvar"
+End Sub
+
 Private Sub TestarInterfacePagamentosRecolhimentos(ByVal painel As ctlAACBS)
     Const CnpjBase As String = "00000001"
     Const ID As String = "ID-SINTETICO"

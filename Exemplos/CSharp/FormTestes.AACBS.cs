@@ -17,6 +17,21 @@ namespace TreinamentoDLL
         private string ultimoXmlAACBS;
         private bool executandoAACBS;
 
+        private TipoAmbiente AmbienteSelecionadoAACBS() =>
+            cmbAACBSAmbiente.SelectedIndex == 0 ? TipoAmbiente.Producao :
+            cmbAACBSAmbiente.SelectedIndex == 1 ? TipoAmbiente.Homologacao :
+            throw new AACBSEntradaException("Escolha o ambiente AACBS.");
+
+        private void AACBSAmbienteAlterado(object sender, EventArgs e)
+        {
+            // O ambiente integra o contexto do tíquete e da URL assinada.
+            txtAACBSTiquete.Clear();
+            AACBSContextoAlterado(sender, e);
+            ultimoXmlAACBS = null;
+            txtAACBSRetorno.Clear();
+            btnAACBSSalvarRetorno.Enabled = false;
+        }
+
         private void AACBSContextoAlterado(object sender, EventArgs e)
         {
             // Um link só pode ser usado com o tíquete, a base e a família de sua origem.
@@ -26,10 +41,11 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSAutenticar_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.Autenticar(ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.Autenticar(ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno => txtAACBSRetorno.Text = (retorno.HttpStatusCode == 0
                     ? "Token reutilizado do cache; nenhuma chamada HTTP."
                     : "Autenticação: HTTP " + (int)retorno.HttpStatusCode) +
@@ -40,12 +56,13 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSConsultarDebitos_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Debitos);
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarDebitos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarDebitos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Debitos);
@@ -55,12 +72,13 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSConsultarCreditos_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Creditos);
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarCreditos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarCreditos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Creditos);
@@ -70,12 +88,13 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSConsultarPagamentos_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Pagamentos);
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarPagamentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarPagamentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Pagamentos);
@@ -85,12 +104,13 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSConsultarRecolhimentos_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
             PrepararAberturaAACBS(TipoConsultaAACBS.Recolhimentos);
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarRecolhimentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarRecolhimentos(cnpj, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.Recolhimentos);
@@ -101,6 +121,7 @@ namespace TreinamentoDLL
         private async void BtnAACBSGerarDarfAdquirente_Click(object sender, EventArgs e)
         {
             if (executandoAACBS) return;
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
@@ -113,7 +134,7 @@ namespace TreinamentoDLL
                 diagnostico => ExemploAACBS.GerarDarfAdquirente(cnpj, LerLinhasAACBS(chaves),
                     parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
                     parcial ? LerLinhasAACBS(valores).Select(LerValorParcialAACBS) : null,
-                    ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                    ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfAdquirente);
@@ -125,6 +146,7 @@ namespace TreinamentoDLL
         private async void BtnAACBSGerarDarfContribuinte_Click(object sender, EventArgs e)
         {
             if (executandoAACBS) return;
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var cnpj = txtAACBSCnpjBase.Text;
@@ -137,7 +159,7 @@ namespace TreinamentoDLL
                 diagnostico => ExemploAACBS.GerarDarfContribuinte(cnpj, pa,
                     parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL",
                     parcial ? (decimal?)LerValorParcialAACBS(valor) : null,
-                    ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                    ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     RegistrarAberturaAACBS(retorno.Result.TiqueteSolicitacao, TipoConsultaAACBS.DarfContribuinte);
@@ -150,7 +172,8 @@ namespace TreinamentoDLL
             MessageBox.Show(this, familia + Environment.NewLine + "CNPJ base: " + cnpj +
                 Environment.NewLine + "Opção: " + (parcial ? "PAGAMENTO_PARCIAL" : "PAGAMENTO_TOTAL") +
                 Environment.NewLine + Environment.NewLine +
-                "Confira os parâmetros informados na aba. Deseja abrir esta solicitação de DARF em Produção Beta?",
+                "Confira os parâmetros informados na aba. Deseja abrir esta solicitação de DARF em " +
+                cmbAACBSAmbiente.Text + "?",
                 "AACBS — confirmar abertura de DARF", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
@@ -174,17 +197,19 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSConsultarSituacao_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var tiquete = txtAACBSTiquete.Text;
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarSituacao(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarSituacao(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno => ExibirRetornoAACBS(retorno,
                     "Situação: " + retorno.Result.Situacao + ". Consulte o link quando a situação for Concluida."));
         }
 
         private async void BtnAACBSConsultarLink_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var id = txtAACBSClientID.Text;
             var segredo = txtAACBSClientSecret.Text;
             var tiquete = txtAACBSTiquete.Text;
@@ -192,7 +217,7 @@ namespace TreinamentoDLL
             txtAACBSUrlAssinada.Clear();
             txtAACBSExpiracao.Clear();
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.ConsultarLink(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo), diagnostico),
+                diagnostico => ExemploAACBS.ConsultarLink(tiquete, ExemploAACBS.CriarConfiguracao(id, segredo, ambiente), diagnostico),
                 retorno =>
                 {
                     txtAACBSUrlAssinada.Text = retorno.Result.UrlAssinada ?? string.Empty;
@@ -203,13 +228,14 @@ namespace TreinamentoDLL
 
         private async void BtnAACBSBaixarArquivo_Click(object sender, EventArgs e)
         {
+            var ambiente = AmbienteSelecionadoAACBS();
             var tipo = TipoConsultaSelecionadoAACBS();
             var cnpj = txtAACBSCnpjBase.Text;
             var tiquete = txtAACBSTiquete.Text;
             var url = txtAACBSUrlAssinada.Text;
             var expiraEm = txtAACBSExpiracao.Text;
             await ExecutarAACBS(
-                diagnostico => ExemploAACBS.BaixarArquivo(tipo, cnpj, tiquete, url, expiraEm, diagnostico),
+                diagnostico => ExemploAACBS.BaixarArquivo(tipo, cnpj, tiquete, url, expiraEm, ambiente, diagnostico),
                 retorno => ExibirRetornoAACBS(retorno,
                     tipo == TipoConsultaAACBS.DarfAdquirente || tipo == TipoConsultaAACBS.DarfContribuinte
                         ? "Arquivo final DARF. Confira cdRetorno e os grupos presentes; HTTP 200 sozinho não confirma geração. O exemplo não baixa PDF nem efetua pagamento."
@@ -303,6 +329,7 @@ namespace TreinamentoDLL
 
         private void AlterarControlesAACBS(bool habilitar)
         {
+            cmbAACBSAmbiente.Enabled = habilitar;
             txtAACBSClientID.Enabled = txtAACBSClientSecret.Enabled = txtAACBSCnpjBase.Enabled = habilitar;
             txtAACBSTiquete.Enabled = cmbAACBSTipoConsulta.Enabled = habilitar;
             txtAACBSUrlAssinada.Enabled = txtAACBSExpiracao.Enabled = habilitar;

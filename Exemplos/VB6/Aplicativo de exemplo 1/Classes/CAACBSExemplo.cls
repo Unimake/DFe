@@ -102,7 +102,10 @@ Public Function CriarConfiguracao(ByVal Contexto As CAACBSContexto, ByVal Exigir
     End If
     Set Configuracao = Criar("Unimake.Business.DFe.Servicos.Configuracao")
     Configuracao.TipoDFe = 24 ' AACBS.
-    Configuracao.TipoAmbiente = 1 ' Producao Beta.
+    If Contexto.TipoAmbiente <> 1 And Contexto.TipoAmbiente <> 2 Then
+        Err.Raise 5, "AACBS.Configuracao", "Escolha Producao (1) ou Producao Restrita (Piloto) (2)."
+    End If
+    Configuracao.TipoAmbiente = Contexto.TipoAmbiente
     Configuracao.HasProxy = False ' Conexao direta.
     If ExigirCredenciais Then
         ' Validar ausencia sem alterar o par entregue pelo consumidor.

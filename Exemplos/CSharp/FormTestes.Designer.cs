@@ -1,4 +1,4 @@
-﻿
+
 namespace TreinamentoDLL
 {
     partial class FormTestes
@@ -195,6 +195,7 @@ namespace TreinamentoDLL
             this.btnEFreteCancelarOperacao = new System.Windows.Forms.Button();
             this.tabPageAACBS = new System.Windows.Forms.TabPage();
             this.lblAACBSAmbiente = new System.Windows.Forms.Label();
+            this.cmbAACBSAmbiente = new System.Windows.Forms.ComboBox();
             this.groupAACBSAutenticacao = new System.Windows.Forms.GroupBox();
             this.lblAACBSClientID = new System.Windows.Forms.Label();
             this.txtAACBSClientID = new System.Windows.Forms.TextBox();
@@ -2270,6 +2271,7 @@ namespace TreinamentoDLL
             // tabPageAACBS
             //
             this.tabPageAACBS.Controls.Add(this.lblAACBSAmbiente);
+            this.tabPageAACBS.Controls.Add(this.cmbAACBSAmbiente);
             this.tabPageAACBS.Controls.Add(this.groupAACBSAutenticacao);
             this.tabPageAACBS.Controls.Add(this.groupAACBSConsulta);
             this.tabPageAACBS.Controls.Add(this.groupAACBSDarf);
@@ -2288,13 +2290,24 @@ namespace TreinamentoDLL
             //
             // lblAACBSAmbiente
             //
-            this.lblAACBSAmbiente.Location = new System.Drawing.Point(20, 18);
+            this.lblAACBSAmbiente.Location = new System.Drawing.Point(500, 18);
             this.lblAACBSAmbiente.Name = "lblAACBSAmbiente";
-            this.lblAACBSAmbiente.Size = new System.Drawing.Size(1654, 56);
-            this.lblAACBSAmbiente.MinimumSize = new System.Drawing.Size(1240, 56);
+            this.lblAACBSAmbiente.Size = new System.Drawing.Size(1174, 56);
+            this.lblAACBSAmbiente.MinimumSize = new System.Drawing.Size(740, 56);
             this.lblAACBSAmbiente.TabIndex = 0;
-            this.lblAACBSAmbiente.Text = "AACBS — Apuração Assistida da CBS | Produção Beta\r\nConsultas incrementais: um retorno vazio pode ser válido. Cada botão executa uma etapa, sem consulta automática.";
+            this.lblAACBSAmbiente.Text = "AACBS — Apuração Assistida da CBS | selecione o ambiente\r\nConsultas incrementais: um retorno vazio pode ser válido. Cada botão executa uma etapa, sem consulta automática.";
             this.lblAACBSAmbiente.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            //
+            // cmbAACBSAmbiente
+            //
+            this.cmbAACBSAmbiente.Location = new System.Drawing.Point(20, 18);
+            this.cmbAACBSAmbiente.Name = "cmbAACBSAmbiente";
+            this.cmbAACBSAmbiente.Size = new System.Drawing.Size(460, 28);
+            this.cmbAACBSAmbiente.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbAACBSAmbiente.Items.AddRange(new object[] { "Produção (1)", "Produção Restrita (Piloto) (2)" });
+            this.cmbAACBSAmbiente.SelectedIndex = 0;
+            this.cmbAACBSAmbiente.TabIndex = 0;
+            this.cmbAACBSAmbiente.SelectedIndexChanged += new System.EventHandler(this.AACBSAmbienteAlterado);
             //
             // groupAACBSAutenticacao
             //
@@ -2953,6 +2966,7 @@ namespace TreinamentoDLL
         private System.Windows.Forms.Label IndicadorNFCe;
         private System.Windows.Forms.TabPage tabPageAACBS;
         private System.Windows.Forms.Label lblAACBSAmbiente;
+        private System.Windows.Forms.ComboBox cmbAACBSAmbiente;
         private System.Windows.Forms.GroupBox groupAACBSAutenticacao;
         private System.Windows.Forms.Label lblAACBSClientID;
         private System.Windows.Forms.TextBox txtAACBSClientID;

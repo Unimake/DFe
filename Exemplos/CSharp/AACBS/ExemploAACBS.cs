@@ -12,18 +12,25 @@ namespace TreinamentoDLL.AACBS
     // Exemplos independentes da tela: a DLL cuida de XML, OAuth e transporte JSON.
     internal static class ExemploAACBS
     {
-        internal static Configuracao CriarConfiguracao(string clientID, string clientSecret)
+        internal static Configuracao CriarConfiguracao(string clientID, string clientSecret, TipoAmbiente ambiente)
         {
             if (string.IsNullOrWhiteSpace(clientID) || string.IsNullOrWhiteSpace(clientSecret))
                 throw new ArgumentException("Informe o Client ID e o Client Secret do AACBS.");
 
             return new Configuracao
             {
-                TipoAmbiente = TipoAmbiente.Producao, // Produção Beta; não há rota restrita qualificada neste exemplo.
+                TipoAmbiente = ValidarAmbiente(ambiente),
                 HasProxy = false,
                 ClientID = clientID,
                 ClientSecret = clientSecret
             };
+        }
+
+        internal static TipoAmbiente ValidarAmbiente(TipoAmbiente ambiente)
+        {
+            if (ambiente != TipoAmbiente.Producao && ambiente != TipoAmbiente.Homologacao)
+                throw new ArgumentException("Escolha Produção (1) ou Produção Restrita (Piloto) (2) no AACBS.");
+            return ambiente;
         }
 
         // Opcional: as operações fiscais já autenticam quando necessário e reutilizam o cache da DLL.
@@ -128,7 +135,8 @@ namespace TreinamentoDLL.AACBS
         }
 
         internal static ResultadoAACBS<XmlAACBS.RetBaixarArquivoRetorno> BaixarArquivo(
-            TipoConsultaAACBS tipo, string cnpj, string tiquete, string url, string expiraEm, DiagnosticoAACBS diagnostico = null)
+            TipoConsultaAACBS tipo, string cnpj, string tiquete, string url, string expiraEm,
+            TipoAmbiente ambiente, DiagnosticoAACBS diagnostico = null)
         {
             diagnostico?.Reiniciar();
             if (tipo != TipoConsultaAACBS.Debitos && tipo != TipoConsultaAACBS.Creditos &&
@@ -145,7 +153,7 @@ namespace TreinamentoDLL.AACBS
                 // Opcional. Se o link informou a expiração, copie-a sem inventar uma data.
                 UrlAssinadaExpiraEmField = string.IsNullOrWhiteSpace(expiraEm) ? null : expiraEm
             };
-            var configuracao = new Configuracao { TipoAmbiente = TipoAmbiente.Producao, HasProxy = false };
+            var configuracao = new Configuracao { TipoAmbiente = ValidarAmbiente(ambiente), HasProxy = false };
             // A URL assinada é suficiente; não encaminhe credenciais OAuth ao storage.
             return ExecutarComDiagnostico(configuracao, () => new ServicosAACBS.BaixarArquivoRetorno(envio, configuracao),
                 servico => new ResultadoAACBS<XmlAACBS.RetBaixarArquivoRetorno>(servico.Result, servico.RetornoWSString, servico.HttpStatusCode), diagnostico);

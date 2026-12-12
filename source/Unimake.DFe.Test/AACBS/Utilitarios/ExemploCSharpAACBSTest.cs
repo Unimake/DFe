@@ -24,6 +24,47 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
     [Trait("DFe", "AACBS")]
     public class ExemploCSharpAACBSTest
     {
+        [Theory]
+        [InlineData(TipoAmbiente.Producao, "apuracao-cbs")]
+        [InlineData(TipoAmbiente.Homologacao, "prr-apuracao-cbs")]
+        public void ExemploMantemAmbienteExplicitoNasQuatroEtapas(TipoAmbiente ambiente, string rota)
+        {
+            var transporte = TransporteComAberturaDarf();
+            transporte.Enfileirar(HttpStatusCode.OK, "{\"situacao\":\"CONCLUIDA\"}");
+            transporte.Enfileirar(HttpStatusCode.OK, JsonSerializer.Serialize(new
+            {
+                urlAssinada = UrlAssinada,
+                urlAssinadaExpiraEm = UrlExpiraEm
+            }));
+            transporte.Enfileirar(HttpStatusCode.OK, ArquivoJson(TipoConsultaAACBS.Pagamentos, true));
+            using var executor = ApiTransportExecutorFactory.Override(() => transporte);
+            var configuracao = NovaConfiguracao(ambiente);
+            Assert.Equal(ambiente, configuracao.TipoAmbiente);
+            var tiquete = ExemploAACBS.ConsultarPagamentos(Cnpj, configuracao).Result.TiqueteSolicitacao;
+            ExemploAACBS.ConsultarSituacao(tiquete, configuracao);
+            var link = ExemploAACBS.ConsultarLink(tiquete, configuracao).Result;
+            var arquivo = ExemploAACBS.BaixarArquivo(TipoConsultaAACBS.Pagamentos, Cnpj, tiquete,
+                link.UrlAssinada, link.UrlAssinadaExpiraEmField, ambiente);
+            Assert.Null(arquivo.Result.ErroLocal);
+            Assert.Equal(5, transporte.Requisicoes.Count);
+            Assert.Equal(EndpointToken, transporte.Requisicoes[0].Transporte.RequestUri);
+            var endpoint = "https://api.receitafederal.gov.br/" + rota + "/v2";
+            Assert.Equal(endpoint + "/pagamentos/" + Cnpj, transporte.Requisicoes[1].Transporte.RequestUri);
+            Assert.Equal(endpoint + "/situacao/" + Uri.EscapeDataString(tiquete), transporte.Requisicoes[2].Transporte.RequestUri);
+            Assert.Equal(endpoint + "/download/" + Uri.EscapeDataString(tiquete), transporte.Requisicoes[3].Transporte.RequestUri);
+            ConferirGetStorage(transporte.Requisicoes[4], UrlAssinada);
+        }
+
+        [Theory]
+        [InlineData((TipoAmbiente)0)]
+        [InlineData((TipoAmbiente)3)]
+        public void ExemploRecusaAmbienteSemRedirecionarParaPiloto(TipoAmbiente ambiente)
+        {
+            Assert.Throws<ArgumentException>(() => ExemploAACBS.CriarConfiguracao("CLIENTE", "SEGREDO", ambiente));
+            Assert.Throws<ArgumentException>(() => ExemploAACBS.BaixarArquivo(TipoConsultaAACBS.Pagamentos,
+                Cnpj, TiqueteArquivo, UrlAssinada, null, ambiente));
+        }
+
         private const string PagamentoTotal = "PAGAMENTO_TOTAL";
         private const string PagamentoParcial = "PAGAMENTO_PARCIAL";
 
@@ -71,7 +112,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             Assert.Equal(UrlExpiraEm, link.Result.UrlAssinadaExpiraEmField);
             Assert.Equal(5, transporte.Requisicoes.Count);
             var arquivo = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete,
-                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField);
+                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField, TipoAmbiente.Producao);
 
             Assert.Equal(HttpStatusCode.OK, arquivo.HttpStatusCode);
             Assert.Null(arquivo.Result.ErroLocal);
@@ -268,7 +309,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             Assert.Equal(expiracao, link.Result.UrlAssinadaExpiraEmField);
             Assert.Equal(5, transporte.Requisicoes.Count);
             var arquivo = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete,
-                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField);
+                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField, TipoAmbiente.Producao);
 
             Assert.Equal(HttpStatusCode.OK, arquivo.HttpStatusCode);
             Assert.Null(arquivo.Result.ErroLocal);
@@ -401,7 +442,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             }));
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
 
-            var retorno = ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null);
+            var retorno = ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null, TipoAmbiente.Producao);
 
             Assert.Equal(HttpStatusCode.OK, retorno.HttpStatusCode);
             Assert.Null(retorno.Result.ErroLocal);
@@ -439,7 +480,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
 
             var erro = Assert.Throws<FormatException>(() =>
-                ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null));
+                ExemploAACBS.BaixarArquivo(familia, Cnpj, TiqueteArquivo, UrlAssinada, null, TipoAmbiente.Producao));
 
             Assert.DoesNotContain("SENTINELA", erro.ToString());
             Assert.DoesNotContain(UrlAssinada, erro.ToString());
@@ -455,7 +496,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
 
             var erro = Assert.Throws<InvalidOperationException>(() => ExemploAACBS.BaixarArquivo(
-                familia, Cnpj, TiqueteArquivo, UrlAssinada, "2000-01-01T00:00:00Z"));
+                familia, Cnpj, TiqueteArquivo, UrlAssinada, "2000-01-01T00:00:00Z", TipoAmbiente.Producao));
 
             Assert.DoesNotContain(UrlAssinada, erro.ToString());
             Assert.Empty(transporte.Requisicoes);
@@ -512,7 +553,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             Assert.Equal(4, transporte.Requisicoes.Count);
 
             var arquivo = ExemploAACBS.BaixarArquivo(familia, Cnpj, recebido,
-                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField);
+                link.Result.UrlAssinada, link.Result.UrlAssinadaExpiraEmField, TipoAmbiente.Producao);
             Assert.Equal(HttpStatusCode.OK, arquivo.HttpStatusCode);
             Assert.Null(arquivo.Result.ErroLocal);
             Assert.Contains("retArquivo" + familia, arquivo.Xml);
@@ -564,7 +605,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             transporte.Enfileirar(HttpStatusCode.OK, json);
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
 
-            var retorno = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete, UrlAssinada, expiracao);
+            var retorno = ExemploAACBS.BaixarArquivo(familia, Cnpj, tiquete, UrlAssinada, expiracao, TipoAmbiente.Producao);
 
             Assert.Null(retorno.Result.ErroLocal);
             if (familia == TipoConsultaAACBS.Creditos)
@@ -684,7 +725,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             using var executor = ApiTransportExecutorFactory.Override(() => transporte);
 
             Assert.Throws<ArgumentException>(() =>
-                ExemploAACBS.BaixarArquivo(familia, Cnpj, Tiquete, UrlAssinada, null));
+                ExemploAACBS.BaixarArquivo(familia, Cnpj, Tiquete, UrlAssinada, null, TipoAmbiente.Producao));
 
             Assert.Empty(transporte.Requisicoes);
         }
@@ -830,7 +871,7 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             var chamadas = transporte.Requisicoes.Count;
 
             var erro = Assert.Throws<ArgumentException>(() => ExemploAACBS.BaixarArquivo(
-                (TipoConsultaAACBS)0, Cnpj, Tiquete, UrlAssinada, null, diagnostico));
+                (TipoConsultaAACBS)0, Cnpj, Tiquete, UrlAssinada, null, TipoAmbiente.Producao, diagnostico));
 
             Assert.Null(diagnostico.HttpFiscalDownload);
             Assert.Null(diagnostico.HttpOAuth);
@@ -931,8 +972,8 @@ namespace Unimake.DFe.Test.AACBS.Utilitarios
             public override string ToString() => throw new InvalidOperationException("O diagnóstico não deve chamar ToString.");
         }
 
-        private static Configuracao NovaConfiguracao() =>
-            ExemploAACBS.CriarConfiguracao("CLIENTE-EXEMPLO-" + Guid.NewGuid().ToString("N"), "SEGREDO-SINTETICO");
+        private static Configuracao NovaConfiguracao(TipoAmbiente ambiente = TipoAmbiente.Producao) =>
+            ExemploAACBS.CriarConfiguracao("CLIENTE-EXEMPLO-" + Guid.NewGuid().ToString("N"), "SEGREDO-SINTETICO", ambiente);
 
         private static AACBSTransporteControlado TransporteComAberturaDarf()
         {

@@ -20,12 +20,30 @@ disponibiliza os ProgIDs
 ao FoxPro. O exemplo não registra DLLs nem modifica a
 instalação de outros aplicativos.
 
-O fluxo usa **Produção Beta**, `TipoAmbiente = 1`, e acesso direto,
-`HasProxy = .F.`. Produção Restrita não tem rota qualificada neste exemplo;
-alterar o ambiente para homologação não cria esse acesso. Caso precise de
-proxy, adapte as propriedades de `Configuracao` à infraestrutura da aplicação.
-OAuth usa Client ID e Client Secret habilitados para os serviços escolhidos;
-o exemplo não carrega certificado digital.
+Selecione explicitamente **Produção (1)** ou **Produção Restrita (Piloto) (2)**
+antes de abrir ou retomar uma solicitação. Produção substitui o antigo rótulo
+Produção Beta e continua com o valor 1; a seleção inicial permanece Produção.
+O valor 2 usa as rotas prr-apuracao-cbs/v2 publicadas para o piloto.
+A API enumera o valor 2 como Homologacao, mas neste exemplo AACBS ele significa
+Produção Restrita (Piloto), sem presumir regras de homologação da NF-e.
+
+O ambiente acompanha abertura, situação, link e download. Trocar o ambiente
+limpa tíquete, URL, expiração e último retorno. Para retomar manualmente,
+selecione primeiro o ambiente original e só depois informe base, família,
+tíquete e URL assinada. Não reutilize tíquetes entre as rotas. O endpoint OAuth
+/token é comum aos dois ambientes; a DLL escolhe as rotas fiscais, sem fallback.
+
+Nas funções sem tela, contextos antigos sem a propriedade `TipoAmbiente`
+continuam usando Produção (1). Um valor explícito diferente de 1/2 é rejeitado;
+o piloto exige sempre a seleção explícita do valor 2.
+
+O uso das rotas do piloto requer uma nova DLL com esse suporte publicada e,
+nos exemplos COM, a instalação INTEROP correspondente. O pacote já referenciado
+pelo C# (20261211.1140.10) não comprova suporte às rotas PRR; sua referência
+foi preservada. As mudanças e os testes deste ajuste são offline, sem chamadas
+à Receita, atualização de pacote, publicação ou comprovação de habilitação.
+
+O acesso continua direto, HasProxy = .F. Para proxy, adapte as propriedades da DLL. OAuth usa Client ID e Client Secret habilitados para as operações escolhidas, sem certificado digital.
 
 ## Serviços demonstrados
 
@@ -246,6 +264,7 @@ Execute a partir de `TreinamentoUnimake`, com a pasta `Progs` no caminho do VFP:
 ```foxpro
 SET PATH TO Progs ADDITIVE
 loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+loContexto.TipoAmbiente = lnAmbienteSelecionado && 1=Producao; 2=Producao Restrita (Piloto).
 * Preencher com os dados da sua aplicacao; nao gravar credenciais no fonte.
 loContexto.ClientID = lcClientID
 loContexto.ClientSecret = lcClientSecret
@@ -268,6 +287,7 @@ Para RAD parcial, as listas do contexto são `Collection` nativas do VFP, com
 
 ```foxpro
 loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+loContexto.TipoAmbiente = lnAmbienteSelecionado && 1=Producao; 2=Producao Restrita (Piloto).
 loContexto.ClientID = lcClientID
 loContexto.ClientSecret = lcClientSecret
 loContexto.Cnpj = lcCnpjBase
@@ -283,6 +303,7 @@ Para PCONT parcial, use `Pa` e `ValorParcial` textuais:
 
 ```foxpro
 loContexto = NEWOBJECT("AACBSContexto", "aacbscomum.prg")
+loContexto.TipoAmbiente = lnAmbienteSelecionado && 1=Producao; 2=Producao Restrita (Piloto).
 loContexto.ClientID = lcClientID
 loContexto.ClientSecret = lcClientSecret
 loContexto.Cnpj = lcCnpjBase

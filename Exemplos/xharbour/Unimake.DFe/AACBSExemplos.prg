@@ -6,7 +6,7 @@
 #endif
 
 Function AACBSNovoContexto()
-Return { "", "", "", 1, "", "", "", "", {}, {}, "PAGAMENTO_TOTAL", "", "" }
+Return { "", "", "", 1, "", "", "", "", {}, {}, "PAGAMENTO_TOTAL", "", "", 1 }
 
 Function AACBSExemplos()
    Local aContexto := AACBSNovoContexto()
@@ -26,11 +26,12 @@ Function AACBSExemplos()
       "4. Baixar arquivo de retorno", ;
       "Visualizar ultimo XML fiscal", ;
       "Salvar ultimo XML fiscal em UTF-8", ;
+      "Selecionar ambiente: Producao ou Producao Restrita (Piloto)", ;
       "Voltar ao menu principal" }
 
    Do While .T.
       Cls
-      @ 0, 1 Say "AACBS - Apuracao Assistida da CBS | Producao Beta"
+      @ 0, 1 Say "AACBS | " + AACBSNomeAmbiente(aContexto[AACBS_AMBIENTE])
       @ 1, 1 Say "Cada escolha executa uma etapa. DARFs exigem confirmacao, sem polling."
       nOpcao := AChoice(3, 1, Min(2 + Len(aOpcoes), MaxRow() - 3), MaxCol() - 1, aOpcoes)
       If LastKey() == 27 .or. nOpcao == Len(aOpcoes)
@@ -69,16 +70,41 @@ Function AACBSExemplos()
          AACBSExibirResumo(aContexto[AACBS_XML])
       Case nOpcao == 14
          AACBSSalvarXML(aContexto)
+      Case nOpcao == 15
+         AACBSSelecionarAmbiente(aContexto)
       Endcase
    Enddo
    * Ao sair, nenhuma credencial ou contexto e persistido pelo exemplo.
    AFill(aContexto, NIL)
 Return NIL
 
+Function AACBSNomeAmbiente(nAmbiente)
+Return IIf(nAmbiente == 1, "Producao (1)", IIf(nAmbiente == 2, "Producao Restrita (Piloto) (2)", "Ambiente invalido"))
+
+Function AACBSDefinirAmbiente(aContexto, nAmbiente)
+   If AScan({1, 2}, nAmbiente) == 0
+      Return .F.
+   Endif
+   If aContexto[AACBS_AMBIENTE] != nAmbiente
+      AACBSLimparAbertura(aContexto, aContexto[AACBS_TIPO])
+      aContexto[AACBS_AMBIENTE] := nAmbiente
+   Endif
+Return .T.
+
+Static Function AACBSSelecionarAmbiente(aContexto)
+   Local nAmbiente
+   Cls
+   ? "Selecione o ambiente original do tiquete. Trocar limpa tiquete, link e ultimo retorno."
+   nAmbiente := AChoice(3, 1, 4, MaxCol() - 1, {"Producao (1)", "Producao Restrita (Piloto) (2)"})
+   If LastKey() != 27
+      AACBSDefinirAmbiente(aContexto, nAmbiente)
+   Endif
+Return NIL
+
 Static Function AACBSConfigurarAcesso(aContexto)
    Local cID := "", cSegredo
    Cls
-   ? "AACBS - Credenciais da Producao Beta. Sem certificado digital."
+   ? "AACBS - " + AACBSNomeAmbiente(aContexto[AACBS_AMBIENTE]) + ". Sem certificado digital."
    ? "Digite o novo par completo. Nada sera gravado em disco."
    Accept "Client ID: " To cID
    ? "Client Secret (mascarado; Esc cancela): "
@@ -120,7 +146,8 @@ Static Function AACBSInformarContexto(aContexto)
    Cls
    ? "Base da matriz: exatamente 8 digitos, preservando zeros."
    ? "Familia: 1=Debitos, 2=Creditos, 3=Pagamentos, 4=Recolhimentos, 5=RAD, 6=PCONT."
-   ? "Ao retomar, copie os dados da mesma solicitacao. Nada sera chamado agora."
+   ? "Ambiente: " + AACBSNomeAmbiente(aContexto[AACBS_AMBIENTE])
+   ? "Ao retomar, selecione antes o ambiente original. Nada sera chamado agora."
    Accept "CNPJ base: " To cCnpj
    Accept "Familia (1 a 6): " To cTipo
    nTipo := AScan({"1", "2", "3", "4", "5", "6"}, {| cFamilia | cFamilia == cTipo })
@@ -384,7 +411,7 @@ Return .T.
 Function AACBSConfirmarDarf(aContexto, cOperacao)
    Local nI, nTecla
    Cls
-   ? "CONFIRMAR ABERTURA DE DARF " + cOperacao + " | Producao Beta"
+   ? "CONFIRMAR ABERTURA DE DARF " + cOperacao + " | " + AACBSNomeAmbiente(aContexto[AACBS_AMBIENTE])
    ? "CNPJ base: " + aContexto[AACBS_CNPJ]
    ? "Opcao global: " + aContexto[AACBS_OPCAO_PAGAMENTO]
    If cOperacao == "RAD"
@@ -468,7 +495,10 @@ Function AACBSCriarConfiguracao(aContexto, lExigirCredenciais)
    Endif
    oConfiguracao := CreateObject("Unimake.Business.DFe.Servicos.Configuracao")
    oConfiguracao:TipoDFe := 24 // TipoDFe.AACBS
-   oConfiguracao:TipoAmbiente := 1 // Producao Beta; sem rota Restrita qualificada neste exemplo.
+   If AScan({1, 2}, aContexto[AACBS_AMBIENTE]) == 0
+      Break(ErrorNew("AACBS", 0, 0, "Escolha o ambiente AACBS 1 ou 2."))
+   Endif
+   oConfiguracao:TipoAmbiente := aContexto[AACBS_AMBIENTE]
    oConfiguracao:HasProxy := .F. // Conexao direta. Configure o proxy da DLL se necessario.
    If lExigirCredenciais
       oConfiguracao:ClientID := aContexto[AACBS_CLIENT_ID]

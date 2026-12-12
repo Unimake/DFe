@@ -6,6 +6,7 @@ DEFINE CLASS AACBSContexto AS Custom
    ClientSecret = ""
    Cnpj = ""
    Tiquete = ""
+   TipoAmbiente = 1 && 2 = Producao Restrita (Piloto).
    TipoConsulta = 1 && Valores COM: 1=Debitos; 2=Creditos; 3=Pagamentos; 4=Recolhimentos; 5=RAD; 6=PCONT.
    UrlAssinada = ""
    UrlAssinadaExpiraEm = ""
@@ -191,7 +192,7 @@ DEFINE CLASS AACBSExemplo AS Custom
 
    FUNCTION CriarConfiguracao
       LPARAMETERS toContexto, tlExigirCredenciais
-      LOCAL loConfiguracao
+      LOCAL loConfiguracao, lnAmbiente
       THIS.MarcarEtapa("VALIDAR_CAMPOS")
       IF tlExigirCredenciais
          IF EMPTY(ALLTRIM(THIS.Texto(toContexto.ClientID))) OR ;
@@ -199,9 +200,17 @@ DEFINE CLASS AACBSExemplo AS Custom
             ERROR "Informe o Client ID e o Client Secret do AACBS."
          ENDIF
       ENDIF
+      * Contextos antigos sem este membro preservam Producao (1), sem selecionar o piloto.
+      lnAmbiente = 1
+      IF PEMSTATUS(toContexto, "TipoAmbiente", 5)
+         lnAmbiente = toContexto.TipoAmbiente
+      ENDIF
+      IF NOT INLIST(m.lnAmbiente, 1, 2)
+         ERROR "Escolha Producao (1) ou Producao Restrita (Piloto) (2)."
+      ENDIF
       loConfiguracao = THIS.Criar("Unimake.Business.DFe.Servicos.Configuracao")
       loConfiguracao.TipoDFe = 24 && AACBS.
-      loConfiguracao.TipoAmbiente = 1 && Producao Beta.
+      loConfiguracao.TipoAmbiente = m.lnAmbiente
       loConfiguracao.HasProxy = .F. && Conexao direta.
       IF tlExigirCredenciais
          * Preservar o par original. Nao aparar nem montar Basic neste exemplo.

@@ -358,6 +358,7 @@ end;
 function ContextoTeste: TContextoAACBS;
 begin
   Result := Default(TContextoAACBS);
+  Result.TipoAmbiente := 1;
   Result.ClientID := ' CLIENTE-SINTETICO ';
   Result.ClientSecret := ' SEGREDO-SINTETICO ';
   Result.Cnpj := BaseSintetica;

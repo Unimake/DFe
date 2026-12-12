@@ -6,7 +6,26 @@ Os exemplos reutilizáveis estão em AACBS/ExemploAACBS.cs, sem dependência de 
 
 ## Configuração e operações
 
-O ambiente do exemplo é **Produção Beta**, correspondente a TipoAmbiente.Producao na DLL. Digite Client ID e Client Secret habilitados para as operações escolhidas. As credenciais ficam apenas na memória do processo; não são gravadas em configuração. A autenticação usa OAuth, sem certificado digital. O acesso é direto (HasProxy = false); aplicações com proxy devem configurar as propriedades da DLL conforme sua infraestrutura.
+Selecione explicitamente **Produção (1)** ou **Produção Restrita (Piloto) (2)**
+antes de abrir ou retomar uma solicitação. Produção substitui o antigo rótulo
+Produção Beta e continua com o valor 1; a seleção inicial permanece Produção.
+O valor 2 usa as rotas prr-apuracao-cbs/v2 publicadas para o piloto.
+A API enumera o valor 2 como Homologacao, mas neste exemplo AACBS ele significa
+Produção Restrita (Piloto), sem presumir regras de homologação da NF-e.
+
+O ambiente acompanha abertura, situação, link e download. Trocar o ambiente
+limpa tíquete, URL, expiração e último retorno. Para retomar manualmente,
+selecione primeiro o ambiente original e só depois informe base, família,
+tíquete e URL assinada. Não reutilize tíquetes entre as rotas. O endpoint OAuth
+/token é comum aos dois ambientes; a DLL escolhe as rotas fiscais, sem fallback.
+
+O uso das rotas do piloto requer uma nova DLL com esse suporte publicada e,
+nos exemplos COM, a instalação INTEROP correspondente. O pacote já referenciado
+pelo C# (20261211.1140.10) não comprova suporte às rotas PRR; sua referência
+foi preservada. As mudanças e os testes deste ajuste são offline, sem chamadas
+à Receita, atualização de pacote, publicação ou comprovação de habilitação.
+
+Digite Client ID e Client Secret habilitados para as operações escolhidas. As credenciais ficam apenas na memória do processo; não são gravadas em configuração. A autenticação usa OAuth, sem certificado digital. O acesso é direto (HasProxy = false); aplicações com proxy devem configurar as propriedades da DLL conforme sua infraestrutura.
 
 | Botão | Serviço da DLL | Resultado da chamada |
 | --- | --- | --- |
@@ -47,7 +66,7 @@ Alterar base, tíquete ou família limpa o link e sua expiração. Preencha o co
 
 urlAssinadaExpiraEm é opcional no pedido de download. Quando vier no retorno do link, copie o texto integral, incluindo frações e fuso. Não invente data, não trunque a URL nem modifique sua query. Uma expiração conhecida já vencida impede o download na DLL. Para obter outro link do mesmo tíquete, siga a disponibilidade permitida pela Receita; não abra outra solicitação apenas para renovar a URL.
 
-Para consultar pagamentos por código, abra com `ExemploAACBS.ConsultarPagamentos(cnpjBase, configuracao)`, guarde `Result.TiqueteSolicitacao` e acompanhe pelas mesmas chamadas `ConsultarSituacao` e `ConsultarLink`. No download, use `ExemploAACBS.BaixarArquivo(TipoConsultaAACBS.Pagamentos, cnpjBase, tiquete, url, expiracao)` e leia `Result.ArquivoPagamentos`. Para recolhimentos, use `ConsultarRecolhimentos`, `TipoConsultaAACBS.Recolhimentos` e `Result.ArquivoRecolhimentos`. Cada método executa somente sua própria etapa. A tela não transforma um CNPJ completo em base: a entrada integral chega à validação da DLL, que recusa tamanhos diferentes de oito antes do transporte.
+Para consultar pagamentos por código, abra com `ExemploAACBS.ConsultarPagamentos(cnpjBase, configuracao)`, guarde `Result.TiqueteSolicitacao` e acompanhe pelas mesmas chamadas `ConsultarSituacao` e `ConsultarLink`. No download, use `ExemploAACBS.BaixarArquivo(TipoConsultaAACBS.Pagamentos, cnpjBase, tiquete, url, expiracao, ambiente)` e leia `Result.ArquivoPagamentos`. Para recolhimentos, use `ConsultarRecolhimentos`, `TipoConsultaAACBS.Recolhimentos` e `Result.ArquivoRecolhimentos`. Cada método executa somente sua própria etapa. A tela não transforma um CNPJ completo em base: a entrada integral chega à validação da DLL, que recusa tamanhos diferentes de oito antes do transporte.
 
 ## Parâmetros dos DARFs
 
@@ -68,7 +87,9 @@ Na tela, escreva valores monetários com **ponto decimal e até duas casas**, po
 Os métodos de uso da DLL são:
 
 ~~~csharp
-// configuracao, cnpjBase, chaves e valores vêm da aplicação autorizada.
+// ambiente foi escolhido explicitamente na aplicação: Producao (1) ou Homologacao (2), piloto AACBS.
+var configuracao = ExemploAACBS.CriarConfiguracao(clientID, clientSecret, ambiente);
+// cnpjBase, chaves e valores vêm da aplicação autorizada.
 var radTotal = ExemploAACBS.GerarDarfAdquirente(
     cnpjBase, chaves, "PAGAMENTO_TOTAL", null, configuracao);
 

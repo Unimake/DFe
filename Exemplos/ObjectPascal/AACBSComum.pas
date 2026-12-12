@@ -15,6 +15,7 @@ type
   TContextoAACBS = record
     ClientID, ClientSecret, Cnpj, Tiquete: WideString;
     UrlAssinada, UrlAssinadaExpiraEm: WideString;
+    TipoAmbiente: Integer; // 1=Producao; 2=Producao Restrita (Piloto).
     TipoConsulta: Integer; // AACBSTipo* (valores COM de TipoConsultaAACBS).
     ChavesDFE, ValoresParciais: TVetorTextoAACBS;
     OpcaoPagamento, Pa, ValorParcial: WideString;
@@ -81,9 +82,11 @@ begin
     (Trim(Contexto.ClientSecret) = '')) then
     raise EAACBSEntrada.Create('Informe o Client ID e o Client Secret do AACBS.');
 
+  if not (Contexto.TipoAmbiente in [1, 2]) then
+    raise EAACBSEntrada.Create('Escolha Producao (1) ou Producao Restrita (Piloto) (2).');
   Result := CriarObjeto('Unimake.Business.DFe.Servicos.Configuracao');
   Result.TipoDFe := 24; // AACBS
-  Result.TipoAmbiente := 1; // Producao Beta; sem rota Restrita qualificada neste exemplo.
+  Result.TipoAmbiente := Contexto.TipoAmbiente;
   Result.HasProxy := False; // Conexao direta; use as propriedades da DLL se precisar de proxy.
   if ExigirCredenciais then
   begin

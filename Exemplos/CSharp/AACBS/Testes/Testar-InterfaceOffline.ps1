@@ -149,6 +149,30 @@ try {
     $url = Campo 'txtAACBSUrlAssinada'
     $expiracao = Campo 'txtAACBSExpiracao'
     $grupo = Campo 'groupAACBSConsulta'
+    $ambiente = Campo 'cmbAACBSAmbiente'
+    $producao = 'Produ' + [char]231 + [char]227 + 'o'
+    Conferir ($ambiente.Items.Count -eq 2) 'Oferecer os dois ambientes AACBS explicitamente.'
+    Conferir ($ambiente.Items[0] -ceq ($producao + ' (1)')) 'Identificar Producao com o valor historico 1.'
+    Conferir ($ambiente.Items[1] -ceq ($producao + ' Restrita (Piloto) (2)')) 'Identificar Producao Restrita (Piloto) com o valor 2.'
+    Conferir ($ambiente.SelectedIndex -eq 0) 'Preservar Producao como selecao inicial.'
+    Conferir ([int](Invocar 'AmbienteSelecionadoAACBS') -eq 1) 'Selecao inicial deve produzir enum 1.'
+    Conferir ($ambiente.Parent.Name -ceq 'tabPageAACBS' -and $ambiente.Width -gt 0 -and $ambiente.Right -le $ambiente.Parent.Width) 'Seletor de ambiente deve caber na aba AACBS.'
+    foreach ($indiceAmbiente in @(1, 0)) {
+        $tiquete.Text = 'TIQUETE-ANTERIOR-SINTETICO'
+        $url.Text = 'https://storage.example.test/arquivo?signature=SINTETICA'
+        $expiracao.Text = '2099-01-01T00:00:00Z'
+        (Campo 'txtAACBSRetorno').Text = '<ret>SINTETICO</ret>'
+        $tipo.GetField('ultimoXmlAACBS', $flags).SetValue($tela, '<ret>SINTETICO</ret>')
+        (Campo 'btnAACBSSalvarRetorno').Enabled = $true
+        $ambiente.SelectedIndex = $indiceAmbiente
+        Conferir ([int](Invocar 'AmbienteSelecionadoAACBS') -eq ($indiceAmbiente + 1)) 'Selecao explicita deve produzir enum 2 ou 1 sem redirecionamento.'
+        Conferir ([string]::IsNullOrEmpty($tiquete.Text)) 'Trocar ambiente deve limpar o tiquete anterior.'
+        Conferir ([string]::IsNullOrEmpty($url.Text)) 'Trocar ambiente deve limpar a URL anterior.'
+        Conferir ([string]::IsNullOrEmpty($expiracao.Text)) 'Trocar ambiente deve limpar a expiracao anterior.'
+        Conferir ([string]::IsNullOrEmpty((Campo 'txtAACBSRetorno').Text)) 'Trocar ambiente deve limpar o retorno exibido.'
+        Conferir ([string]::IsNullOrEmpty($tipo.GetField('ultimoXmlAACBS', $flags).GetValue($tela))) 'Trocar ambiente deve descartar o XML para salvar.'
+        Conferir (-not (Campo 'btnAACBSSalvarRetorno').Enabled) 'Trocar ambiente deve desabilitar salvar o retorno anterior.'
+    }
     Conferir ($familias.Items.Count -eq 6) 'As seis familias devem estar disponiveis.'
     Conferir ($base.MaxLength -eq 0) 'A tela nao deve truncar um CNPJ completo para uma base aparentemente valida.'
     $base.Text = '00000001000002'
@@ -179,9 +203,11 @@ try {
         Conferir ($tiquete.Text -ceq 'TIQUETE-NOVO-SINTETICO') 'O recibo deve preencher o novo tiquete.'
     }
     [void](Invocar 'AlterarControlesAACBS' @($false))
+    Conferir (-not $ambiente.Enabled) 'Desabilitar a troca de ambiente durante execucao.'
     Conferir (-not ((Campo 'btnAACBSConsultarPagamentos').Enabled)) 'Desabilitar pagamentos durante execucao.'
     Conferir (-not ((Campo 'btnAACBSConsultarRecolhimentos').Enabled)) 'Desabilitar recolhimentos durante execucao.'
     [void](Invocar 'AlterarControlesAACBS' @($true))
+    Conferir ($ambiente.Enabled) 'Reabilitar a troca de ambiente apos execucao.'
     Conferir ((Campo 'btnAACBSConsultarPagamentos').Enabled) 'Reabilitar pagamentos apos execucao.'
     Conferir ((Campo 'btnAACBSConsultarRecolhimentos').Enabled) 'Reabilitar recolhimentos apos execucao.'
 
