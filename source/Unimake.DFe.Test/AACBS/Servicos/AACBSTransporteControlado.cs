@@ -22,15 +22,19 @@ namespace Unimake.DFe.Test.AACBS.Servicos
 
         internal List<Requisicao> Requisicoes { get; } = new();
 
-        internal void Enfileirar(HttpStatusCode status, string corpo, string tipoMidia = "application/json")
+        internal void Enfileirar(HttpStatusCode status, string corpo, string tipoMidia = "application/json", Action antesDeResponder = null)
         {
-            respostas.Enqueue(() => new TransportResponse
+            respostas.Enqueue(() =>
             {
-                StatusCode = status,
-                HttpResponseMessage = new HttpResponseMessage(status)
+                antesDeResponder?.Invoke();
+                return new TransportResponse
                 {
-                    Content = new StringContent(corpo, Encoding.UTF8, tipoMidia)
-                }
+                    StatusCode = status,
+                    HttpResponseMessage = new HttpResponseMessage(status)
+                    {
+                        Content = new StringContent(corpo, Encoding.UTF8, tipoMidia)
+                    }
+                };
             });
         }
 
