@@ -2,6 +2,8 @@
 
 Registro inicial de 12/11/2026, revisado em 24/11/2026. A aprovação das etapas fica no [PDCA.md](PDCA.md); esta lista não a substitui.
 
+Os registros anteriores preservam as fontes e condições de cada data. Para seleção de ambiente e URLs, a [decisão PRR de 12/12](#seleção-explícita-produçãoprr-e-incremento-offline--12122026) e a [matriz vigente](MATRIZ-APIS.md) prevalecem sobre a falta de rota qualificada documentada até novembro. A aprovação da entrega nova e a pausa dos reais permanecem separadas.
+
 ## Decisões explícitas do DEV
 
 | ID | Decisão | Consequência |
@@ -120,3 +122,15 @@ O DEV aprovou expressamente: "Aprovo a entrega offline AACBS-DARF-ASYNC. Consoli
 O [PDCA](PDCA.md) registra a transição do incremento para APPROVED. A [consolidação](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) relaciona implementação, testes e exemplos já entregues; não cria uma nova etapa de aprovação. Os relatos datados anteriores preservam suas conclusões no momento da análise e não representam falta atual de adaptação da DLL.
 
 Essa decisão encerra o aceite offline, sem resolver o resultado indeterminado da RAD-01, os HTTP 404 anteriores, a ausência de cenário PCONT com saldo, a cobertura real de débitos com itens ou a qualificação de PRR. Retomadas fiscais continuam sujeitas às condições registradas e à confirmação específica do DEV. Nesta consolidação não serão acessados dados privados, executados testes/builds, alterados consumidores, publicados pacotes ou feitos commits.
+
+## Seleção explícita Produção/PRR e incremento offline — 12/12/2026
+
+O DEV informou a publicação de PRR em 11/12 e o encerramento de Beta em 14/12, autorizando a adaptação offline da DLL, dos cinco exemplos e da documentação. A captura pública de 12/12 confirmou as oito rotas de negócio em `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`. A produção publicada continua em `https://api.receitafederal.gov.br/apuracao-cbs/v2`; o relato sobre Beta não altera seu endereço nem prova o funcionamento de PRR. [Fontes](fontes/2026-12-12/README.md) · [Matriz](MATRIZ-APIS.md)
+
+Decisões do incremento: produção por `TipoAmbiente.Producao=1` e PRR por `TipoAmbiente.Homologacao=2`; endpoint de token explícito `POST https://api.receitafederal.gov.br/token` nos dois ambientes, sem `/prr/token`; download da URL assinada sem Bearer em ambos. O cache isola o token por ambiente e credencial; a cota conservadora de duas emissões/hora permanece coordenada por emissor e ClientID. Não há fallback entre ambientes.
+
+O serviço fixa o ambiente ao inicializar. Mudança posterior em `Configuracao.TipoAmbiente` exige reinicialização explícita e deve ser recusada antes de autenticação ou tráfego. O consumidor conserva ambiente original, contribuinte, família, credencial e tíquete; situação, link e download usam esse mesmo contexto. A versão XML `1.00`, o CNPJ8 de envio e a compatibilidade de `ni` de oito/14 dígitos nos quatro retornos de consulta permanecem vigentes. A nota de revisão de domínios em débitos/créditos 1.5 demanda análise própria e não amplia este escopo.
+
+O DEV excluiu a implementação UniNFe deste checkout. Registrar [AACBS-UNINFE-PRR e AROTEIRO-PRR](PENDENCIA-PRR-UNINFE.md), sem editar outro repositório, usar pacote anterior como prova do código novo ou liberar o roteiro real histórico. Pacote oficial offline e validação do consumidor serão feitos na tarefa separada autorizada; o empacotamento/DryRun que consulta NuGet/GitHub fica fora desta verificação estritamente offline, sem fluxo paralelo.
+
+As aprovações anteriores continuam válidas. A nova [entrega](evidencias/PRR-2026-12-12/ENTREGA.md) terá revisão humana própria; agentes não a aprovam. Não foram autorizados consumo real, leitura de credenciais, emissão, pagamento, alteração de journals, commit, push ou publicação. A pausa de 11/12, o PCONT HTTP 403 sem recibo confirmado, a RAD-01 e demais lacunas reais permanecem sem reconciliação.

@@ -142,7 +142,7 @@ A especificação de autenticação e os pré-requisitos reais pertencem ao leva
 
 Requisitos da implementação:
 
-1. Endpoints e ambientes ficam nos XMLs embutidos. A revisão atual não publica ambiente de produção restrita, inclusive no download; remover a antiga exceção documental. Não presumir homologação ou produção restrita a partir de nomes de host nem copiar um ambiente para outro. Ambiente sem endpoint oficial produz erro local explícito, sem fallback para produção.
+1. Endpoints e ambientes ficam nos XMLs embutidos. A publicação de 11/12/2026 qualifica as oito rotas PRR sob `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`, preservando a base de produção `https://api.receitafederal.gov.br/apuracao-cbs/v2`. `TipoAmbiente.Producao` (`1` no COM) seleciona produção e `TipoAmbiente.Homologacao` (`2` no COM) seleciona PRR. Autenticação explícita em ambos: `POST https://api.receitafederal.gov.br/token`; não existe derivação `/prr/token`. Ausência de configuração ou ambiente inválido produz erro local, sem fallback. [Matriz e fontes](MATRIZ-APIS.md)
 2. Método HTTP, media type, parâmetros, headers e autenticação seguem a operação oficial. Codificar valores de path/query corretamente e testar caracteres reservados.
 3. Reutilizar `ConsumirAPI`, mappers e executor existentes para negócio e chamadas auxiliares. A adaptação do domínio deve ocorrer antes/depois do transporte.
 4. `HasProxy=false` significa conexão direta; `ProxyAutoDetect=true` permite proxy do sistema; proxy manual e pares de credenciais obedecem à política central. Nenhuma chamada auxiliar pode reintroduzir proxy implícito.
@@ -150,6 +150,10 @@ Requisitos da implementação:
 6. Não adicionar retry, reenvio de solicitação, polling ou download automático dentro de `Executar()`. Após uma falha ambígua, a aplicação recebe o resultado/exceção para decidir a retomada usando o contrato documentado.
 7. Contar todas as chamadas nos testes: cada execução produz somente o request da operação e as chamadas auxiliares de autenticação comprovadamente necessárias. Não consultar status ou validar disponibilidade pela rede de forma oculta.
 8. Avaliar limites de tamanho e uso de memória dos resultados oficiais. O transporte atual lê o corpo como string; isso deve ser qualificado antes de supor que atende a qualquer volume de download.
+9. Fixar o ambiente na inicialização. Se o consumidor alterar `Configuracao.TipoAmbiente` após o construtor/`Inicializar`, recusar a execução antes de autenticação ou transporte; exigir reinicialização explícita. Testar a alteração nas duas direções, inclusive com token externo, sem requests extras.
+10. Guardar tíquete, família, contribuinte, credencial e ambiente como contexto de retomada do consumidor. Situação e link usam o ambiente original; o download recebe a URL assinada daquele contexto, sem Bearer, credencial ou certificado da API em ambos os ambientes. A DLL não pode inferir ambiente de um tíquete opaco nem transportar automaticamente um contexto para outro.
+
+O cache de token é isolado por emissor, ambiente e identidade derivada da credencial. A cota conservadora de duas emissões por hora é coordenada por emissor e ClientID, inclusive quando os dois ambientes compartilham o mesmo emissor; trocar ambiente, instância, empresa ou segredo não reinicia essa cota. O incremento PRR mantém a versão XML Unimake `1.00` e a compatibilidade de `ni` com oito ou 14 dígitos nos quatro arquivos de consulta. A revisão de domínios também mencionada nas páginas de débitos/créditos 1.5 fica fora deste incremento e exige análise própria, sem alteração automática dos contratos/schemas. [Evidência e limites](evidencias/PRR-2026-12-12/ENTREGA.md)
 
 Há duas particularidades verificadas no caminho comum que precisam ser testadas com os contratos reais, sem alterar genericamente por antecipação:
 

@@ -2,6 +2,8 @@
 
 Revisão de 24/11/2026. Após preparar as chaves, o DEV aprovou a AACBS-000 e liberou a AACBS-001. O modo `-Verificar` passou no computador atual, sem exibir valores ou solicitar token. O ambiente informado pelo DEV é Produção Restrita. A autorização remota e os fluxos fiscais ainda não foram testados.
 
+**Atualização de 12/12/2026:** o texto inicial e os comandos abaixo preservam o preparo do roteiro original. As oito rotas PRR foram publicadas em 11/12 e qualificadas no [dossiê novo](evidencias/PRR-2026-12-12/ENTREGA.md); a [matriz vigente](MATRIZ-APIS.md) substitui a antiga restrição documental de URI ausente. Os scripts reais AACBS-003/004 não foram adaptados neste incremento. Os testes reais seguem pausados desde 11/12; não executar os comandos de consumo, ler credenciais ou alterar os metadados locais como parte da entrega offline.
+
 ## Preparar uma vez no computador de desenvolvimento
 
 Executar no PowerShell do Windows, usando o mesmo usuário que executa o Codex:
@@ -35,7 +37,7 @@ Consumidores locais devem obter os dois valores juntos com `Read-LocalAccess`. N
 
 ## Ambiente e autorização de operações
 
-Escolher `ProducaoRestrita` se a credencial/cenário for de testes nesse ambiente, ou `ProducaoBeta` se for esse o acesso obtido. O preparador habilita produção apenas quando o DEV escolhe explicitamente `ProducaoBeta`. No conteúdo público conferido em 24/11, as rotas de negócio de produção restrita não estão publicadas; isso não prova que o ambiente foi encerrado. A equipe deve qualificar a URL oficial antes de qualquer request. Não trocar prefixos, testar URLs candidatas ou usar produção como fallback.
+O preparador original usa os nomes locais `ProducaoRestrita` e `ProducaoBeta`, habilitando produção somente pela seleção explícita de `ProducaoBeta`. Na DLL, os valores correspondentes são `TipoAmbiente.Homologacao=2` para PRR e `TipoAmbiente.Producao=1` para produção. As bases e o emissor compartilhado constam da matriz vigente; não trocar prefixos, testar URLs candidatas ou usar um ambiente como fallback. Antes de futura execução real, revisar o roteiro e seu loader para preservar esse mapeamento explícito, a pausa operacional, o contexto de tíquetes e as cotas; a publicação das rotas não modifica a configuração local existente.
 
 A configuração começa com testes reais habilitados, orçamento conservador de uma abertura por API por dia e geração de DARF desabilitada. O limite local não representa saldo oficial; a FAQ publica até quatro aberturas/dia/credencial para as quatro consultas. Para acompanhar solicitações, o roteiro propõe 120 segundos entre consultas, no máximo 120 consultas e 240 minutos; são limites locais, não uma frequência garantida pela Receita. [FAQ oficial](https://docs.receitafederal.gov.br/apuracao-cbs/faq.html)
 
@@ -45,7 +47,9 @@ O roteiro de consultas exige `permitirGeracaoDarf=false` e `cenariosDarf=[]`. A 
 
 Depois da configuração e da liberação da etapa técnica, o executor pode autenticar, executar os cenários previstos, aguardar de forma limitada e verificar XML/XSD/`Result`, sem solicitar participação do DEV em cada chamada. O orquestrador encaminha correções ao implementador/autor dos testes; o executor repete os checks afetados sobre o novo checkpoint estável, sem editar código ou testes. As aprovações humanas entre etapas continuam vigentes. O fornecimento de chaves não aprova automaticamente AACBS-000 nem libera a implementação.
 
-O preparador apenas cria/verifica os arquivos locais. O leitor e o roteiro da AACBS-003 estão descritos em [ROTEIRO-AACBS003.md](scripts/ROTEIRO-AACBS003.md). A [pesquisa oficial de ambientes](evidencias/AACBS-003/tentativa-0001/PESQUISA-AMBIENTES.md) mantém a Produção Restrita bloqueada por falta de rota confirmada; não houve mudança automática da configuração. Não há promessa de ausência absoluta de bugs.
+O preparador apenas cria/verifica os arquivos locais. O leitor e o roteiro original da AACBS-003 estão descritos em [ROTEIRO-AACBS003.md](scripts/ROTEIRO-AACBS003.md). A [pesquisa oficial de ambientes](evidencias/AACBS-003/tentativa-0001/PESQUISA-AMBIENTES.md) conserva a falta de rota confirmada naquela data; a qualificação de 12/12 supera essa lacuna documental, sem mudar automaticamente configuração ou habilitação e sem liberar tráfego real. Não há promessa de ausência absoluta de bugs.
+
+Pendência **AROTEIRO-PRR**: `Assert-RealEnvironment` em `AACBS-RoteiroLocal.psm1` continua bloqueando PRR; `New-AACBSConfiguracao` fixa produção no caminho real permitido. A configuração privada antiga não passa automaticamente a executar PRR com a DLL nova. Antes de eventual retomada, adaptar e provar offline o mapeamento `ProducaoRestrita` → `Homologacao=2`, gates/orçamentos, journal/cache por ambiente, tíquetes e tratamento explícito dos contratos/snapshots legados. A [pendência separada](PENDENCIA-PRR-UNINFE.md#aroteiro-prr--suporte-real-legado-antes-de-eventual-retomada) detalha os critérios; não alterar metadados, bloqueios ou journals nesta entrega.
 
 O roteiro deve:
 

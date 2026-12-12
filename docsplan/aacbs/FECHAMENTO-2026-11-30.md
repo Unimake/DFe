@@ -1,5 +1,7 @@
 # Fechamento com DARFs reais adiados — 30/11/2026
 
+**Nota de 12/12/2026:** fechamento histórico preservado. O [incremento PRR](evidencias/PRR-2026-12-12/ENTREGA.md) qualifica documentalmente as oito rotas publicadas em 11/12 e registra a adaptação offline. As pendências reais, a RAD-01 e o aceite deste fechamento permanecem; a pausa de 11/12 continua vigente. O incremento novo tem revisão humana própria e não autoriza tráfego fiscal.
+
 **Plano AACBS e etapa AACBS-005 encerrados tecnicamente e aprovados pelo DEV em 30/11/2026, com ressalvas explícitas.**
 
 Este registro retrata o fechamento de 30/11. Em 09/12/2026, o DEV aprovou a adaptação e a validação offline do contrato assíncrono de RAD/PCONT. As pendências operacionais e condições de retomada abaixo permanecem vigentes. [Consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-09/ENTREGA.md) · [PDCA](PDCA.md)

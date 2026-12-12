@@ -1,5 +1,7 @@
 # Encerramento técnico da AACBS — consolidação de 25/11/2026
 
+**Nota de 12/12/2026:** este documento preserva o encerramento e suas condições históricas. A lacuna de URI PRR foi superada documentalmente pela publicação de 11/12 e pela [captura e incremento offline de 12/12](evidencias/PRR-2026-12-12/ENTREGA.md). Isso não reabre o aceite abaixo, não comprova acesso real e não supera a pausa de 11/12, o PCONT HTTP 403 ou a RAD-01. O consumidor e o roteiro real têm [pendências próprias](PENDENCIA-PRR-UNINFE.md), sem autorização de replay.
+
 **Plano AACBS e etapa AACBS-005 encerrados tecnicamente com aprovação explícita do DEV em 30/11/2026.** O [fechamento aprovado](FECHAMENTO-2026-11-30.md) registra DARFs reais adiados, pagamentos/recolhimentos sem comprovação real e débitos reais somente com retorno vazio. Não há etapa 006 implícita. O [PDCA](PDCA.md) permanece a fonte do estado e das aprovações. A aprovação não declara sucesso dos testes reais pendentes e não autoriza novas chamadas.
 
 O DEV solicitou consolidar as pendências, preparar a solicitação à Receita e as condições de retomada, sem repetir chamadas, emitir DARFs ou enviar mensagens externas. Este encerramento é documental: zero chamadas fiscais, autenticações ou envios ao atendimento. A proposta/journals e seus bloqueios foram preservados.

@@ -106,7 +106,7 @@ function Invoke-AACBSOffline([string]$Dll) {
     }
     $credential = [pscredential]::new('client-sintetico', (ConvertTo-SecureString 'segredo-sintetico +:%' -AsPlainText -Force))
     Assert-LocalMetadata $metadata $credential
-    Assert-OfflineFailure { Assert-RealEnvironment $metadata } 'Producao Restrita bloqueada.*' 'rota-prr'
+    Assert-OfflineFailure { Assert-RealEnvironment $metadata } 'Producao Restrita bloqueada neste roteiro real legado.*' 'roteiro-real-prr-pendente'
     foreach ($case in @(
         @{ Field = 'cnpjMatriz'; Value = ('0000000000010' + [char]0x0660) },
         @{ Field = 'ambiente'; Value = 'producaoRestrita' },

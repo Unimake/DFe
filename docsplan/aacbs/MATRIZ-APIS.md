@@ -1,12 +1,19 @@
 # AACBS — Matriz de APIs e contratos XML
 
-O catálogo contém oito endpoints de negócio e dois auxiliares. A qualificação inicial foi aprovada na AACBS-001 em 24/11/2026. Para RAD e PCONT, a matriz incorpora o aditivo assíncrono autorizado em 09/12/2026. [Especificação](contratos/ESPECIFICACAO.md) · [Adaptação de 09/12](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md)
+O catálogo contém oito endpoints de negócio e dois auxiliares. A qualificação inicial foi aprovada na AACBS-001 em 24/11/2026. Para RAD e PCONT, a matriz incorpora o aditivo assíncrono autorizado em 09/12/2026. A atualização de 12/12/2026 acrescenta as rotas PRR publicadas em 11/12, sem comprovar funcionamento real. [Especificação](contratos/ESPECIFICACAO.md) · [Adaptação de 09/12](evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) · [Qualificação PRR](evidencias/PRR-2026-12-12/ENTREGA.md)
 
 As fontes e limites aplicáveis constam de [FONTES-E-REQUISITOS.md](FONTES-E-REQUISITOS.md). As referências às etapas da entrega original identificam a origem da implementação. A verificação do aditivo DARF usa transporte simulado.
 
 ## Unidades de serviço
 
-Base publicada de produção para negócio: `https://api.receitafederal.gov.br/apuracao-cbs/v2`.
+As rotas API01–API08 da tabela são relativas à base do ambiente explicitamente selecionado:
+
+| Ambiente AACBS | Configuração .NET / COM | Base de negócio | Autenticação AUX01 | Download AUX02 |
+| --- | --- | --- | --- | --- |
+| Produção | `TipoAmbiente.Producao` / `1` | `https://api.receitafederal.gov.br/apuracao-cbs/v2` | `POST https://api.receitafederal.gov.br/token` | `GET` direto na `urlAssinada` da própria solicitação, sem Bearer |
+| Produção Restrita (PRR) | `TipoAmbiente.Homologacao` / `2` | `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2` | `POST https://api.receitafederal.gov.br/token` | `GET` direto na `urlAssinada` da própria solicitação, sem Bearer |
+
+O emissor é explícito para ambos os ambientes; não se acrescenta `/prr` ao endpoint de token. A nomenclatura genérica `Homologacao` representa PRR neste domínio. A publicação das oito rotas está preservada na [captura de 12/12](fontes/2026-12-12/README.md). Não há fallback entre ambientes.
 
 | ID | Serviço | Método / rota | XML de entrada → XML de retorno | Entrega de referência |
 | --- | --- | --- | --- | --- |
@@ -23,7 +30,7 @@ Base publicada de produção para negócio: `https://api.receitafederal.gov.br/a
 
 O serviço auxiliar de autenticação também atende a execução automática dos serviços de negócio: o DEV fornece credenciais por configuração e não precisa obter/copiar token. O manual 1.4 exige cache, informa validade de uma hora e dois tokens/hora. O [contrato de acesso](contratos/ACESSO-E-FLUXO.md) qualifica Basic/formulário e define cache/renovação coordenada, proteção e resposta, sem gravação automática de XML com credenciais/token. O roteiro manterá cache operacional cifrado entre execuções.
 
-Na revisão de 24/11, todas as páginas de endpoint lidas publicam somente produção. A URL PRR de download registrada em 12/11 foi removida da fonte atual. PRR depende de URL oficial; não preencher endpoints por analogia nem usar produção como fallback. Configuração embutida deve representar ausência de suporte ao ambiente e impedir chamada acidental a outro ambiente.
+Na revisão de 24/11, as páginas lidas publicavam somente produção; esse resultado permanece nas capturas e dossiês históricos. A publicação de 11/12 qualifica PRR para as oito operações de negócio. A DLL seleciona o ambiente antes da autenticação e do transporte; alteração de `Configuracao.TipoAmbiente` após a inicialização exige reinicializar o serviço e é recusada antes de qualquer request. Tíquete, link e arquivo conservam o ambiente da abertura. A compatibilidade de `ni` com oito ou 14 dígitos nos quatro arquivos de consulta e o XML Unimake `1.00` permanecem vigentes.
 
 ## Contratos de abertura, acompanhamento e download
 

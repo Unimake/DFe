@@ -1,5 +1,7 @@
 # Roteiro local da AACBS-003
 
+**Nota de 12/12/2026:** roteiro histórico de consumo real, preservado para referência. Testes reais estão pausados desde 11/12. As oito rotas PRR foram qualificadas documentalmente, mas o módulo real continua bloqueando esse ambiente e fixa produção no caminho permitido. Antes de qualquer retomada, cumprir a pendência [AROTEIRO-PRR](../PENDENCIA-PRR-UNINFE.md), revisar mapeamento `2`, gates/orçamentos, cache/journals e contratos legados. Não tratar a configuração privada antiga como habilitação automática para PRR nem executar os modos reais desta página durante a pausa.
+
 Execute no Windows com PowerShell 7.6 ou superior para usar a saída `net10.0` dos testes. O preparador existente cria o `PSCredential` protegido por DPAPI. Execute o roteiro com o mesmo usuário e computador que prepararam esse acesso. O roteiro usa conexão direta. [Acesso local](../ACESSO-LOCAL.md)
 
 ## Verificação offline
@@ -16,7 +18,7 @@ pwsh -NoProfile -File docsplan/aacbs/scripts/Executar-AACBS003.ps1 -Verificar
 
 ## Execução real autorizada
 
-Produção Restrita fica bloqueada antes de qualquer request até a qualificação das rotas oficiais AACBS e do emissor aplicável. A seleção explícita de `ProducaoBeta` e `permitirProducao=true` são condições para o acesso de produção. Use apenas a credencial e a matriz habilitadas para o ambiente autorizado. A prova offline precede a execução real. [Contratos de acesso e fluxo](../contratos/ACESSO-E-FLUXO.md)
+Produção Restrita permanece bloqueada neste roteiro até cumprir a pendência [AROTEIRO-PRR](../PENDENCIA-PRR-UNINFE.md), adaptar o mapeamento de ambiente e obter nova autorização de consumo. As rotas e o emissor já estão qualificados documentalmente. A seleção explícita de `ProducaoBeta` e `permitirProducao=true` são condições históricas para o acesso de produção, mas não suspendem a pausa operacional atual. Use apenas a credencial e a matriz habilitadas para o ambiente autorizado. A prova offline precede a execução real. [Contratos de acesso e fluxo](../contratos/ACESSO-E-FLUXO.md)
 
 Execute cada comando em um novo processo do PowerShell. `-Autenticar` usa o cache local cifrado e emite um token somente quando necessário. `-Debitos` abre a primeira solicitação da empresa ou retoma seu estado persistido. Depois de uma confirmação, o roteiro executa as consultas de situação, de link e de download como chamadas independentes à DLL.
 

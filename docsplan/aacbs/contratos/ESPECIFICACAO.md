@@ -1,6 +1,6 @@
 # AACBS-001 — Contrato público e regras comuns
 
-A especificação da AACBS-001 foi aprovada pelo DEV em 24/11/2026 e serviu de base à AACBS-002. O aditivo de 09/12/2026 prevalece para RAD e PCONT e define o contrato assíncrono vigente para as duas operações. A versão do XML Unimake continua `1.00`. Os dossiês das etapas aprovadas registram o contrato síncrono aplicado na época. [Adaptação de 09/12](../evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md)
+A especificação da AACBS-001 foi aprovada pelo DEV em 24/11/2026 e serviu de base à AACBS-002. O aditivo de 09/12/2026 prevalece para RAD e PCONT e define o contrato assíncrono vigente para as duas operações. O incremento PRR de 12/12 qualifica o ambiente e sua seleção explícita, preservando os modelos fiscais. A versão do XML Unimake continua `1.00`. Os dossiês das etapas aprovadas registram o contrato síncrono aplicado na época. [Adaptação de 09/12](../evidencias/DARF-ASSINCRONO-2026-12-09/EXECUCAO.md) · [Incremento PRR](../evidencias/PRR-2026-12-12/ENTREGA.md)
 
 ## Artefatos e precedência
 
@@ -91,7 +91,7 @@ Esse grupo tem dois textos obrigatórios não vazios e pertence ao XML Unimake. 
 | Questão | Decisão para revisão do DEV | Limite explícito |
 | --- | --- | --- |
 | OAuth body/Basic — L01 | POST do mesmo endpoint Receita Integra conforme manual oficial DeRE 1.0.2: Basic, formulário e grant fixo. Não transferir payload/assinatura DeRE para CBS. | Escopo CBS literal não publicado: não inventar `scope`. Autenticação real ainda não executada. |
-| Produção restrita — L02 | Ausência de URI REST qualificada impede configurar/habilitar esse ambiente; produção permanece configuração separada. | Bloqueia os testes reais PRR da 003, não a implementação offline dos contratos na 002. Não sondar prefixos candidatos nem usar produção como fallback. |
+| Produção restrita — L02 | Rotas das oito operações qualificadas na captura de 12/12, publicadas em 11/12. `TipoAmbiente.Producao=1` seleciona produção; `TipoAmbiente.Homologacao=2` seleciona PRR. Os dois ambientes usam explicitamente o emissor `/token`. | A falta de URI era uma limitação histórica da 003. Publicação documental não comprova habilitação ou funcionamento e não retoma testes reais pausados. Sem fallback. |
 | Datas DARF — L09 | Aceitar exatamente uma entre `dataMaximaPagamento` do HTML e `dataVencimento` do schema, preservando a propriedade recebida em XML. | A primeira variante diverge do schema JSON literal. Não alegar conformidade simultânea, nem aceitar ambas/nenhuma. |
 | Vencimento RAD — L10 | União restrita de data civil e instante com fuso apenas na composição RAD de pagamentos. PCONT/recolhimentos continuam data. | Preservar a variante e registrar a divergência por caminho/regra, sem dados fiscais. |
 | RAD lote/objeto — L11 | Um POST com objeto e opção global abre o lote em HTTP 201. O arquivo final é global e o JSON Schema permite a ausência de cada grupo `darf` e `informacoesPagamento`. | Confira os grupos presentes antes de usar a guia. O arquivo tampouco individualiza o desfecho de cada DF-e. O PCONT exige ambos os grupos no sucesso. |
@@ -105,6 +105,8 @@ As propostas de L09/L10 são compatibilidade deliberada com duas formas publicad
 
 Endpoint/método vêm da configuração embutida da operação e ambiente. GET situação/link não tem body. O GET externo usa somente a URL assinada e a política explícita de proxy, sem Bearer, credenciais do servidor ou certificado de cliente da API. HTTPS e validação TLS permanecem ativos. Parâmetros de path opacos são codificados, sem mudar seu conteúdo.
 
+O ambiente fica fixado na inicialização. Alteração de `Configuracao.TipoAmbiente` depois do construtor/`Inicializar` é recusada antes de autenticação ou tráfego; o consumidor deve reinicializar explicitamente. O contexto persistido do tíquete inclui ambiente, contribuinte, família e credencial. Situação, link e URL assinada pertencem à abertura original; não migrar tíquetes ou links entre produção e PRR.
+
 Preservar status HTTP e corpo de negócio reconhecido até XML/`Result`, inclusive erro documentado em status não 2xx. Se o corpo não for reconhecível, registrar status conhecido e lançar falha sanitizada, sem produzir sucesso vazio ou XML fiscal inventado. A implementação adapta o caminho comum apenas onde necessário: seus traces e exceções de parsing devem passar em testes sentinela antes de dados reais.
 
 No começo de cada `Executar()`, antes de preparação/autenticação, limpar resultado tipado em cache, `RetornoWSXML`, `RetornoWSString`, `RetornoWSRawString`, `RetornoWSStream` e status anterior. `HttpStatusCode=(HttpStatusCode)0` representa ausência de resposta HTTP da operação atual, sem inventar status de sucesso. Disponibilizar o status efetivamente recebido mesmo quando o parsing falhar depois; isso exige ajuste delimitado no ponto de propagação do transporte, com regressão. Não herdar o status da chamada anterior. Token servido do cache não tem HTTP atual; HTTP de uma autenticação auxiliar não se torna HTTP de negócio que não ocorreu.
@@ -113,7 +115,7 @@ Cada execução faz no máximo um request de negócio, além da autenticação e
 
 O consumidor associa o tíquete à família persistida. Os quatro arquivos de consulta validam o CNPJ base e o tíquete. A forma `apuracao:[]` é comum às quatro consultas. Nos DARFs, o arquivo HTTP 200 traz tíquete obrigatório, comparado exatamente ao pedido. A família escolhida no envio determina qual contrato é aplicado ao arquivo da guia.
 
-Cache de token usa identidade derivada irreversível da credencial, ambiente e endpoint de autenticação; mudança de segredo não reutiliza cache antigo. A cota é de autenticação, não se reinicia por instância/contribuinte/teste. A identidade de execução inclui ainda operação, empresa e entrada. Cache persistente cifrado e journal pertencem ao suporte de testes; a DLL não procura arquivos particulares ou cria polling/persistência de negócio.
+Cache de token usa identidade derivada irreversível da credencial, ambiente e endpoint de autenticação; mudança de segredo não reutiliza cache antigo. O limite conservador de duas emissões/hora é coordenado por emissor e ClientID e não se reinicia por ambiente, rotação de segredo, instância, contribuinte ou teste. A identidade de execução inclui ainda operação, empresa e entrada. Cache persistente cifrado e journal pertencem ao suporte de testes; a DLL não procura arquivos particulares ou cria polling/persistência de negócio.
 
 ## Verificações comuns exigidas na implementação
 
@@ -123,7 +125,7 @@ Cache de token usa identidade derivada irreversível da credencial, ambiente e e
 | COM-02 | Cada linha das três matrizes tem asserção adequada de serialização/mapper/validação; campos opcionais têm ausência e presença, inclusive zero. Casos referenciados existem. |
 | COM-03 | Arquivos finais independentes e envelope de download validam; escolha de exatamente uma família, erro local somente no envelope e leitura .NET/COM concreta. Rejeitar `erroLocal` aninhado no filho de arquivo. |
 | COM-04 | `Result` antes de executar gera objeto com `erroLocal` amigável, sem request e sem código remoto falso. Reuso após sucesso seguido de timeout não expõe XML/arquivo/HTTP anterior; HTTP recebido antes de erro de parser é preservado. Token do cache não repete o HTTP da emissão. Leitura repetida de Result não altera XML nem gera tráfego. |
-| COM-05 | XML inválido ou configuração de ambiente sem endpoint impede o request; fonte/credencial/localidade não são trocadas para obter sucesso. |
+| COM-05 | XML inválido, ambiente inválido/sem endpoint ou mudança de ambiente após inicialização impede autenticação e request; reinicialização explícita é exigida. Produção e PRR não trocam fonte, credencial, tíquete ou link para obter sucesso. |
 | COM-06 | Status, códigos/mensagens/listas reconhecidos e falhas de transporte permanecem distintos. Nenhum dado sensível em trace, exceção, asserção ou evidência. |
 | COM-07 | Contar requests; GETs sem corpo, storage sem credenciais/certificado e proxy explícito em todos os caminhos; nenhum retry ou sonda oculta. |
 | COM-08 | INTEROP_Release e build principal; coleções com métodos COM, opcionais sem perda de presença e datas sem perda da representação XML. |

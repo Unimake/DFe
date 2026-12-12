@@ -1,5 +1,7 @@
 # Prompt — completar pagamentos e recolhimentos AACBS no UniNFe
 
+**Nota de 12/12/2026:** este prompt pertence a tarefa separada no UniNFe. O incremento PRR deste checkout não implementa consumidores nem executa os comandos abaixo. Conferir seleção independente de ambiente, contexto de tíquetes e validação com pacote novo em [PENDENCIA-PRR-UNINFE.md](PENDENCIA-PRR-UNINFE.md); testes reais continuam pausados.
+
 Implemente no UniNFe as consultas de pagamentos e recolhimentos da Apuração Assistida da CBS (AACBS), com o fluxo completo por arquivos XML: abertura, consulta de situação, obtenção do link, download, entrega do retorno ao ERP, retomada local, modelos e testes offline.
 
 Repositório de implementação: `C:\projetos\github\UniNFe`.

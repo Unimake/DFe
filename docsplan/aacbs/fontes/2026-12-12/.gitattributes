@@ -1,0 +1,2 @@
+# Preservar os bytes das fontes oficiais usados nos hashes do manifesto.
+*.html -text

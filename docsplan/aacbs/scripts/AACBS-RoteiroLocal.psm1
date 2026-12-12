@@ -16,7 +16,7 @@ function Assert-RealEnvironment($Metadata) {
         throw 'Os testes reais AACBS estao desabilitados na configuracao local.'
     }
     if ($Metadata.ambiente -ceq 'ProducaoRestrita') {
-        throw 'Producao Restrita bloqueada. As rotas oficiais AACBS e o emissor aplicavel precisam ser qualificados antes de qualquer request.'
+        throw 'Producao Restrita bloqueada neste roteiro real legado. As rotas estao publicadas, mas o roteiro e seus contextos de retomada ainda exigem adaptacao e nova autorizacao do DEV antes de qualquer request.'
     }
     if ($Metadata.ambiente -cne 'ProducaoBeta' -or -not $Metadata.permitirProducao) {
         throw 'Producao exige selecao e habilitacao explicitas na configuracao local.'

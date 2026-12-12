@@ -1,5 +1,7 @@
 # Roteiro de consultas da AACBS-004
 
+**Nota de 12/12/2026:** este roteiro preserva o consumo real histórico em Beta; a pausa de 11/12 permanece vigente. A adaptação PRR da DLL não migra seus metadados, journals ou contratos antigos e não habilita PRR neste módulo. A pendência [AROTEIRO-PRR](../PENDENCIA-PRR-UNINFE.md) exige mapeamento de ambiente, gates/orçamentos, cache e retomada validados offline antes de eventual execução real novamente liberada pelo DEV.
+
 Usa a configuração privada já preparada para Produção Beta e o cache/journal cifrado da AACBS-003. Executar em PowerShell 7.6 ou superior, com a saída completa do build da etapa. O desenvolvedor continua fornecendo XML à DLL; este roteiro atua somente como consumidor local de testes.
 
 Quando RepositorioLocal não é informado, o roteiro resolve o checkout principal pela lista de worktrees do Git, como na AACBS-003. Assim, executar a entrada em um worktree vinculado mantém o acesso e o estado operacional no mesmo local padrão. RepositorioLocal explícito continua selecionando o repositório indicado.

@@ -1,5 +1,7 @@
 # Prompt — adaptar AACBS do UniNFe aos DARFs assíncronos
 
+**Nota de 12/12/2026:** este prompt pertence a tarefa separada no UniNFe. O incremento PRR deste checkout não implementa consumidores nem executa os comandos abaixo. Conferir a seleção independente de ambiente, retomada e validação com pacote novo em [PENDENCIA-PRR-UNINFE.md](PENDENCIA-PRR-UNINFE.md); testes reais continuam pausados.
+
 Implemente no UniNFe a integração dos DARFs RAD e PCONT conforme o novo contrato assíncrono já implementado na DLL Unimake.DFe. Analise o fluxo AACBS existente e entregue a adaptação completa: tarefas, identificação de arquivos, despacho, retomada local, retorno ao ERP, exemplos, documentação e testes offline.
 
 Repositório de implementação: C:\projetos\github\UniNFe.

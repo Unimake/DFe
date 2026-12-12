@@ -13,12 +13,15 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-004 | Créditos, pagamentos, recolhimentos e DARF RAD/PCONT; cobertura integral e provas reais incrementais | APPROVED | Aprovação explícita do DEV em 25/11/2026; limitações reais registradas para consolidação na 005 |
 | AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
 | AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | APPROVED | DEV aprovou explicitamente a entrega offline em 09/12/2026 e determinou consolidar as evidências da DLL e dos exemplos. Pendências reais e RAD-01 preservadas; sem liberação de chamadas reais, emissões, pagamentos ou publicação |
+| AACBS-PRR | Seleção explícita Produção/PRR, rotas publicadas em 11/12, isolamento de ambiente, cinco exemplos, testes e documentação offline | DELIVERED_FOR_REVIEW | Implementação e verificações offline concluídas em 12/12/2026; dossiê próprio com resultados e checkpoint. Aguarda aprovação do DEV, preservando os aceites anteriores. Não inclui consumidor UniNFe, pacote, chamadas reais ou retomada fiscal |
 
 ## Situação operacional dos testes reais — 11/12/2026
 
-**PAUSADOS por decisão explícita do DEV.** A pausa se refere ao consumo real; as etapas acima continuam `APPROVED`, sem reabertura ou nova etapa. O DEV relatou PCONT HTTP fiscal 403, resposta incompatível com o contrato e ausência de recibo/tíquete confirmado. A habilitação da credencial de um cliente não foi verificada; não há prova de geração nem de ausência de processamento. Preservar também pagamentos 502, os 404 históricos, a RAD-01 e as demais lacunas reais.
+**PAUSADOS por decisão explícita do DEV.** A pausa se refere ao consumo real; as etapas AACBS-000 a AACBS-005 e AACBS-DARF-ASYNC continuam `APPROVED`, sem reabertura desses aceites. O DEV relatou PCONT HTTP fiscal 403, resposta incompatível com o contrato e ausência de recibo/tíquete confirmado. A habilitação da credencial de um cliente não foi verificada; não há prova de geração nem de ausência de processamento. Preservar também pagamentos 502, os 404 históricos, a RAD-01 e as demais lacunas reais.
 
 O [registro operacional](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) reúne a evidência informada, os dados ainda desconhecidos e os responsáveis pela retomada. Nenhum tráfego durante a pausa; eventual retomada exige orientação explícita do DEV, reconciliação aplicável e confirmação específica dos parâmetros antes de nova emissão.
+
+Em 12/12, a publicação documental de PRR e a adaptação offline não suspendem essa pausa. O PCONT HTTP 403 e a RAD-01 continuam sem reconciliação; o relato de encerramento de Beta em 14/12 não autoriza migrar fluxos ou tíquetes para PRR. [Dossiê PRR](evidencias/PRR-2026-12-12/ENTREGA.md)
 
 ## Estados
 
@@ -204,3 +207,12 @@ Etapas AACBS-000 a AACBS-005 e incremento AACBS-DARF-ASYNC aprovados. Não há n
 ## Pausa dos testes reais informada pelo DEV — 11/12/2026
 
 DEV: "vou deixar para testar mais para frente. Por hora vamos pausar." Em seguida, determinou anotar a pausa e o PCONT HTTP 403 sem recibo confirmado, preservar pendências/retomada e não fazer chamadas reais ou novas emissões. Solicitou o versionamento documental no ticket corrente ID #190456. O [registro de 11/12](evidencias/PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) diferencia essa tentativa dos cenários históricos e da RAD-01. Este evento não é transição de aceite: as entregas técnicas continuam `APPROVED`; os testes reais ficam pausados, sem retomada automática.
+
+## Incremento PRR autorizado — 12/12/2026
+
+| Data | Atividade | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-12-12 | AACBS-PRR | — | IN_PROGRESS | DEV autorizou adaptar a DLL e os cinco exemplos às rotas PRR publicadas em 11/12, com seleção explícita de ambiente, testes e documentação offline. UniNFe excluído deste checkout; pacote e validação do consumidor ficam pendentes em tarefa separada. Sem credenciais, tráfego fiscal, emissões, pagamentos, commit, push ou publicação |
+| 2026-12-12 | AACBS-PRR | IN_PROGRESS | DELIVERED_FOR_REVIEW | Debug 879 e INTEROP 889 casos AACBS sem falhas/pulos, builds aprovados, cinco exemplos com verificações nativas/simuladas aprovadas, roteiro sintético aprovado e revisão independente concluída. Produção e XML 1.00 preservados; dossiê com hashes/fontes. Pausa real, PCONT 403 e RAD-01 preservados; UniNFe/pacote/roteiro PRR real pendentes |
+
+A [entrega própria](evidencias/PRR-2026-12-12/ENTREGA.md) registra fontes, responsáveis e verificações deste incremento. Os aceites AACBS-000 a AACBS-005 e AACBS-DARF-ASYNC não foram reabertos. O novo incremento está em `DELIVERED_FOR_REVIEW`; não há aprovação humana presumida nem liberação de sucessora. A publicação qualifica a URI, mas não comprova habilitação ou funcionamento real, não reconcilia tentativas anteriores e não muda os journals privados.
