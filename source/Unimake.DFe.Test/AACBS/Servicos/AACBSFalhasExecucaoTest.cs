@@ -107,7 +107,7 @@ namespace Unimake.DFe.Test.AACBS.Servicos
         }
 
         [Fact]
-        public void AmbienteSemEndpointFalhaAntesDeAutenticacaoOuNegocio()
+        public void AmbienteInvalidoFalhaAntesDeAutenticacaoOuNegocio()
         {
             var configuracao = CriarConfiguracao();
             var transporte = new AACBSTransporteControlado();
@@ -119,7 +119,7 @@ namespace Unimake.DFe.Test.AACBS.Servicos
                 Assert.Equal(Token, autenticacao.Result.AccessToken);
             }
 
-            configuracao.TipoAmbiente = TipoAmbiente.Homologacao;
+            configuracao.TipoAmbiente = (TipoAmbiente)3;
             Assert.NotNull(Record.Exception(() =>
             {
                 using var autenticacao = new ServicosAACBS.Autenticar(new XmlAACBS.Autenticar(), configuracao);

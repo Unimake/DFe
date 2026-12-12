@@ -6,68 +6,86 @@
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/token</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/token</RequestURIHomologacao>
     </Autenticar>
     <ConsultarDebitos versao="1.00">
       <Descricao>Abrir consulta de débitos</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/debitos/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/debitos/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarDebitos>
     <ConsultarCreditos versao="1.00">
       <Descricao>Abrir consulta de créditos</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/creditos/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/creditos/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarCreditos>
     <ConsultarPagamentos versao="1.00">
       <Descricao>Abrir consulta de pagamentos</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/pagamentos/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/pagamentos/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarPagamentos>
     <ConsultarRecolhimentos versao="1.00">
       <Descricao>Abrir consulta de recolhimentos</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/recolhimentos/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/recolhimentos/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarRecolhimentos>
     <GerarDarfAdquirente versao="1.00">
       <Descricao>Gerar DARF de recolhimento como adquirente</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/rad/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/rad/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </GerarDarfAdquirente>
     <GerarDarfContribuinte versao="1.00">
       <Descricao>Gerar DARF de pagamento como contribuinte</Descricao>
       <MetodoAPI>post</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/pcont/{cnpj}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/pcont/{cnpj}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </GerarDarfContribuinte>
     <ConsultarSituacaoSolicitacao versao="1.00">
       <Descricao>Consultar a situação do tíquete</Descricao>
       <MetodoAPI>get</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/situacao/{tiqueteSolicitacao}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/situacao/{tiqueteSolicitacao}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarSituacaoSolicitacao>
     <ConsultarLinkDownload versao="1.00">
       <Descricao>Obter a URL assinada</Descricao>
       <MetodoAPI>get</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>https://api.receitafederal.gov.br/apuracao-cbs/v2/download/{tiqueteSolicitacao}</RequestURIProducao>
+      <RequestURIHomologacao>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/download/{tiqueteSolicitacao}</RequestURIHomologacao>
       <RequestURILoginProducao>https://api.receitafederal.gov.br/token</RequestURILoginProducao>
+      <RequestURILoginHomologacao>https://api.receitafederal.gov.br/token</RequestURILoginHomologacao>
     </ConsultarLinkDownload>
     <BaixarArquivoRetorno versao="1.00">
       <Descricao>Baixar o arquivo na URL assinada recebida do serviço de link</Descricao>
       <MetodoAPI>get</MetodoAPI>
       <UsaCertificadoDigital>false</UsaCertificadoDigital>
       <RequestURIProducao>{urlAssinada}</RequestURIProducao>
+      <RequestURIHomologacao>{urlAssinada}</RequestURIHomologacao>
     </BaixarArquivoRetorno>
   </Servicos>
 </Configuracoes>

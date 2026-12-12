@@ -31,6 +31,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         private string emissor;
         private string metodo;
         private string metodoAutenticacao;
+        private TipoAmbiente? ambienteConfigurado;
         private string nomeOperacao => Operacao.ToString().Substring("AACBS".Length);
         internal string Rota { get; private set; }
         internal Func<DateTimeOffset> RelogioUtc { get; set; } = () => DateTimeOffset.UtcNow;
@@ -63,8 +64,11 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             LimparConteudoXML();
             LimparRetornoWS();
             Rota = null;
+            emissor = null;
+            ambienteConfigurado = null;
             Configuracoes = configuracao ?? throw new ArgumentNullException(nameof(configuracao));
             ConferirAmbiente();
+            ambienteConfigurado = Configuracoes.TipoAmbiente;
             try
             {
                 var documento = ler();
@@ -80,23 +84,39 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             {
                 LimparConteudoXML();
                 Rota = null;
+                ambienteConfigurado = null;
                 throw new ValidarXMLException("AACBS " + nomeOperacao + ": configuração ou XML de envio inválido.");
             }
         }
 
         private void ConferirAmbiente()
         {
-            if (Configuracoes?.TipoAmbiente != TipoAmbiente.Producao)
-                throw new InvalidOperationException("AACBS: selecione um ambiente com endpoint publicado. Produção Restrita não possui rota confirmada.");
+            var ambiente = Configuracoes?.TipoAmbiente;
+            if (ambiente != TipoAmbiente.Producao && ambiente != TipoAmbiente.Homologacao)
+                throw new InvalidOperationException("AACBS: selecione Produção ou Produção Restrita (Piloto). Ambiente inválido.");
+            if (ambienteConfigurado.HasValue && ambiente != ambienteConfigurado.Value)
+                throw new InvalidOperationException("AACBS: o ambiente foi alterado após a inicialização. Reinicialize o serviço para mudar de ambiente.");
         }
 
         /// <inheritdoc/>
         protected override void DefinirConfiguracao()
         {
+            ConferirAmbiente();
             var oficial = CarregarConfiguracaoEmbutida(Operacao, nomeOperacao);
-            metodoAutenticacao = Operacao == Servico.AACBSAutenticar ? oficial.MetodoAPI : null;
-            if (oficial.RequestURILoginProducao != null)
+            var ambiente = ambienteConfigurado.Value;
+            var rota = SelecionarEndereco(ambiente, oficial.RequestURIProducao, oficial.RequestURIHomologacao);
+            string emissorSelecionado = null;
+            metodoAutenticacao = null;
+            if (Operacao == Servico.AACBSAutenticar)
+            {
+                emissorSelecionado = rota;
+                metodoAutenticacao = oficial.MetodoAPI;
+            }
+            else if (Operacao != Servico.AACBSBaixarArquivoRetorno)
+            {
+                emissorSelecionado = SelecionarEndereco(ambiente, oficial.RequestURILoginProducao, oficial.RequestURILoginHomologacao);
                 metodoAutenticacao = CarregarConfiguracaoEmbutida(Servico.AACBSAutenticar, "Autenticar").MetodoAPI;
+            }
 
             Configuracoes.TipoDFe = oficial.TipoDFe;
             Configuracoes.Servico = oficial.Servico;
@@ -117,10 +137,20 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             Configuracoes.MetodoAPI = oficial.MetodoAPI;
             Configuracoes.DefinirNomeTagServico(nomeOperacao);
             Configuracoes.Definida = true;
-            // A mesma Configuracao pode ser usada para construir outro serviço antes de Executar.
-            Rota = oficial.RequestURIProducao;
-            emissor = Operacao == Servico.AACBSAutenticar ? Rota : oficial.RequestURILoginProducao;
+            // A rota e o emissor pertencem ao ambiente com o qual esta instância foi inicializada.
+            Rota = rota;
+            emissor = emissorSelecionado;
             metodo = oficial.MetodoAPI;
+        }
+
+        private static string SelecionarEndereco(TipoAmbiente ambiente, string producao, string homologacao)
+        {
+            if (ambiente != TipoAmbiente.Producao && ambiente != TipoAmbiente.Homologacao)
+                throw new InvalidOperationException("AACBS: ambiente inválido para selecionar o endereço.");
+            var endereco = ambiente == TipoAmbiente.Producao ? producao : homologacao;
+            if (string.IsNullOrWhiteSpace(endereco))
+                throw new InvalidOperationException("AACBS: endereço não configurado para o ambiente selecionado.");
+            return endereco;
         }
 
         private Configuracao CarregarConfiguracaoEmbutida(Servico servico, string operacao)
@@ -130,7 +160,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
                 BuscarConfiguracaoPastaBase = false,
                 TipoDFe = TipoDFe.AACBS,
                 CodigoUF = (int)UFBrasil.AN,
-                TipoAmbiente = Configuracoes.TipoAmbiente,
+                TipoAmbiente = ambienteConfigurado.Value,
                 Servico = servico,
                 SchemaVersao = "1.00"
             };
@@ -142,7 +172,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         {
             // A validação AACBS não requer nem carrega o certificado de outra integração.
             var configuracao = new Configuracao { TipoDFe = TipoDFe.AACBS, CodigoUF = (int)UFBrasil.AN,
-                TipoAmbiente = Configuracoes.TipoAmbiente, Servico = Operacao, SchemaVersao = "1.00" };
+                TipoAmbiente = ambienteConfigurado.Value, Servico = Operacao, SchemaVersao = "1.00" };
             if (!new ValidarEstruturaXML().ValidarServico(documento, configuracao).Validado)
                 throw new ValidarXMLException("AACBS " + nomeOperacao + ": XML incompatível com o contrato da operação.");
         }
@@ -196,10 +226,11 @@ namespace Unimake.Business.DFe.Servicos.AACBS
 
         internal RetAutenticar ObterAutenticacao()
         {
+            ConferirAmbiente();
             ValidarDestinoHttps(emissor);
             var id = Configuracoes.ClientID;
             var segredo = Configuracoes.ClientSecret;
-            return CacheAutenticacao.Obter(emissor, Configuracoes.TipoAmbiente, id, segredo, RelogioUtc, () =>
+            return CacheAutenticacao.Obter(emissor, ambienteConfigurado.Value, id, segredo, RelogioUtc, () =>
             {
                 // RFC 6749 §2.3.1: cada componente da credencial passa pelo form-encoding antes da junção.
                 var credencial = WebUtility.UrlEncode(id) + ":" + WebUtility.UrlEncode(segredo);
@@ -265,6 +296,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         private RetornoAACBSBase Enviar(string verbo, string uri, HttpContent conteudo, string autorizacao,
             bool oauth, Func<JsonElement, HttpStatusCode, RetornoAACBSBase> ler)
         {
+            ConferirAmbiente();
             if (autorizacao != null)
                 ValidarDestinoHttps(uri);
 
