@@ -450,9 +450,37 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ValidarNovosSegmentos()
         {
+            var emitente = nfeOficial.InfNFeField.Emit;
+            if (emitente.CRT == CRT.SimplesNacional && emitente.ShouldSerializeTpRegimeIBSCBS() &&
+                emitente.TpRegimeIBSCBS != TipoRegimeIBSCBS.SimplesNacionalRegimeRegular)
+            {
+                throw new InvalidOperationException("CRT=1: C21|" + Convert.ToInt32(emitente.TpRegimeIBSCBS) +
+                    "| é incompatível com o Simples Nacional. Omita C21 se não optou pelo regime regular ou informe C21|1| se optou.");
+            }
+
+            var dataVigencia = identificacaoOficial.TpAmb == TipoAmbiente.Homologacao
+                ? new DateTime(2026, 10, 26)
+                : new DateTime(2026, 12, 14);
+            var simplesSemRegimeRegular = identificacaoOficial.DhEmi.Date >= dataVigencia &&
+                emitente.CRT == CRT.SimplesNacional && !emitente.ShouldSerializeTpRegimeIBSCBS();
+            // Na devolução e no retorno por recusa, o IBSCBS espelha o item da nota referenciada.
+            var tributacaoEspelhada = identificacaoOficial.FinNFe == FinalidadeNFe.Devolucao ||
+                (identificacaoOficial.FinNFe == FinalidadeNFe.NotaCredito &&
+                    (identificacaoOficial.TpNFCredito == TipoNFCredito.RetornoEntrega ||
+                     identificacaoOficial.TpNFCredito == TipoNFCredito.RetornoRecusaParcialEntrega)) ||
+                (identificacaoOficial.FinNFe == FinalidadeNFe.NotaDebito &&
+                    identificacaoOficial.TpNFDebito == TipoNFDebito.RetornoRecusaParcialEntrega);
+
             foreach (var detalhe in detalhesOficiais)
             {
                 var ibsCbs = detalhe.Imposto?.IBSCBS;
+                if (simplesSemRegimeRegular && !tributacaoEspelhada && ibsCbs?.GIBSCBS != null)
+                {
+                    throw new InvalidOperationException("Item " + detalhe.NItem +
+                        ": CRT=1 sem C21|1| não deve informar gIBSCBS regular (segmentos UB15/UB17/UB36/UB55). " +
+                        "Revise o regime: sem opção regular, use I17A, UB132 e W59F; com opção regular, informe C21|1|.");
+                }
+
                 if (ibsCbs?.GTribSN != null &&
                     (string.IsNullOrWhiteSpace(ibsCbs.CST) || string.IsNullOrWhiteSpace(ibsCbs.CClassTrib)))
                 {
