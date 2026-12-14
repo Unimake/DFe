@@ -18,6 +18,9 @@ public class NFeTxtTotaisSimplesNacionalTest
     private static string[] MassaBase() => File.ReadAllLines(Path.Combine(Environment.CurrentDirectory,
         @"NFe\Resources\Txt", "000024855-simples-nacional-totais-nfe.txt"));
 
+    private static string[] MassaDevAnonimizada() => File.ReadAllLines(Path.Combine(Environment.CurrentDirectory,
+        @"NFe\Resources\Txt", "000013186-simples-nacional-sem-ub12-nfe.txt"));
+
     private static NFeTxtConversaoResultado Converter(string[] linhas)
     {
         var arquivo = Path.GetTempFileName();
@@ -62,6 +65,36 @@ public class NFeTxtTotaisSimplesNacionalTest
             if (linha.StartsWith(prefixo, StringComparison.Ordinal)) resultado.AddRange(segmentos);
         }
         return resultado.ToArray();
+    }
+
+    [Fact]
+    public void Ub132SemUb12DeveCriticarDadosObrigatoriosDoGrupoIbsCbs()
+    {
+        var resultado = Converter(MassaDevAnonimizada());
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("UB132", resultado.MensagemErro);
+        Assert.Contains("UB12", resultado.MensagemErro);
+    }
+
+    [Fact]
+    public void MassaDevComUb12DeveGerarTributacaoSimplesNacionalDoItemETotal()
+    {
+        var linhas = AdicionarApos(MassaDevAnonimizada(), "NA|", "UB12|000|000001|");
+        linhas = AdicionarApos(linhas, "W02|", "W34|0.00|");
+
+        var xml = XmlGerado(linhas);
+        var tributo = xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='IBSCBS']");
+        Assert.NotNull(tributo);
+        Assert.Equal("000", tributo.SelectSingleNode("*[local-name()='CST']")?.InnerText);
+        Assert.Equal("000001", tributo.SelectSingleNode("*[local-name()='cClassTrib']")?.InnerText);
+        Assert.Null(tributo.SelectSingleNode("*[local-name()='gIBSCBS']"));
+        Assert.Equal("0.0156", tributo.SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='gIBSSN']/*[local-name()='pIBSSN']")?.InnerText);
+        Assert.Equal("0.02", tributo.SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='gIBSSN']/*[local-name()='vIBSSN']")?.InnerText);
+        Assert.Equal("1.4104", tributo.SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='gCBSSN']/*[local-name()='pCBSSN']")?.InnerText);
+        Assert.Equal("1.41", tributo.SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='gCBSSN']/*[local-name()='vCBSSN']")?.InnerText);
+        Assert.Equal("0.02", Total(xml).SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='vIBSSN']")?.InnerText);
+        Assert.Equal("1.41", Total(xml).SelectSingleNode("*[local-name()='gTribSN']/*[local-name()='vCBSSN']")?.InnerText);
+        ValidarContraSchema(xml);
     }
 
     [Theory]

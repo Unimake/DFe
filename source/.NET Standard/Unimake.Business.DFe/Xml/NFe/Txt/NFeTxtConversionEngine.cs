@@ -450,6 +450,17 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ValidarNovosSegmentos()
         {
+            foreach (var detalhe in detalhesOficiais)
+            {
+                var ibsCbs = detalhe.Imposto?.IBSCBS;
+                if (ibsCbs?.GTribSN != null &&
+                    (string.IsNullOrWhiteSpace(ibsCbs.CST) || string.IsNullOrWhiteSpace(ibsCbs.CClassTrib)))
+                {
+                    throw new InvalidOperationException("Item " + detalhe.NItem +
+                        ": UB132 requer UB12|CST|cClassTrib| preenchido no mesmo item para gerar gTribSN.");
+                }
+            }
+
             foreach (var indice in itensIcmsPrevisto)
             {
                 if (itensIcmsConvencional.Contains(indice))
