@@ -162,6 +162,7 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         }
 
         [Theory]
+        [InlineData(110300, true)]
         [InlineData(112120, true)]
         [InlineData(112124, true)]
         [InlineData(112130, true)]
@@ -175,7 +176,6 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         [InlineData(211190, true)]
         [InlineData(412150, true)]
         [InlineData(412154, true)]
-        [InlineData(110300, false)]
         [InlineData(211120, false)]
         [InlineData(412140, false)]
         [InlineData(420110, false)]
