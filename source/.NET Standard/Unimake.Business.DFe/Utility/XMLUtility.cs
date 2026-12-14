@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -2454,6 +2455,10 @@ namespace Unimake.Business.DFe.Utility
             }
             else if (padraoNFSe == PadraoNFSe.PAULISTANA)
             {
+                var versao = (conteudoXML.DocumentElement?.SelectSingleNode("Cabecalho") as XmlElement)?.GetAttribute("Versao");
+                var ehVersao2 = int.TryParse(versao, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+                    CultureInfo.InvariantCulture, out var numeroVersao) && numeroVersao == 2;
+
                 // PAULISTANA: normalização nos RPS
                 foreach (XmlElement rps in conteudoXML.GetElementsByTagName("RPS"))
                 {
@@ -2463,7 +2468,8 @@ namespace Unimake.Business.DFe.Utility
                     var el = (XmlElement)assinaturaNodes[0];
                     var valor = el.InnerText?.Trim();
 
-                    if (!IsSha1Hex(valor) && valor?.Length <= 120)
+                    if (!IsSha1Hex(valor) && (valor?.Length <= 120 ||
+                        (ehVersao2 && EhCadeiaLongaNifPaulistana(rps, valor))))
                     {
                         var sh1 = Criptografia.SignWithRSASHA1(certificado, valor);
                         el.InnerText = sh1;
@@ -2487,6 +2493,21 @@ namespace Unimake.Business.DFe.Utility
         }
 
         #region Private Methods
+        private static bool EhCadeiaLongaNifPaulistana(XmlElement rps, string valor)
+        {
+            var nif = rps.SelectSingleNode("CPFCNPJTomador/NIF")?.InnerText.Trim();
+            if (string.IsNullOrEmpty(nif) || nif.Length > 40 ||
+                valor == null || !valor.EndsWith(nif, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // Manual PMSP v2, campos 1 a 15: CCM, série, número e data, três indicadores,
+            // valores, código do serviço, indicador NIF com 14 zeros e intermediário opcional.
+            var camposFixos = valor.Substring(0, valor.Length - nif.Length);
+            return Regex.IsMatch(camposFixos, @"\A[0-9]{12}.{5}[0-9]{20}[A-Z][NCE][SN][0-9]{35}40{14}(?:[123][0-9]{14}[SN])?\z");
+        }
+
         private static bool IsSha1Hex(string s)
         {
             if (string.IsNullOrWhiteSpace(s) || s.Length != 40) return false;
