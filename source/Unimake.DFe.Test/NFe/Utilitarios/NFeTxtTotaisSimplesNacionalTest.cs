@@ -97,12 +97,145 @@ public class NFeTxtTotaisSimplesNacionalTest
         ValidarContraSchema(xml);
     }
 
+    [Fact]
+    public void Crt1SemRegimeRegularDeveCriticarGrupoRegularApartirDaVigencia()
+    {
+        var linhas = AdicionarTotaisRegulares(MassaBase());
+        linhas = linhas.Where(linha => !new[] { "I17A|", "UB132|", "W59F|" }
+            .Any(prefixo => linha.StartsWith(prefixo, StringComparison.Ordinal))).ToArray();
+        linhas = AlterarDataEmissao(linhas, "2026-12-14");
+        linhas = AlterarAmbiente(linhas, "1");
+
+        var resultado = Converter(linhas);
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("CRT=1", resultado.MensagemErro);
+        Assert.Contains("gIBSCBS", resultado.MensagemErro);
+        Assert.Contains("C21|1|", resultado.MensagemErro);
+    }
+
+    [Fact]
+    public void Crt1SemRegimeRegularDeveCriticarGrupoRegularMesmoComZeroExplicito()
+    {
+        var linhas = AdicionarApos(MassaBase(), "UB12|", "UB15|0.00|0.00|");
+
+        var resultado = Converter(linhas);
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("gIBSCBS", resultado.MensagemErro);
+    }
+
+    [Fact]
+    public void Crt1EmHomologacaoDeveCriticarGrupoRegularAntesDaVigenciaEmProducao()
+    {
+        var resultado = Converter(AdicionarTotaisRegulares(MassaBase()));
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("CRT=1", resultado.MensagemErro);
+        Assert.Contains("gIBSCBS", resultado.MensagemErro);
+    }
+
+    [Theory]
+    [InlineData("4", "", "")]
+    [InlineData("5", "", "03")]
+    [InlineData("5", "", "06")]
+    [InlineData("6", "09", "")]
+    public void DevolucaoOuRetornoPorRecusaDevePermitirIbsCbsEspelhado(string finalidade, string debito, string credito)
+    {
+        var linhas = AlterarFinalidade(AdicionarTotaisRegulares(MassaBase()), finalidade, debito, credito);
+        var xml = XmlGerado(linhas);
+
+        Assert.NotNull(xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='IBSCBS']/*[local-name()='gIBSCBS']"));
+        Assert.Equal(finalidade, xml.SelectSingleNode("//*[local-name()='ide']/*[local-name()='finNFe']")?.InnerText);
+        ValidarContraSchema(xml);
+    }
+
+    [Theory]
+    [InlineData("5", "", "04")]
+    [InlineData("6", "04", "")]
+    public void OutrasNotasDeCreditoOuDebitoContinuamCriticandoIbsCbsRegular(string finalidade, string debito, string credito)
+    {
+        var linhas = AlterarFinalidade(AdicionarTotaisRegulares(MassaBase()), finalidade, debito, credito);
+        var resultado = Converter(linhas);
+
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("gIBSCBS", resultado.MensagemErro);
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("3")]
+    [InlineData("4")]
+    public void Crt1DeveCriticarCodigoC21DeOutroRegime(string codigo)
+    {
+        var linhas = AdicionarApos(AdicionarTotaisRegulares(MassaBase()), "C|", "C21|" + codigo + "|");
+
+        var resultado = Converter(linhas);
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("C21|" + codigo + "|", resultado.MensagemErro);
+        Assert.Contains("CRT=1", resultado.MensagemErro);
+    }
+
+    [Fact]
+    public void Crt1AntesDaVigenciaDevePreservarConversaoComGrupoRegular()
+    {
+        var linhas = AlterarAmbiente(AdicionarTotaisRegulares(MassaBase()), "1");
+        var xml = XmlGerado(linhas);
+        Assert.NotNull(xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='IBSCBS']/*[local-name()='gIBSCBS']"));
+        ValidarContraSchema(xml);
+    }
+
+    [Fact]
+    public void Crt2SemRegimeRegularDeveAceitarGrupoRegularApartirDaVigencia()
+    {
+        var linhas = AdicionarTotaisRegulares(MassaBase());
+        linhas = AlterarDataEmissao(linhas, "2026-12-14");
+        var indiceC = Array.FindIndex(linhas, linha => linha.StartsWith("C|", StringComparison.Ordinal));
+        linhas[indiceC] = linhas[indiceC].Substring(0, linhas[indiceC].Length - 2) + "2|";
+
+        var xml = XmlGerado(linhas);
+        Assert.NotNull(xml.SelectSingleNode("//*[local-name()='det']/*[local-name()='imposto']/*[local-name()='IBSCBS']/*[local-name()='gIBSCBS']"));
+        ValidarContraSchema(xml);
+    }
+
+    private static string[] AlterarDataEmissao(string[] linhas, string data)
+    {
+        var indice = Array.FindIndex(linhas, linha => linha.StartsWith("B|", StringComparison.Ordinal));
+        linhas[indice] = linhas[indice].Replace("2026-11-30", data);
+        return linhas;
+    }
+
+    private static string[] AlterarAmbiente(string[] linhas, string ambiente)
+    {
+        var indice = Array.FindIndex(linhas, linha => linha.StartsWith("B|", StringComparison.Ordinal));
+        var campos = linhas[indice].Split('|');
+        campos[15] = ambiente;
+        linhas[indice] = string.Join("|", campos);
+        return linhas;
+    }
+
+    private static string[] AlterarFinalidade(string[] linhas, string finalidade, string debito, string credito)
+    {
+        var indice = Array.FindIndex(linhas, linha => linha.StartsWith("B|", StringComparison.Ordinal));
+        var campos = linhas[indice].Split('|');
+        campos[16] = finalidade;
+        if (debito.Length == 0 && credito.Length == 0)
+        {
+            linhas[indice] = string.Join("|", campos);
+            return linhas;
+        }
+
+        // A massa usa o B com indIntermed: acrescenta apenas os tipos de débito/crédito.
+        var camposNovos = campos.Take(17).Concat(new[] { debito, credito })
+            .Concat(campos.Skip(17));
+        linhas[indice] = string.Join("|", camposNovos);
+        return linhas;
+    }
+
     [Theory]
     [InlineData("1450.00")]
     [InlineData("0.00")]
     public void Crt1SemRegimeRegularDeveGerarSomenteTotalSimplesNacional(string baseInformada)
     {
         var linhas = MassaBase();
+        linhas = AlterarDataEmissao(linhas, "2026-12-14");
         var indice = Array.FindIndex(linhas, linha => linha.StartsWith("W34|", StringComparison.Ordinal));
         linhas[indice] = "W34|" + baseInformada + "|";
 
@@ -178,6 +311,7 @@ public class NFeTxtTotaisSimplesNacionalTest
         linhas = linhas.Where(linha => !linha.StartsWith("UB132|", StringComparison.Ordinal) &&
             !linha.StartsWith("W59F|", StringComparison.Ordinal)).ToArray();
         linhas = AdicionarTotaisRegulares(linhas);
+        linhas = AlterarDataEmissao(linhas, "2026-12-14");
         var xml = XmlGerado(linhas);
         Assert.Equal("1", xml.SelectSingleNode("//*[local-name()='emit']/*[local-name()='tpRegimeIBSCBS']")?.InnerText);
         Assert.NotNull(Total(xml).SelectSingleNode("*[local-name()='gIBS']"));
