@@ -1,6 +1,6 @@
 # Compatibilidade NI 8/14 em pagamentos e recolhimentos — 11/12/2026
 
-Estado de execução: entregue com validação offline concluída na DLL e no consumidor. Correção autorizada pelo DEV neste chat, a partir do relato de falha em `$.ni` na versão 20261209.1911.36. Não é uma alteração publicada do contrato oficial nem prova real executada pela equipe nesta correção.
+Estado na entrega original: entregue com validação offline concluída na DLL e no consumidor. Correção autorizada pelo DEV neste chat, a partir do relato de falha em `$.ni` na versão 20261209.1911.36. Não é uma alteração publicada do contrato oficial nem prova real executada pela equipe nesta correção.
 
 ## Escopo e propriedade
 
@@ -82,3 +82,11 @@ O novo teste local `C:\projetos\github\UniNFe\source\UniNFe.Test\AACBS\AACBSComp
 - Sem mudança: versão XML, enums, tipos CLR e COM, envelope `RetBaixarArquivoRetorno`, registros de configuração/validação, recursos embutidos e todos os schemas de envio. O consumo transitivo dos dois tipos do envelope foi validado pelos testes.
 
 Não foi necessário teste real, modificação de credenciais, emissão de DARF, pagamento, alteração da RAD-01, commit, push Git ou publicação pública. O relato de NI14 não reconcilia os HTTP 404 históricos nem autoriza repetir aberturas ambíguas. Os documentos e a [verificação final](VERIFICACAO.json) registram somente as provas executadas, com o consumidor usando o pacote local novo.
+
+## Aceite consolidado — 14/12/2026
+
+Estado atual deste complemento: **APPROVED**. O DEV aprovou expressamente as entregas concluídas que ainda aguardavam aceite e determinou manter as pendências para tratamento futuro: "se tiver qualquer coisa pendente de aprovação minha, já pode atualizar como aprovado". O [PDCA](../../PDCA.md) registra essa autoridade e a [consolidação aprovada de 14/12](../CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md) reúne as entregas e os limites vigentes.
+
+O aceite é da correção e das provas offline já registradas; não modifica resultados, checkpoints ou fontes desta entrega, não comprova consumo real nem reconcilia RAD-01, PCONT HTTP 403 ou as demais pendências operacionais. A pausa dos testes reais permanece vigente, sem nova emissão ou pagamento autorizados.
+
+A atualização da DLL/pacote no exemplo C# será feita posteriormente pelo DEV. Uma instalação INTEROP/COM atualizada ainda precisa ser conferida no ambiente consumidor; esta aprovação não declara sua realização.

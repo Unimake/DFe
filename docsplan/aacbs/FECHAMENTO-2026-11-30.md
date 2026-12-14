@@ -1,5 +1,7 @@
 # Fechamento com DARFs reais adiados — 30/11/2026
 
+**Nota de 14/12/2026:** o DEV aprovou também os incrementos offline PRR e domínios e os complementos de NI e exemplos. Não há aceite pendente das entregas concluídas. A [consolidação atual](evidencias/CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md) preserva as pendências reais desta matriz, a pausa posterior e as tarefas futuras de consumidores/distribuição. O DEV atualizará depois a DLL no exemplo C#. Os registros datados abaixo continuam retratando seus próprios momentos, sem autorização nova de consumo ou reenvio.
+
 **Nota de 12/12/2026:** fechamento histórico preservado. O [incremento PRR](evidencias/PRR-2026-12-12/ENTREGA.md) qualifica documentalmente as oito rotas publicadas em 11/12 e registra a adaptação offline. As pendências reais, a RAD-01 e o aceite deste fechamento permanecem; a pausa de 11/12 continua vigente. O incremento novo tem revisão humana própria e não autoriza tráfego fiscal.
 
 **Plano AACBS e etapa AACBS-005 encerrados tecnicamente e aprovados pelo DEV em 30/11/2026, com ressalvas explícitas.**

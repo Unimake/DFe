@@ -1,6 +1,6 @@
 # Pagamentos e recolhimentos nos cinco exemplos AACBS
 
-Data: 11/12/2026. Estado: entregue com validação offline. Escopo autorizado pelo DEV neste chat: incluir as duas consultas em C#, Lazarus, Visual FoxPro, VB6 e xHarbour, com botões/menu, fluxo completo e testes offline, sem chamadas reais. A entrega complementa os exemplos existentes e preserva o histórico do plano, a RAD-01 e as pendências reais.
+Data: 11/12/2026. Estado na entrega original: entregue com validação offline. Escopo autorizado pelo DEV neste chat: incluir as duas consultas em C#, Lazarus, Visual FoxPro, VB6 e xHarbour, com botões/menu, fluxo completo e testes offline, sem chamadas reais. A entrega complementa os exemplos existentes e preserva o histórico do plano, a RAD-01 e as pendências reais.
 
 ## Comportamento entregue
 
@@ -67,3 +67,11 @@ A revisão independente `revisao_assercao_lazarus`, com `gpt-6.2-sol` / `medium`
 O DEV autorizou usar o pacote offline no exemplo C# e informou que substituirá a referência pela versão pública antes do commit. Foram atualizados `Exemplos/CSharp/packages.config` e os dois HintPaths em `TreinamentoDLL.csproj`, para `Unimake.DFe` **20261211.1031.50**, assembly **2026.12.11.1031**. O restore usou somente feed/cache locais por configuração temporária ignorada. A DLL principal e `GeradorCIOTShared.dll` vêm do mesmo pacote. A geração oficial e a validação desse pacote já constam no [dossiê NI](../NI-PAGAMENTOS-RECOLHIMENTOS-2026-12-11/ENTREGA.md); não foi necessário criar outro pacote, pois este complemento modifica apenas exemplos e testes.
 
 Nenhuma publicação, commit, mudança no UniNFe, registro COM fiscal ou consulta à Receita foi executada neste complemento. Alguns compiladores/controles Windows exigiram execução local fora do sandbox; foram usados exclusivamente scripts de teste com objetos simulados. Não houve leitura de `.local/aacbs`, uso de credenciais reais, nova emissão, pagamento ou alteração da RAD-01. O instalador INTEROP e a atualização dos componentes COM serão providenciados pelo DEV. Os testes offline não comprovam disponibilidade atual dos endpoints nem reconciliam os HTTP 404 históricos.
+
+## Aceite consolidado — 14/12/2026
+
+Estado atual deste complemento: **APPROVED**, incluindo a correção da asserção de situação Lazarus documentada acima. O DEV aprovou expressamente as entregas concluídas que ainda aguardavam aceite e determinou manter as pendências para tratamento futuro: "se tiver qualquer coisa pendente de aprovação minha, já pode atualizar como aprovado". O [PDCA](../../PDCA.md) registra essa autoridade e a [consolidação aprovada de 14/12](../CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md) reúne as entregas e os limites vigentes.
+
+Os resultados e checkpoints originais permanecem preservados. A aprovação dos exemplos e de seus testes offline não comprova funcionamento fiscal real, instalação COM nova nem reconciliação da RAD-01 ou das demais tentativas sem desfecho confirmado. A pausa dos testes reais continua vigente, sem novas emissões ou pagamentos autorizados.
+
+O DEV informou que fará posteriormente a atualização da DLL/pacote no exemplo C#. Essa atualização e a conferência da instalação INTEROP/COM continuam pendentes; não foram executadas para este aceite documental. As melhorias futuras de cobertura dos códigos de origem/documento permanecem separadas das provas já realizadas.

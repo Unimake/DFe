@@ -1,6 +1,6 @@
 # Incremento AACBS-DOMINIOS — 14/12/2026
 
-Estado: **DELIVERED_FOR_REVIEW**, em 14/12/2026. Implementação e verificações offline concluídas. O DEV autorizou aplicar os domínios atuais de débitos/créditos e dispensou explicitamente a compatibilidade com os códigos antigos. A aprovação humana desta entrega pertence ao DEV; os estados anteriores permanecem como registrados no [PDCA](../../PDCA.md).
+Estado na entrega original: **DELIVERED_FOR_REVIEW**, em 14/12/2026. Implementação e verificações offline concluídas. O DEV autorizou aplicar os domínios atuais de débitos/créditos e dispensou explicitamente a compatibilidade com os códigos antigos. A aprovação humana desta entrega pertence ao DEV; os estados anteriores permanecem como registrados no [PDCA](../../PDCA.md).
 
 ## Base, responsáveis e limites
 
@@ -95,3 +95,13 @@ As referências de fonte do UniNFe foram restauradas para a versão oficial ante
 A pausa operacional de 11/12, PCONT HTTP 403 sem recibo confirmado, RAD-01 indeterminada e demais lacunas reais continuam sem reconciliação. O incremento é offline e não valida habilitação, disponibilidade ou conteúdo de resposta real das APIs. [Pausa](../PAUSA-TESTES-REAIS-2026-12-11/REGISTRO.md) · [RAD-01](../AACBS-005/tentativa-0003/ENTREGA.md)
 
 Incremento entregue para revisão humana, com resultados efetivos registrados. Não há aprovação presumida, sucessora iniciada, commit, push ou publicação no nuget.org. Permanecem pendentes a publicação/adoção oficial do pacote e qualquer validação real autorizada futura; nenhuma repetição fiscal foi liberada por esta entrega.
+
+## Aceite consolidado — 14/12/2026
+
+Estado atual do incremento **AACBS-DOMINIOS: APPROVED**. O DEV aprovou expressamente as entregas concluídas que ainda aguardavam aceite e determinou manter as pendências para tratamento futuro: "se tiver qualquer coisa pendente de aprovação minha, já pode atualizar como aprovado". O [PDCA](../../PDCA.md) registra a transição e a [consolidação aprovada de 14/12](../CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md) reúne as entregas e os limites vigentes.
+
+Após a entrega original, os arquivos foram versionados a pedido do DEV no ticket `ID #190572`: `8e175a0c4` registra parser e XSDs, `a1beab1c3` registra testes e `545d65ce8` registra documentação e fontes. Esses commits não alteram os resultados anteriores nem comprovam publicação pública ou adoção permanente do pacote pelo consumidor. Os checkpoints e as provas permanecem vinculados às execuções descritas neste dossiê.
+
+A análise posterior do UniNFe confirmou que ele delega os domínios à DLL; o [prompt de integração](../../PROMPT-DOMINIOS-CONSULTAS-UNINFE.md) prepara a adoção e os testes específicos em tarefa própria. Os cinco exemplos de uso também preservam o XML sem listas locais desses códigos, mantendo compatibilidade funcional. O DEV fará posteriormente a atualização da DLL/pacote no exemplo C#; a conferência da instalação INTEROP/COM atualizada e as melhorias de documentação/cobertura dos exemplos continuam pendentes.
+
+O aceite é da entrega offline concluída. A pausa de testes reais, PCONT HTTP 403 sem recibo confirmado, RAD-01 indeterminada, demais reconciliações e condições de retomada continuam vigentes. Esta aprovação não autoriza chamadas reais, novas emissões, pagamentos ou repetição de tentativa fiscal.

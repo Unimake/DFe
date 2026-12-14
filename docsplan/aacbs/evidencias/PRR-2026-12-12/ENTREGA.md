@@ -1,6 +1,6 @@
 # Incremento offline Produção Restrita — 12/12/2026
 
-Estado de entrega: **DELIVERED_FOR_REVIEW**, em 12/12/2026. Implementação e verificações offline concluídas; a aprovação humana pertence ao DEV. AACBS-000 a AACBS-005 e AACBS-DARF-ASYNC mantêm seus aceites anteriores; não foram reabertos.
+Estado na entrega original: **DELIVERED_FOR_REVIEW**, em 12/12/2026. Implementação e verificações offline concluídas; a aprovação humana pertence ao DEV. AACBS-000 a AACBS-005 e AACBS-DARF-ASYNC mantêm seus aceites anteriores; não foram reabertos.
 
 ## Autorização e limites
 
@@ -75,3 +75,11 @@ O fluxo oficial de empacotamento, inclusive `Pack-DFe.ps1 -DryRun`, consulta NuG
 **AROTEIRO-PRR:** o roteiro real histórico ainda bloqueia PRR em `Assert-RealEnvironment` e monta produção em `New-AACBSConfiguracao`. Antes de eventual retomada, adaptar e testar offline o mapeamento `2`, gates, orçamentos, journals/cache por ambiente e tratamento dos snapshots/contratos legados. Não reinterpretar metadados antigos como autorização, nem remover bloqueios. [Descrição e aceite futuro](../../PENDENCIA-PRR-UNINFE.md#aroteiro-prr--suporte-real-legado-antes-de-eventual-retomada) · [Acesso local](../../ACESSO-LOCAL.md)
 
 A publicação PRR resolve somente a lacuna documental de URI. Habilitação de credencial/cliente, autorização para o contribuinte e funcionamento real não foram comprovados. A pausa de 11/12 continua ativa; PCONT HTTP 403, RAD-01, 404 históricos, relato de pagamentos 502, débitos reais com itens e demais lacunas continuam nas evidências anteriores. Qualquer consumo futuro depende de liberação explícita do DEV e das condições de reconciliação, cenário e orçamento já registradas. Este incremento está entregue para revisão humana; não há autoaprovação nem sucessora iniciada.
+
+## Aceite consolidado — 14/12/2026
+
+Estado atual do incremento **AACBS-PRR: APPROVED**. O DEV aprovou expressamente as entregas concluídas que ainda aguardavam aceite e determinou manter as pendências para tratamento futuro: "se tiver qualquer coisa pendente de aprovação minha, já pode atualizar como aprovado". A transição posterior à entrega de 12/12 consta do [PDCA](../../PDCA.md) e da [consolidação aprovada de 14/12](../CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md); o estado original e suas provas permanecem no histórico.
+
+A ausência de DryRun, pacote novo e teste do consumidor descrita acima retrata a execução de **12/12**. Posteriormente, no [incremento de domínios de 14/12](../DOMINIOS-2026-12-14/ENTREGA.md), o fluxo oficial passou em DryRun e produziu o pacote offline `20261214.1511.29`; com ele, 506 testes AACBS do UniNFe e os builds Debug, Beta e Release passaram. As referências temporárias foram restauradas após a validação. Essas provas posteriores não concluem a adaptação funcional PRR do UniNFe, a adoção oficial do pacote, o roteiro real PRR ou a habilitação e o funcionamento real do ambiente.
+
+O aceite é offline e não autoriza retomada fiscal, emissão ou pagamento. A pausa de 11/12, PCONT HTTP 403 sem recibo confirmado, RAD-01 indeterminada e demais pendências continuam preservados. O DEV fará posteriormente a atualização da DLL/pacote no exemplo C#; a instalação INTEROP/COM atualizada ainda precisa ser conferida no ambiente consumidor.

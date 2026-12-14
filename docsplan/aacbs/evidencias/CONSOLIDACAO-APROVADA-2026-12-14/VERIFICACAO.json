@@ -1,0 +1,38 @@
+{
+  "Data": "2026-12-14",
+  "Fuso": "America/Sao_Paulo",
+  "Ticket": "ID #190572",
+  "Natureza": "Consolidacao documental e registro de aceite explicito do DEV",
+  "EntregasAprovadasNestaConsolidacao": [
+    "AACBS-PRR",
+    "AACBS-DOMINIOS",
+    "Complemento NI 8/14 de pagamentos e recolhimentos",
+    "Complemento pagamentos e recolhimentos nos cinco exemplos, incluindo reparo Lazarus"
+  ],
+  "Verificacoes": {
+    "ArquivosMarkdownUTF8": 12,
+    "DestinosDeLinksLocaisConferidos": 230,
+    "DestinosAusentes": 0,
+    "DiffWhitespace": "Aprovado",
+    "RevisaoIndependente": "Sem achados concretos",
+    "AgenteRevisor": "consolidacao_aacbs_revisao_final",
+    "EscopoRestritoA": "docsplan/aacbs"
+  },
+  "Preservacao": {
+    "HistoricoDosEstados": true,
+    "CheckpointsHashesFontesOriginais": true,
+    "PausaDosTestesReais": true,
+    "RAD01IndeterminadaEBloqueada": true,
+    "PCONT403SemReciboConfirmado": true,
+    "DemaisPendenciasFuturas": true,
+    "AtualizacaoDLLExemploCSharpPeloDEV": true
+  },
+  "ExecutadoNestaConsolidacao": {
+    "TestesDeCodigo": false,
+    "Builds": false,
+    "EmpacotamentoOuPublicacao": false,
+    "AlteracaoDeExemplosOuConsumidores": false,
+    "LeituraDeCredenciaisOuJournalsPrivados": false,
+    "ChamadasReaisEmissoesOuPagamentos": false
+  }
+}
