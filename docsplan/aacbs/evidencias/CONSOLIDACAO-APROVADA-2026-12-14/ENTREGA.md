@@ -2,6 +2,8 @@
 
 Estado atual dos aceites: **APPROVED**, por autorização explícita do DEV. Esta consolidação documental reúne as entregas concluídas e as análises dos consumidores, preservando os resultados de cada execução e o histórico. Não cria nova etapa de implementação. A fonte única dos estados é o [PDCA](../../PDCA.md).
 
+**Complemento posterior de 14/12/2026:** o DEV concluiu e versionou a atualização do C# e do UniNFe para `20261214.1700.25`, instalou a INTEROP e pediu encerrar essas pendências. A [conferência da adoção](ADOCAO-PACOTE.md) registra os commits, referências, binários e COM atualizados, além dos testes/documentação de domínios implementados no consumidor. As referências antigas e as pendências descritas abaixo retratam a consolidação inicial, antes dessa atualização; não substituem o encerramento posterior. A pausa e as pendências reais permanecem intactas. O registro de verificação original conserva suas contagens daquele checkpoint.
+
 ## Autorização e alcance
 
 O DEV solicitou:

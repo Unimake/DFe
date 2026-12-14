@@ -1,5 +1,7 @@
 # Adequar o UniNFe aos domínios atuais de débitos e créditos AACBS
 
+**Situação posterior em 14/12/2026: tarefa de adoção/domínios implementada e versionada no UniNFe.** Commits `bd0a8ca5` (testes), `aaae1b71` (documentação) e `f549a26e` (pacote `20261214.1700.25`). A [conferência e o encerramento](evidencias/CONSOLIDACAO-APROVADA-2026-12-14/ADOCAO-PACOTE.md) distinguem implementação, identidade dos binários e resultados históricos, sem declarar nova execução de suítes. O prompt abaixo permanece como referência do trabalho solicitado, não como pendência de reexecução. A integração funcional PRR continua fora desta tarefa.
+
 Trabalhe no repositório `C:\projetos\github\UniNFe`. Leia o `AGENTS.md` e as instruções aplicáveis antes de começar. Preserve todas as alterações locais anteriores ou externas a esta tarefa.
 
 Implemente a adoção e a cobertura de integração da correção dos domínios de débitos e créditos AACBS feita na Unimake.DFe. O objetivo é comprovar que o UniNFe usa o pacote corrigido, entrega os códigos atuais ao ERP sem modificá-los e recupera os retornos locais válidos com os schemas atualizados.

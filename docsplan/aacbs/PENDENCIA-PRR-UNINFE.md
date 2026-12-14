@@ -4,6 +4,8 @@ O incremento PRR adapta somente a DLL, os cinco exemplos e a documentação nest
 
 **Atualização de 14/12/2026:** o DEV aprovou o incremento offline PRR e as demais entregas concluídas. Posteriormente à execução de 12/12, o fluxo oficial DryRun/pacote e a compatibilidade temporária do UniNFe foram validados na [entrega de domínios](evidencias/DOMINIOS-2026-12-14/ENTREGA.md): 506 testes e builds Debug/Beta/Release aprovados, com referências restauradas. Isso resolve a qualificação de empacotamento que estava pendente naquele checkpoint; não executa a adaptação funcional PRR descrita abaixo nem a adoção permanente do pacote. A [consolidação aprovada](evidencias/CONSOLIDACAO-APROVADA-2026-12-14/ENTREGA.md) mantém também o roteiro PRR e as provas reais para tratamento futuro. O [prompt de domínios](PROMPT-DOMINIOS-CONSULTAS-UNINFE.md) foi preparado para o consumidor e ainda precisa ser executado.
 
+**Encerramento posterior da adoção em 14/12:** o DEV atualizou o UniNFe para `20261214.1700.25`, commit `f549a26e`, e os testes/documentação de domínios estão versionados em `bd0a8ca5`/`aaae1b71`. A [conferência local](evidencias/CONSOLIDACAO-APROVADA-2026-12-14/ADOCAO-PACOTE.md) encerra a adoção permanente do pacote e a implementação da tarefa de domínios. A primeira nota acima conserva o estado anterior. Continuam pendentes a seleção/persistência e retomada funcional PRR descritas neste documento, com seus próprios testes; a atualização NuGet não as implementa.
+
 ## AACBS-UNINFE-PRR — configuração, retomada e validação
 
 Responsável futuro: equipe do UniNFe, em tarefa explicitamente autorizada naquele repositório. Antes da alteração, conferir o estado real da integração e as instruções locais; a existência dos prompts anteriores não comprova que tenham sido executados.
@@ -20,7 +22,7 @@ Responsável futuro: equipe do UniNFe, em tarefa explicitamente autorizada naque
 
 O pacote instalado anteriormente no consumidor ou no exemplo C# não demonstra a implementação PRR deste checkout. Seus builds podem provar compatibilidade da superfície pública usada, mas a validação do incremento no consumidor exige o pacote novo efetivamente restaurado. Não se exige nesta tarefa um teste do UniNFe com pacote antigo como substituto dessa prova.
 
-O fluxo oficial de empacotamento, incluindo `-DryRun`, consulta fontes NuGet/GitHub e pode restaurar dependências. Ele não foi executado no incremento de 12/12 e passou posteriormente no incremento de domínios de 14/12, conforme a nota acima. Permanecem pendentes a adoção permanente do pacote e os testes da integração funcional PRR do consumidor, sem publicação nesta consolidação.
+O fluxo oficial de empacotamento, incluindo `-DryRun`, consulta fontes NuGet/GitHub e pode restaurar dependências. Ele não foi executado no incremento de 12/12 e passou posteriormente no incremento de domínios de 14/12. A adoção permanente do pacote foi depois concluída pelo DEV. Permanecem pendentes a implementação e os testes da integração funcional PRR do consumidor, sem publicação pelo agente nesta conferência.
 
 ## AROTEIRO-PRR — suporte real legado, antes de eventual retomada
 
