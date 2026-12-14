@@ -19,8 +19,10 @@ namespace Unimake.Business.DFe.Servicos.AACBS
 
     internal static partial class RespostaAACBS
     {
-        private static readonly HashSet<int> OrigensDebito = new HashSet<int> { 0, 20, 21, 22, 30, 31, 32, 50, 51, 52, 53, 54, 55 };
-        private static readonly HashSet<int> DocumentosDebito = new HashSet<int> { 55, 57, 62, 63, 64, 65, 66, 67, 91, 92, 93, 94, 97 };
+        // Domínios das tabelas e JSON Schemas da Receita, revisão documental de 11/12/2026.
+        private static readonly HashSet<int> OrigensDebito = new HashSet<int> { 0, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 50, 51, 52, 53, 54, 55, 56 };
+        private static readonly HashSet<int> OrigensCredito = new HashSet<int> { 0, 20, 23, 32, 52 };
+        private static readonly HashSet<int> DocumentosConsulta = new HashSet<int> { 55, 57, 62, 63, 65, 66, 67, 83, 91, 92, 93, 97, 98 };
         private static readonly Regex PeriodoApuracao = new Regex(@"\A(0[1-9]|1[0-2])/[0-9]{4}\z", RegexOptions.CultureInvariant);
 
         private sealed class Objeto
@@ -310,7 +312,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             var documento = debito.InteiroDoSchema("documento");
             var chave = debito.Texto("chave");
             if (!OrigensDebito.Contains(origem)) throw debito.Invalido("origem");
-            if (!DocumentosDebito.Contains(documento)) throw debito.Invalido("documento");
+            if (!DocumentosConsulta.Contains(documento)) throw debito.Invalido("documento");
             // Texto já rejeitou substitutos inválidos. Cada par UTF-16 representa um ponto de código.
             if (chave.Length == 0 || chave.Count(c => !char.IsLowSurrogate(c)) > 100) throw debito.Invalido("chave");
             var cbs = debito.Grupo("cbs");

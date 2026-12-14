@@ -48,17 +48,9 @@
           <xs:restriction base="xs:int">
             <xs:enumeration value="0"/>
             <xs:enumeration value="20"/>
-            <xs:enumeration value="21"/>
-            <xs:enumeration value="22"/>
-            <xs:enumeration value="30"/>
-            <xs:enumeration value="31"/>
+            <xs:enumeration value="23"/>
             <xs:enumeration value="32"/>
-            <xs:enumeration value="50"/>
-            <xs:enumeration value="51"/>
             <xs:enumeration value="52"/>
-            <xs:enumeration value="53"/>
-            <xs:enumeration value="54"/>
-            <xs:enumeration value="55"/>
           </xs:restriction>
         </xs:simpleType>
       </xs:element>
@@ -69,15 +61,15 @@
             <xs:enumeration value="57"/>
             <xs:enumeration value="62"/>
             <xs:enumeration value="63"/>
-            <xs:enumeration value="64"/>
             <xs:enumeration value="65"/>
             <xs:enumeration value="66"/>
             <xs:enumeration value="67"/>
+            <xs:enumeration value="83"/>
             <xs:enumeration value="91"/>
             <xs:enumeration value="92"/>
             <xs:enumeration value="93"/>
-            <xs:enumeration value="94"/>
             <xs:enumeration value="97"/>
+            <xs:enumeration value="98"/>
           </xs:restriction>
         </xs:simpleType>
       </xs:element>

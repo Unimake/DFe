@@ -132,8 +132,8 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             credito.Aceitar("origem", "documento", "chave", "emissao", "registro", "atualizacao", "cbs");
             var origem = credito.InteiroDoSchema("origem");
             var documento = credito.InteiroDoSchema("documento");
-            if (!OrigensDebito.Contains(origem)) throw credito.Invalido("origem");
-            if (!DocumentosDebito.Contains(documento)) throw credito.Invalido("documento");
+            if (!OrigensCredito.Contains(origem)) throw credito.Invalido("origem");
+            if (!DocumentosConsulta.Contains(documento)) throw credito.Invalido("documento");
             return new CreditoArquivo
             {
                 Origem = origem,
