@@ -1,0 +1,5 @@
+"Arquivo","Url","CapturadoEmUTC","SHA256","Bytes"
+"debito.html","https://docs.receitafederal.gov.br/apuracao-cbs/debito.html","2026-12-14T18:04:58.3054999Z","0D041549AC3955C3DE13404CCE77F36DC4EAFDE0C1EE9171D6233814B7F4FEE8","37009"
+"credito.html","https://docs.receitafederal.gov.br/apuracao-cbs/credito.html","2026-12-14T18:04:58.5153536Z","96158F630AE791A17A229706643B76595D3FE8004074F18B1C5668A57710D1E4","41081"
+"debito-retorno.schema.json","https://docs.receitafederal.gov.br/apuracao-cbs/schemas/debito-retorno.schema.json","2026-12-14T18:04:58.6584787Z","29BCFEED8A6855EC4A6A50872C1D4ADB1DB27496EC3BF7C4B9CCCE37755FE9E0","2984"
+"credito-retorno.schema.json","https://docs.receitafederal.gov.br/apuracao-cbs/schemas/credito-retorno.schema.json","2026-12-14T18:04:58.8085507Z","1CF0D457858464007F53099713C4414945AEB828AAF7A0D8EF6DC59F8F06E419","4444"

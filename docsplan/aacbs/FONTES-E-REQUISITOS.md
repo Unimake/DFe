@@ -1,6 +1,6 @@
 # AACBS — Fontes e requisitos de acesso
 
-O levantamento da AACBS começou em **12/11/2026** e foi qualificado na **AACBS-001** com a captura de **24/11/2026**. O aditivo DARF usa a captura de **09/12/2026**. A captura de **12/12/2026** qualifica as oito rotas PRR publicadas em 11/12, sem chamadas às APIs de negócio. IBS depende de documentação e planejamento próprios. [Captura de 24/11](fontes/2026-11-24/README.md) · [Captura de 09/12](fontes/2026-12-09/README.md) · [Captura de 12/12](fontes/2026-12-12/README.md)
+O levantamento da AACBS começou em **12/11/2026** e foi qualificado na **AACBS-001** com a captura de **24/11/2026**. O aditivo DARF usa a captura de **09/12/2026**. A captura de **12/12/2026** qualifica as oito rotas PRR publicadas em 11/12. A captura de **14/12/2026** contém somente os dois HTMLs e os dois JSON Schemas atuais de débitos/créditos e qualifica os domínios do incremento AACBS-DOMINIOS. Nenhuma dessas capturas comprova funcionamento de API fiscal. IBS depende de documentação e planejamento próprios. [Captura de 24/11](fontes/2026-11-24/README.md) · [Captura de 09/12](fontes/2026-12-09/README.md) · [Captura de 12/12](fontes/2026-12-12/README.md) · [Captura de 14/12](fontes/2026-12-14/README.md)
 
 A AACBS-000 foi aprovada e a especificação da AACBS-001 está em [contratos/ESPECIFICACAO.md](contratos/ESPECIFICACAO.md). A preparação local passou no modo `-Verificar`, sem revelar chaves ou obter token; na qualificação documental ainda não havia prova remota. O ambiente inicialmente informado pelo DEV foi Produção Restrita. Os resultados reais posteriores pertencem ao [dossiê AACBS-003](evidencias/AACBS-003/tentativa-0001/ENTREGA.md).
 
@@ -12,8 +12,8 @@ Após a pesquisa dos ambientes na AACBS-003, o DEV autorizou explicitamente os t
 | --- | --- | --- |
 | F01 | [Página inicial da apuração CBS](https://docs.receitafederal.gov.br/apuracao-cbs/) | Reconsulta em 24/11/2026; conjunto CBS agora inclui geração de DARF RAD e PCONT. |
 | F02 | [Regras comuns das APIs assíncronas](fontes/2026-12-12/guiaapiassincrona.html) | Rótulo 1.2 com histórico de 11/12/2026; fluxo comum, segurança do link e limites. O guia exclui expressamente as gerações DARF da cota das quatro consultas. A captura de 09/12 preserva o histórico que a página então declarava. |
-| F03 | [Débitos](fontes/2026-12-12/debito.html) | Documento 1.5, de 11/12/2026; inclui a rota PRR. A revisão também menciona domínios de origem/documento, fora do incremento PRR e sujeitos a análise própria. Layout fiscal qualificado nas capturas anteriores preservado. |
-| F04 | [Créditos](fontes/2026-12-12/credito.html) | Documento 1.5, de 11/12/2026; inclui a rota PRR e menciona domínios, com o mesmo limite de escopo de F03. |
+| F03 | [Débitos](fontes/2026-12-14/debito.html) | Documento 1.5, de 11/12/2026; captura de 14/12 idêntica à de 12/12. As tabelas de origem/documento coincidem com os enums de F14 atual e fundamentam o incremento AACBS-DOMINIOS. |
+| F04 | [Créditos](fontes/2026-12-14/credito.html) | Documento 1.5, de 11/12/2026; captura de 14/12 idêntica à de 12/12. Origem restrita a cinco valores e documentos coincidentes com F15 atual. |
 | F05 | [Pagamentos](fontes/2026-12-12/pagamentos.html) | Documento 1.5, de 11/12/2026; inclui a rota PRR. A captura não requalifica o layout fiscal neste incremento. |
 | F06 | [Recolhimentos](fontes/2026-12-12/recolhimentos.html) | Documento 1.5, de 11/12/2026; inclui a rota PRR. A captura não requalifica o layout fiscal neste incremento. |
 | F07 | [Situação da solicitação](fontes/2026-12-12/situacao-solicitacao.html) | Documento 1.4, de 11/12/2026; inclui a rota PRR. Os estados/erros qualificados anteriormente continuam preservados. |
@@ -32,12 +32,12 @@ Após a pesquisa dos ambientes na AACBS-003, o DEV autorizou explicitamente os t
 
 Na AACBS-003, a [pesquisa específica de ambientes](evidencias/AACBS-003/tentativa-0001/PESQUISA-AMBIENTES.md) também conferiu diretamente o repositório público F11: o texto integral do PDF Receita Integra 1.4 é igual ao de F20. F23 confirma que Piloto/PRR usa documentos de homologação e Produção Beta usa documentos efetivos. As mesmas chaves não selecionam por si só um ambiente. A captura de 12/12 qualifica a base PRR explicitamente publicada nas oito páginas; o emissor compartilhado permanece `POST https://api.receitafederal.gov.br/token` para produção e PRR, sem `/prr/token`.
 
-Schemas oficiais de arquivo anunciados como **Draft 2020-12, versão 1.0.0**. F14–F17 seguem a captura de 24/11. F18 e F19 seguem a de 09/12 e incluem o tíquete do arquivo final.
+Schemas oficiais de arquivo anunciados nas páginas como **Draft 2020-12, versão 1.0.0**. F14/F15 seguem a captura atual de 14/12: os JSONs não declaram data interna nem revisão 1.0.0, portanto os hashes identificam seus conteúdos. F16/F17 seguem a captura de 24/11. F18 e F19 seguem a de 09/12 e incluem o tíquete do arquivo final.
 
 | ID | Arquivo oficial |
 | --- | --- |
-| F14 | [debito-retorno.schema.json](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/debito-retorno.schema.json) |
-| F15 | [credito-retorno.schema.json](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/credito-retorno.schema.json) |
+| F14 | [debito-retorno.schema.json — captura de 14/12](fontes/2026-12-14/debito-retorno.schema.json) |
+| F15 | [credito-retorno.schema.json — captura de 14/12](fontes/2026-12-14/credito-retorno.schema.json) |
 | F16 | [pagamento-retorno.schema.json](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/pagamento-retorno.schema.json) |
 | F17 | [recolhimento-retorno.schema.json](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/recolhimento-retorno.schema.json) |
 | F18 | [gerar-darf-ad-retorno.schema.json](fontes/2026-12-09/gerar-darf-ad-retorno.schema.json) |
@@ -46,6 +46,8 @@ Schemas oficiais de arquivo anunciados como **Draft 2020-12, versão 1.0.0**. F1
 A linha de base da AACBS-001 preserva 23 fontes públicas. A captura de 09/12 mantém separadamente as oito fontes revistas para o fluxo DARF. Os manifestos registram URL, bytes e SHA-256. Hash distinto exige comparar o conteúdo mesmo quando o rótulo de versão permanece igual. HTTP, edição dos documentos, JSON Schema e XML/XSD da DLL têm versões independentes. [Manifesto de 24/11](fontes/2026-11-24/MANIFESTO-FONTES.csv) · [Manifesto de 09/12](fontes/2026-12-09/MANIFESTO-FONTES.csv) · [Comparação das capturas](fontes/2026-12-09/COMPARACAO-2026-11-24.csv)
 
 O [manifesto de 12/12](fontes/2026-12-12/MANIFESTO-FONTES.csv) registra nove novos HTMLs públicos: oito operações e o guia. A [comparação de hashes](fontes/2026-12-12/COMPARACAO-FONTES-ANTERIORES.csv) aponta a última captura local disponível para cada arquivo. Os arquivos e manifestos de 24/11 e 09/12 permanecem intactos. Não houve captura de credenciais, token ou resposta fiscal.
+
+O [manifesto de 14/12](fontes/2026-12-14/MANIFESTO-FONTES.csv) registra somente F03, F04, F14 e F15, com URL pública, UTC, bytes e SHA-256. A [comparação](fontes/2026-12-14/COMPARACAO-FONTES-ANTERIORES.csv) usa os HTMLs de 12/12 e os JSONs de 24/11: os dois HTMLs mantêm os hashes; ambos os JSONs mudaram os domínios. Os snapshots anteriores não foram alterados. A origem de débito `55` mudou da descrição histórica de multa/juros para devolução por perecimento, sem remapeamento do inteiro. Os conjuntos vigentes e as rejeições sem legado estão no [contrato das consultas](contratos/CONSULTAS.md#débitos-e-créditos). Essa qualificação documental não comprova resposta fiscal nem retoma os reais pausados.
 
 ## Requisitos comprovados e preparativos do DEV
 

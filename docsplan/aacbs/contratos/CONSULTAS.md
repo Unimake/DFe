@@ -1,6 +1,6 @@
 # AACBS-001 — Arquivos finais das consultas
 
-Proposta de contrato XML para o JSON obtido por `BaixarArquivoRetorno` (AUX02), vinculada às quatro consultas assíncronas. A [matriz de campos](CONSULTAS-CAMPOS.csv) detalha propriedades, objetos, listas, itens, variantes e respectivas verificações. As seções 5 a 7 das páginas oficiais, revisão 1.3 de 13/11/2026, publicam os layouts, exemplos e respectivos JSON Schemas Draft 2020-12, versão 1.0.0. As referências F03–F06 e F14–F17 constam no [inventário](../FONTES-E-REQUISITOS.md).
+Contrato XML para o JSON obtido por `BaixarArquivoRetorno` (AUX02), vinculado às quatro consultas assíncronas. A [matriz de campos](CONSULTAS-CAMPOS.csv) detalha propriedades, objetos, listas, itens, variantes e respectivas verificações. Para débitos/créditos, a [captura de 14/12/2026](../fontes/2026-12-14/README.md) qualifica as páginas 1.5 de 11/12 e os dois JSON Schemas atuais. As páginas anunciam Draft 2020-12, versão 1.0.0; os JSONs não declaram data interna nem identificador de revisão 1.0.0. Pagamentos/recolhimentos mantêm a qualificação anterior. As referências F03–F06 e F14–F17 constam no [inventário](../FONTES-E-REQUISITOS.md).
 
 | Família | Abertura | Classe de resultado e tipo complexo raiz propostos | Root XML | Fonte do arquivo final |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,17 @@ Valores fiscais obrigatórios devem preservar o zero explícito. As narrativas d
 
 ### Débitos e créditos
 
-`apuracao/item` agrupa por `pa` e contém `debitos/item` ou `creditos/item`. Cada registro exige `origem`, `documento`, `chave`, `emissao`, `registro`, `atualizacao` e `cbs`. `origem` é `int` e admite `0, 20, 21, 22, 30, 31, 32, 50, 51, 52, 53, 54, 55`, incluindo o zero obrigatório que representa origem normal. `documento` é `int` e admite `55, 57, 62, 63, 64, 65, 66, 67, 91, 92, 93, 94, 97`. A chave é obrigatória nos dois arquivos. [Schema F14](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/debito-retorno.schema.json), [schema F15](https://docs.receitafederal.gov.br/apuracao-cbs/schemas/credito-retorno.schema.json)
+`apuracao/item` agrupa por `pa` e contém `debitos/item` ou `creditos/item`. Cada registro exige `origem`, `documento`, `chave`, `emissao`, `registro`, `atualizacao` e `cbs`. `origem` e `documento` permanecem propriedades públicas `int` em .NET/COM e preservam o inteiro recebido, incluindo o zero obrigatório da origem normal. A chave continua obrigatória. O incremento **AACBS-DOMINIOS**, autorizado pelo DEV em 14/12/2026, aplica os conjuntos atuais estritamente por família:
+
+| Campo e família | Conjunto exato aceito |
+| --- | --- |
+| `origem` de débitos — 23 valores | `0, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 50, 51, 52, 53, 54, 55, 56` |
+| `origem` de créditos — cinco valores | `0, 20, 23, 32, 52` |
+| `documento` de ambas as famílias — 13 valores | `55, 57, 62, 63, 65, 66, 67, 83, 91, 92, 93, 97, 98` |
+
+Os domínios das tabelas HTML e dos enums nos dois JSON Schemas atuais coincidem. O DEV dispensou compatibilidade com os domínios antigos: `documento=64/94` é inválido nas duas famílias; as origens antigas de crédito `21, 22, 30, 31, 50, 51, 53, 54, 55` também são inválidas. Os valores exclusivos de débito não passam a ser origens de crédito. O parser JSON e os XSDs aplicam a mesma política, inclusive no XML independente e no ramo correspondente do envelope de download, sem união com códigos legados. Strings numéricas, valores fracionários, `null` e códigos fora do conjunto continuam inválidos. [Schema F14 capturado](../fontes/2026-12-14/debito-retorno.schema.json) · [Schema F15 capturado](../fontes/2026-12-14/credito-retorno.schema.json)
+
+Na tabela de débitos, a origem `55` passou da descrição histórica `NOTA_CREDITO_MULTA_JUROS` para `DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_APROPRIADO_NA_CRIACAO`. A DLL preserva o inteiro `55`, sem remapear seu significado para outro número. Esse valor permanece aceito apenas em débitos. A comparação é documental e não comprova o conteúdo de uma resposta fiscal real. O XML Unimake continua `1.00`; o `ni` de oito/14 dígitos, as rotas Produção/PRR e os demais contratos ficam preservados. [Proveniência e comparação](../fontes/2026-12-14/README.md) · [Dossiê do incremento](../evidencias/DOMINIOS-2026-12-14/ENTREGA.md)
 
 | Família | Hierarquia dos valores CBS |
 | --- | --- |
@@ -97,7 +107,7 @@ Os casos são especificações offline para as etapas correspondentes. Cada ajus
 | ARQ-03 | Para cada linha 1:1, remover a propriedade/grupo e rejeitar. Para cada lista interna 1:N, rejeitar lista vazia e item não objeto. Para cada propriedade, inclusive opcional, rejeitar `null`; rejeitar `xsi:nil` e propriedades duplicadas/desconhecidas em qualquer nível. |
 | ARQ-04 | Preservar identificações e chaves com zeros à esquerda, chaves de 1 e 100 caracteres, `pa` de janeiro e dezembro e tíquete opaco. Verificar `ni` de oito e 14 dígitos nas quatro famílias no XML isolado e no envelope. No download, exigir a igualdade dos oito dígitos iniciais com o `cnpj` do pedido. Rejeitar tamanho inválido, identificador numérico, dígito não ASCII, chave de 101 caracteres, chave ou tíquete vazio, `pa` `13/2026` e `8/2026`. |
 | ARQ-05 | Preservar `Z`, offset `-03:00`, fração com zeros finais e fração além da resolução de ticks. Rejeitar instante sem fuso, data civil com hora/fuso e datas inexistentes. Verificar que a projeção C# de instante com fração sub-tick não substitui a forma lexical no round-trip. |
-| ARQ-06 | Aceitar todos os códigos enumerados, inclusive `origem=0`, e o sequencial mínimo/máximo. Rejeitar `documento=99`, `origem=1`, `tipo=3`, `tipo=2` em recolhimentos, `sequencial=0`, `100000000`, valor fracionário ou string no lugar de código. |
+| ARQ-06 | Aceitar cada um dos 23 valores de origem de débito, dos cinco de crédito e dos 13 documentos nas duas famílias, inclusive `origem=0`, no JSON, no XML independente e no envelope. Rejeitar os documentos removidos `64/94`, as nove origens removidas de crédito e todos os valores exclusivos de débito usados em crédito. Preservar `origem=55` em débito. Cobrir o sequencial mínimo/máximo e rejeitar `documento=99`, `origem=1`, `tipo=3`, `tipo=2` em recolhimentos, `sequencial=0`, `100000000`, valor fracionário, `null` ou string no lugar de código. |
 | ARQ-07 | Verificar valores obrigatórios zero, positivos, negativos e limites inclusivos de 18,2, com precisão em centavos. Rejeitar parte fracionária menor que um centavo, excesso de magnitude, string numérica e vírgula decimal em XML. Preservar os quatro valores remotos de composição sem recalculá-los. |
 | ARQ-08 | Exercitar cada valor monetário opcional presente, ausente e com zero explícito em débitos/créditos. Preservar `decimal?` e a presença do XML. Em créditos com zeros, preservar `apropriacao/utilizacao/naoUtilizado/saldoCredor`; rejeitar remoção de cada grupo obrigatório e o nome antigo `excedentes`. |
 | ARQ-09 | Rejeitar raiz de família diferente no XML, versão ausente/incorreta, namespace incorreto ou ausente, ordem XML inválida, item fora do wrapper e elementos repetidos fora de lista. |

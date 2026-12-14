@@ -1,0 +1,3 @@
+# Preservar os bytes das quatro fontes oficiais usados nos hashes do manifesto.
+*.html -text
+*.schema.json -text

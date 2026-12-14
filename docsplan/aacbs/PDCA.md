@@ -14,6 +14,7 @@ Este arquivo é a fonte única dos estados e do histórico das etapas. O escopo 
 | AACBS-005 | Consolidação dos resultados reais, INTEROP, pacote, documentação de uso, revisão e entrega final | APPROVED | DEV aprovou explicitamente o encerramento técnico da etapa e do plano em 30/11/2026: DARFs reais adiados, pagamentos/recolhimentos sem prova real devido aos 404 e débitos reais somente com retorno vazio. Pendências e condições de retomada preservadas |
 | AACBS-DARF-ASYNC | Adaptação do contrato RAD/PCONT assíncrono, XML/XSD, serviços e testes offline | APPROVED | DEV aprovou explicitamente a entrega offline em 09/12/2026 e determinou consolidar as evidências da DLL e dos exemplos. Pendências reais e RAD-01 preservadas; sem liberação de chamadas reais, emissões, pagamentos ou publicação |
 | AACBS-PRR | Seleção explícita Produção/PRR, rotas publicadas em 11/12, isolamento de ambiente, cinco exemplos, testes e documentação offline | DELIVERED_FOR_REVIEW | Implementação e verificações offline concluídas em 12/12/2026; dossiê próprio com resultados e checkpoint. Aguarda aprovação do DEV, preservando os aceites anteriores. Não inclui consumidor UniNFe, pacote, chamadas reais ou retomada fiscal |
+| AACBS-DOMINIOS | Domínios atuais de origem/documento de débitos/créditos, parser/XSD coerentes e testes/documentação offline, sem códigos legados | DELIVERED_FOR_REVIEW | Após reparar a cobertura, 292 casos nas duas classes afetadas passaram em Debug e INTEROP. Execuções integrais anteriores de 1.144/1.154 casos e consumidor AACBS 506 preservadas no dossiê, com pacote/DLL inalterados. Referências temporárias e trabalho externo preservados/restaurados. Aguarda DEV; sem tráfego fiscal/token, dados privados ou alteração funcional do consumidor |
 
 ## Situação operacional dos testes reais — 11/12/2026
 
@@ -216,3 +217,20 @@ DEV: "vou deixar para testar mais para frente. Por hora vamos pausar." Em seguid
 | 2026-12-12 | AACBS-PRR | IN_PROGRESS | DELIVERED_FOR_REVIEW | Debug 879 e INTEROP 889 casos AACBS sem falhas/pulos, builds aprovados, cinco exemplos com verificações nativas/simuladas aprovadas, roteiro sintético aprovado e revisão independente concluída. Produção e XML 1.00 preservados; dossiê com hashes/fontes. Pausa real, PCONT 403 e RAD-01 preservados; UniNFe/pacote/roteiro PRR real pendentes |
 
 A [entrega própria](evidencias/PRR-2026-12-12/ENTREGA.md) registra fontes, responsáveis e verificações deste incremento. Os aceites AACBS-000 a AACBS-005 e AACBS-DARF-ASYNC não foram reabertos. O novo incremento está em `DELIVERED_FOR_REVIEW`; não há aprovação humana presumida nem liberação de sucessora. A publicação qualifica a URI, mas não comprova habilitação ou funcionamento real, não reconcilia tentativas anteriores e não muda os journals privados.
+
+## Incremento de domínios autorizado — 14/12/2026
+
+| Data | Atividade | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-12-14 | AACBS-DOMINIOS | — | IN_PROGRESS | DEV autorizou aplicar estritamente os domínios atuais de origem/documento de débitos/créditos, com parser/XSD, testes offline e documentação. Dispensou compatibilidade com códigos antigos. Capturar somente dois HTMLs e dois JSON Schemas públicos; preservar XML 1.00, API/COM int, ni de oito/14 dígitos, rotas Produção/PRR, pausa de 11/12, PCONT HTTP 403 e RAD-01. Sem tráfego fiscal/token, credenciais/dados privados, alteração funcional de UniNFe/PRO, commit/push ou publicação pública; validação temporária de pacote/consumidor segue AGENTS.md e autorização local já registrada no chat |
+| 2026-12-14 | AACBS-DOMINIOS | IN_PROGRESS | DELIVERED_FOR_REVIEW | Domínios exatos 23/5/13 aplicados no parser e XSDs, sem legado; 265 casos novos incluídos em 1.144 Debug/1.154 INTEROP aprovados, zero falhas/pulos. Pacote oficial DryRun e offline 20261214.1511.29 aprovados; 506 testes AACBS do UniNFe e builds Debug/Beta/Release passaram. Dez hashes finais e preservação de 21 referências/11 arquivos externos conferidos; revisão independente concluída, sem chamadas reais nem commit |
+
+O [dossiê AACBS-DOMINIOS](evidencias/DOMINIOS-2026-12-14/ENTREGA.md) recebe os resultados efetivos do checkpoint integrado. Os estados e registros humanos anteriores não foram alterados. A [captura atual](fontes/2026-12-14/README.md) qualifica os domínios, sem provar respostas fiscais ou liberar retomada operacional. Não há aprovação humana presumida deste incremento.
+
+## Correção da revisão dos domínios — 14/12/2026
+
+| Data | Atividade | De | Para | Registro |
+|---|---|---|---|---|
+| 2026-12-14 | AACBS-DOMINIOS | DELIVERED_FOR_REVIEW | REWORK | DEV autorizou corrigir achados coerentes e repetir a revisão até não restarem problemas. Confirmada a falta das nove novas origens exclusivas de débito nos negativos de crédito |
+| 2026-12-14 | AACBS-DOMINIOS | REWORK | IN_PROGRESS | Vetor negativo ampliado com 24/25/26/27/28/29/33/34/56, alimentando parser e schemas. Sem alteração funcional da DLL, pacote ou consumidor |
+| 2026-12-14 | AACBS-DOMINIOS | IN_PROGRESS | DELIVERED_FOR_REVIEW | Duas classes afetadas: 292 casos Debug e 292 INTEROP aprovados, zero falhas/pulos. Evidências/contagens/checkpoint atualizados e estado corrente do README corrigido. Retorno à revisão técnica; o aceite humano e a pausa fiscal permanecem separados |

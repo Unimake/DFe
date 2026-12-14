@@ -2,6 +2,14 @@
 
 Revisão de 24/11/2026 — AACBS-000, tentativa-0002. Preserva as decisões iniciais e incorpora o catálogo e os contratos publicados em 13/11, além do preparo local de acesso solicitado pelo DEV.
 
+## Incremento AACBS-DOMINIOS — 14/12/2026
+
+O DEV autorizou aplicar os domínios atuais de `origem` e `documento` nos arquivos finais de débitos/créditos e dispensou compatibilidade com os códigos antigos. A [captura de 14/12](fontes/2026-12-14/README.md) contém somente os dois HTMLs 1.5 de 11/12 e os dois JSON Schemas atuais. Os HTMLs anunciam schema 1.0.0, mas os JSONs não declaram data/revisão interna. As tabelas e os enums coincidem; os hashes identificam o conteúdo aplicado.
+
+Critérios: aceitar exatamente as 23 origens de débito, as cinco origens de crédito e os 13 documentos atuais por família; rejeitar documentos `64/94`, as nove origens antigas removidas de crédito e demais origens exclusivas de débito em crédito. Parser JSON e XSDs devem concordar, incluindo o XML independente e o ramo do envelope de download. Verificar todos os valores, zero, tipos inválidos e ausência de união com legado. A origem de débito `55` conserva o inteiro, com a descrição documental atual de devolução por perecimento; nenhuma evidência atual é prova de processamento fiscal real. [Conjuntos exatos e matriz](contratos/CONSULTAS.md#débitos-e-créditos)
+
+Preservar XML Unimake `1.00`, API/COM com propriedades `int`, `ni` de oito/14 dígitos, rotas Produção/PRR e demais contratos. Sem scripts reais, leitura de credenciais/dados privados, tráfego fiscal/token, alteração funcional de UniNFe/PRO, emissão/pagamento, commit/push ou publicação no nuget.org. A pausa de 11/12, PCONT HTTP 403 e RAD-01 permanecem. Conforme AGENTS.md e a autorização de validação local já registrada neste chat, validar o pacote oficial em DryRun, gerar versão offline imutável e testar temporariamente o UniNFe com essa versão exata; preservar e restaurar suas referências originais e alterações externas. O executor único registra builds/testes offline e o checkpoint no [dossiê](evidencias/DOMINIOS-2026-12-14/ENTREGA.md), sem usar pacote anterior como prova. A entrega será submetida separadamente à revisão humana, sem alterar os aceites anteriores.
+
 ## Incremento PRR — 12/12/2026
 
 O DEV autorizou adaptar a DLL, os cinco exemplos e a documentação para as oito rotas de Produção Restrita publicadas em 11/12. A [captura pública de 12/12](fontes/2026-12-12/README.md) e a [matriz vigente](MATRIZ-APIS.md) qualificam produção em `https://api.receitafederal.gov.br/apuracao-cbs/v2` e PRR em `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`. A produção publicada é preservada mesmo diante do relato de encerramento de Beta em 14/12.
