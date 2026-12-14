@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PedidoEnvioLoteRPS xmlns="http://www.prefeitura.sp.gov.br/nfe">
+  <Cabecalho Versao="2" xmlns="">
+    <CPFCNPJRemetente><CNPJ>12345678000100</CNPJ></CPFCNPJRemetente>
+    <dtInicio>2026-12-01</dtInicio>
+    <dtFim>2026-12-01</dtFim>
+    <QtdRPS>1</QtdRPS>
+  </Cabecalho>
+  <RPS xmlns="">
+    <Assinatura>000000000001TESTE00000000000120261201PNN00000000001000000000000000000001001400000000000000TESTE12345678901234567890123456789012345</Assinatura>
+    <ChaveRPS>
+      <InscricaoPrestador>1</InscricaoPrestador>
+      <SerieRPS>TESTE</SerieRPS>
+      <NumeroRPS>1</NumeroRPS>
+    </ChaveRPS>
+    <TipoRPS>RPS</TipoRPS>
+    <DataEmissao>2026-12-01</DataEmissao>
+    <StatusRPS>N</StatusRPS>
+    <TributacaoRPS>P</TributacaoRPS>
+    <ValorDeducoes>0</ValorDeducoes>
+    <ValorPIS>0</ValorPIS>
+    <ValorCOFINS>0</ValorCOFINS>
+    <ValorINSS>0</ValorINSS>
+    <ValorIR>0</ValorIR>
+    <ValorCSLL>0</ValorCSLL>
+    <CodigoServico>01001</CodigoServico>
+    <AliquotaServicos>0</AliquotaServicos>
+    <ISSRetido>false</ISSRetido>
+    <CPFCNPJTomador><NIF>TESTE12345678901234567890123456789012345</NIF></CPFCNPJTomador>
+    <Discriminacao>EXPORTACAO DE SERVICO TESTE</Discriminacao>
+    <ValorInicialCobrado>100.00</ValorInicialCobrado>
+    <ValorIPI>0</ValorIPI>
+    <ExigibilidadeSuspensa>0</ExigibilidadeSuspensa>
+    <NBS>101010000</NBS>
+    <cPaisPrestacao>US</cPaisPrestacao>
+    <IBSCBS>
+      <finNFSe>0</finNFSe>
+      <indFinal>0</indFinal>
+      <cIndOp>100301</cIndOp>
+      <indDest>0</indDest>
+      <valores>
+        <comExt>
+          <mdPrestacao>1</mdPrestacao>
+          <vincPrest>0</vincPrest>
+          <tpMoeda>840</tpMoeda>
+          <vFatura>100.00</vFatura>
+          <mecAFComexP>0</mecAFComexP>
+          <mecAFComexT>0</mecAFComexT>
+          <movTempBens>0</movTempBens>
+          <vAjusteBCIBSCBSComExt>-1.25</vAjusteBCIBSCBSComExt>
+        </comExt>
+        <trib>
+          <gIBSCBS><cClassTrib>000001</cClassTrib></gIBSCBS>
+        </trib>
+      </valores>
+    </IBSCBS>
+  </RPS>
+</PedidoEnvioLoteRPS>
