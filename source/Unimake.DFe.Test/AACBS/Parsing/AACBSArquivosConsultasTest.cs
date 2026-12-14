@@ -52,7 +52,7 @@ namespace Unimake.DFe.Test.AACBS.Parsing
               {"creditos": [
                 {{CreditoCompleto}},
                 {
-                  "origem": 31, "documento": 62, "chave": "CHAVE-SINTETICA-2",
+                  "origem": 23, "documento": 62, "chave": "CHAVE-SINTETICA-2",
                   "emissao": "2028-02-29T12:00:00Z", "registro": "2028-02-29T12:00:00.0100+00:00",
                   "atualizacao": "2028-02-29T23:59:59.123456799-03:00",
                   "cbs": {"apurado": 0, "apropriacao": {"utilizacao": {"naoUtilizado": {"saldoCredor": 0} } } }
@@ -396,7 +396,7 @@ namespace Unimake.DFe.Test.AACBS.Parsing
         [InlineData(TipoConsultaAACBS.Creditos, "\"saldoCredor\": 0", "\"saldoCredor\": null", ".saldoCredor")]
         [InlineData(TipoConsultaAACBS.Creditos, "\"excedente\": 0", "\"excedentes\": 0", ".cbs")]
         [InlineData(TipoConsultaAACBS.Creditos, "\"excedente\": 0", "\"excedente\": 0, \"excedente\": 1", ".excedente")]
-        [InlineData(TipoConsultaAACBS.Creditos, "\"origem\": 31", "\"origem\": 1", ".origem")]
+        [InlineData(TipoConsultaAACBS.Creditos, "\"origem\": 23", "\"origem\": 1", ".origem")]
         [InlineData(TipoConsultaAACBS.Creditos, "\"documento\": 62", "\"documento\": 62.000000000000000000000000000001", ".documento")]
         [InlineData(TipoConsultaAACBS.Pagamentos, "\"sequencial\": 99999999", "\"sequencial\": 100000000", ".sequencial")]
         [InlineData(TipoConsultaAACBS.Pagamentos, "\"niAdquirente\": \"00000001000001\"", "\"ni_contribuinte\": \"00000001000001\"", ".pagamentos[]")]
