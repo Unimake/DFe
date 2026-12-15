@@ -2281,16 +2281,33 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// Valor total do Item, correspondente à sua participação no total da nota. A soma dos itens deverá corresponder ao total da nota.
         /// </summary>
         [XmlIgnore]
-        public double VItem { get; set; }
+        public double VItem
+        {
+            get => vItem;
+            set
+            {
+                vItem = value;
+                vItemZeroInformado = false;
+            }
+        }
+
+        private double vItem;
+        private bool vItemZeroInformado;
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vItem para atribuir ou resgatar o valor)
+        /// Representação XML do valor total do item. Aceita zero explícito.
         /// </summary>
         [XmlElement("vItem", Order = 5)]
         public string VItemField
         {
             get => VItem.ToString("F2", CultureInfo.InvariantCulture);
-            set => VItem = Converter.ToDouble(value);
+            set
+            {
+                VItem = Converter.ToDouble(value);
+                vItemZeroInformado = VItem == 0 &&
+                    decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var valor) &&
+                    valor == 0;
+            }
         }
 
         /// <summary>
@@ -2349,7 +2366,7 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         #region ShouldSerialize
 
-        public bool ShouldSerializeVItemField() => VItem > 0;
+        public bool ShouldSerializeVItemField() => VItem > 0 || vItemZeroInformado;
 
         #endregion
     }
