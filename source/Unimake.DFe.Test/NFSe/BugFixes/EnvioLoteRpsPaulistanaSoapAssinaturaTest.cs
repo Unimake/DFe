@@ -24,7 +24,8 @@ namespace Unimake.DFe.Test.NFSe.BugFixes
     {
         private const string AssinaturaOriginal = "673853970    00000000014320260804TNN00000000008612800000000000000003159248780395000119";
         private const string NamespaceMunicipal = "http://www.prefeitura.sp.gov.br/nfe";
-        private const string CaminhoComExt = "/*/RPS/IBSCBS/valores/comExt";
+        private const string CaminhoIBSCBS = "/*/RPS/IBSCBS";
+        private const string CaminhoComExt = CaminhoIBSCBS + "/valores/comExt";
         private const string NifLongo = "TESTE12345678901234567890123456789012345";
         private const string ValoresECodigoServico = "000000000010000" + "000000000000000" + "01001";
         private const string InicioCadeiaV2 = "000000000001" + "TESTE" + "000000000001" + "20261201";
@@ -106,6 +107,11 @@ namespace Unimake.DFe.Test.NFSe.BugFixes
 
             Assert.Equal(versaoCabecalho, mensagem.SelectSingleNode("/*/Cabecalho/@Versao").Value);
             Assert.Equal(grupoOriginal, mensagem.SelectSingleNode(CaminhoComExt)?.OuterXml);
+            if (exportacao)
+            {
+                Assert.Equal("1234567890", mensagem.SelectSingleNode(CaminhoComExt + "/nFatura").InnerText);
+            }
+
             ValidarAssinaturaRps(mensagem, certificado, cadeia);
             Assert.True(ValidarAssinaturaXmlDSig(mensagem, configuracao));
             var validador = ValidarSchemaMunicipal(mensagem, schema);
@@ -118,6 +124,54 @@ namespace Unimake.DFe.Test.NFSe.BugFixes
 
             var primeiraLeitura = envio.ConteudoXMLAssinado.OuterXml;
             Assert.Equal(primeiraLeitura, envio.ConteudoXMLAssinado.OuterXml);
+        }
+
+        [Theory]
+        [Trait("DFe", "NFSe")]
+        [InlineData(CaminhoComExt + "/nFatura", "1", true)]
+        [InlineData(CaminhoComExt + "/nFatura", "12345678901234567890", true)]
+        [InlineData(CaminhoComExt + "/nFatura", "", false)]
+        [InlineData(CaminhoComExt + "/nFatura", "123456789012345678901", false)]
+        [InlineData(CaminhoComExt + "/nFatura", "12345A7890", false)]
+        [InlineData(CaminhoComExt + "/nContCambio", "1", true)]
+        [InlineData(CaminhoComExt + "/nContCambio", "12345678901234567890", true)]
+        [InlineData(CaminhoComExt + "/nContCambio", "", false)]
+        [InlineData(CaminhoComExt + "/nContCambio", "123456789012345678901", false)]
+        [InlineData(CaminhoComExt + "/nContCambio", "12345-7890", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexP", "08", true)]
+        [InlineData(CaminhoComExt + "/mecAFComexP", "09", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexP", "0", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexP", "008", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexT", "09", true)]
+        [InlineData(CaminhoComExt + "/mecAFComexT", "26", true)]
+        [InlineData(CaminhoComExt + "/mecAFComexT", "27", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexT", "0", false)]
+        [InlineData(CaminhoComExt + "/mecAFComexT", "026", false)]
+        [InlineData(CaminhoComExt + "/nDUIMP", "12345678901234", false)]
+        [InlineData(CaminhoComExt + "/nDUE", "1234567890123", false)]
+        [InlineData(CaminhoIBSCBS + "/gPgtoVinc/pgto/idTransacao", "a1", true)]
+        [InlineData(CaminhoIBSCBS + "/gPgtoVinc/pgto/idTransacao", "abcde12345abcde12345abcde12345abcde", true)]
+        [InlineData(CaminhoIBSCBS + "/gPgtoVinc/pgto/idTransacao", "abcde12345abcde12345abcde12345abcde1", false)]
+        [InlineData(CaminhoIBSCBS + "/gPgtoVinc/pgto/idTransacao", "a", false)]
+        [InlineData(CaminhoIBSCBS + "/gPgtoVinc/pgto/idTransacao", "abc-123", false)]
+        public void DeveValidarLimitesDoPacoteV029(string caminho, string valor, bool valido)
+        {
+            using var certificado = CriarCertificado();
+            var xml = CriarPedidoV2(true, true);
+            var campo = xml.SelectSingleNode(caminho);
+            campo.InnerText = valor;
+            var mensagem = new GerarNfse(xml, CriarConfiguracao(false, certificado)).ConteudoXMLAssinado;
+
+            var validador = ValidarSchemaMunicipal(mensagem, SchemaLoteV2);
+            if (valido)
+            {
+                Assert.True(validador.Success, validador.ErrorMessage);
+            }
+            else
+            {
+                Assert.False(validador.Success);
+                Assert.Contains(campo.LocalName, validador.ErrorMessage);
+            }
         }
 
         [Theory]
