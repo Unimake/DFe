@@ -3959,7 +3959,16 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private void ProcessarTotaisMonofasico(int nProd, int lenPipesRegistro)
         {
-            detalhesOficiais[nProd].VItem = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.Det>(nameof(DFeNFe.Det.VItem)), ObOp.Opcional, 15);
+            var valor = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.Det>(nameof(DFeNFe.Det.VItem)), ObOp.Opcional, 15);
+            var campos = Registro.Split('|');
+            if (valor == 0 && campos.Length > 1 && !string.IsNullOrWhiteSpace(campos[1]))
+            {
+                detalhesOficiais[nProd].VItemField = "0.00";
+            }
+            else
+            {
+                detalhesOficiais[nProd].VItem = valor;
+            }
         }
 
         private void ProcessarTotaisMonofasicoRetido(int nProd, int lenPipesRegistro)
