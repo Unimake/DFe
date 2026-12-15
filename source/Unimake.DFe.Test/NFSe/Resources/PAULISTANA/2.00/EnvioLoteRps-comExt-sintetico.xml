@@ -43,16 +43,29 @@
           <mdPrestacao>1</mdPrestacao>
           <vincPrest>0</vincPrest>
           <tpMoeda>840</tpMoeda>
+          <nFatura>1234567890</nFatura>
           <vFatura>100.00</vFatura>
-          <mecAFComexP>0</mecAFComexP>
-          <mecAFComexT>0</mecAFComexT>
+          <mecAFComexP>00</mecAFComexP>
+          <mecAFComexT>00</mecAFComexT>
           <movTempBens>0</movTempBens>
+          <nDUIMP>123456789012345</nDUIMP>
+          <nDUE>12345678901234</nDUE>
+          <nContCambio>9876543210</nContCambio>
           <vAjusteBCIBSCBSComExt>-1.25</vAjusteBCIBSCBSComExt>
         </comExt>
         <trib>
           <gIBSCBS><cClassTrib>000001</cClassTrib></gIBSCBS>
         </trib>
       </valores>
+      <gPgtoVinc>
+        <pgto>
+          <nPag>001</nPag>
+          <idTransacao>Teste123</idTransacao>
+          <tpMeioPgto>17</tpMeioPgto>
+          <CNPJReceb>12345678000100</CNPJReceb>
+          <CNPJBasePSP>12345678</CNPJBasePSP>
+        </pgto>
+      </gPgtoVinc>
     </IBSCBS>
   </RPS>
 </PedidoEnvioLoteRPS>
