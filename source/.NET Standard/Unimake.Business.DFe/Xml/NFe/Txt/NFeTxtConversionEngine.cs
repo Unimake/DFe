@@ -1925,13 +1925,26 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             var declaracoes = detalhesOficiais[nProd].Prod.DI;
             var declaracao = declaracoes[declaracoes.Count - 1];
             if (declaracao.Adi == null) declaracao.Adi = new List<DFeNFe.Adi>();
+            var campos = Registro.Split('|');
+            var numeroAdicao = this.LerInt32(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NAdicao)), ObOp.Opcional, 1, 3);
+            if (campos.Length > 1 && !string.IsNullOrWhiteSpace(campos[1]) && numeroAdicao == 0)
+            {
+                throw new InvalidOperationException("I25: nAdicao deve ser de 1 a 999 ou ficar vazio para DUImp.");
+            }
+
+            var sequencialItem = this.LerInt32(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NSeqAdic)), ObOp.Obrigatorio, 1, 5);
+            if (campos.Length > 2 && !string.IsNullOrWhiteSpace(campos[2]) && sequencialItem == 0)
+            {
+                throw new InvalidOperationException("I25: nSeqAdic deve ser de 1 a 99999.");
+            }
+
             declaracao.Adi.Add(new DFeNFe.Adi
             {
-                NAdicao = this.LerInt32(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NAdicao)), ObOp.Obrigatorio, 1, 3),
-                NSeqAdic = this.LerInt32(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NSeqAdic)), ObOp.Obrigatorio, 1, 3),
+                NAdicao = numeroAdicao,
+                NSeqAdic = sequencialItem,
                 CFabricante = this.LerString(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.CFabricante)), ObOp.Obrigatorio, 1, 60),
                 VDescDI = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.VDescDI)), ObOp.Opcional, 15),
-                NDraw = VazioParaNulo(this.LerString(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NDraw)), ObOp.Opcional, 0, 11))
+                NDraw = VazioParaNulo(this.LerString(XmlTag<DFeNFe.Adi>(nameof(DFeNFe.Adi.NDraw)), ObOp.Opcional, 0, 20))
             });
         }
 
