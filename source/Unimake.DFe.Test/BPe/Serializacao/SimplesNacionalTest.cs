@@ -142,7 +142,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             evento.InfEvento.DetEvento = new DetEventoBPe
             {
                 VersaoEvento = "1.00",
-                EvTributacaoSN = new EvTributacaoSN
+                EvTribSN = new EvTribSN
                 {
                     NProt = "135260000000001",
                     GTribItemSN = new List<GTribItemSN>
@@ -153,7 +153,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                     GTotalSN = new GTotalSN { VRBSNTot = 100 }
                 }
             };
-            var detalhe = evento.InfEvento.DetEvento.EvTributacaoSN;
+            var detalhe = evento.InfEvento.DetEvento.EvTribSN;
             if (informado)
             {
                 detalhe.GTribItemSN[0].PIBSSN = 1.2345;
@@ -168,23 +168,56 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                 detalhe.GTotalSN.VCBSSNtotPendSusp = 0;
             }
             var xml = evento.GerarXML();
-            var payload = xml.GetElementsByTagName("evTributacaoSN", NS)[0];
+            var payload = xml.DocumentElement["infEvento", NS]["detEvento", NS]["evTribSN", NS];
+            Assert.NotNull(payload);
             Assert.Equal(new[] { "descEvento", "nProt", "gTribItemSN", "gTribItemSN", "gTotalSN" }, payload.ChildNodes.Cast<XmlNode>().Select(n => n.LocalName));
             Assert.Equal(informado ? "1.2345" : null, payload["gTribItemSN"]["pIBSSN"]?.InnerText);
             Assert.Equal(informado ? "0.00" : null, payload["gTribItemSN"]["vIBSSN"]?.InnerText);
             var lido = XMLUtility.Deserializar<EventoBPe>(xml);
-            Assert.Equal(2, lido.InfEvento.DetEvento.EvTributacaoSN.GTribItemSN.Count);
-            Assert.Equal(detalhe.GTribItemSN[0].PIBSSN, lido.InfEvento.DetEvento.EvTributacaoSN.GTribItemSN[0].PIBSSN);
+            Assert.Equal(2, lido.InfEvento.DetEvento.EvTribSN.GTribItemSN.Count);
+            Assert.Equal(detalhe.GTribItemSN[0].PIBSSN, lido.InfEvento.DetEvento.EvTribSN.GTribItemSN[0].PIBSSN);
             Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
             Assert.StartsWith("ID412140", lido.InfEvento.Id);
             var isolado = new XmlDocument();
             isolado.AppendChild(isolado.ImportNode(payload, true));
             Validar(isolado, "evTributacaoSN");
+            var detalheAvulso = detalhe.GerarXML();
+            Assert.Equal("evTribSN", detalheAvulso.DocumentElement.LocalName);
+            Validar(detalheAvulso, "evTributacaoSN");
             // O envelope exige assinatura; usa-se a assinatura sintética da massa estrutural.
             var assinado = new XmlDocument();
             assinado.Load(@"..\..\..\BPe\Resources\BPe_AtualizacaoSchemas.xml");
             xml.DocumentElement.AppendChild(xml.ImportNode(assinado.DocumentElement.LastChild, true));
             Validar(xml, "eventoBPe");
+        }
+
+        [Fact]
+        [Trait("DFe", "BPe")]
+        public void TributacaoPreservaDetalhamentoNoEventoProcessadoENaConsulta()
+        {
+            var evento = XMLUtility.Deserializar<EventoBPe>(File.ReadAllText(@"..\..\..\BPe\Resources\eventoBPe-412140-tributacao-sn.xml"));
+            var processo = XMLUtility.Deserializar<ProcEventoBPe>(File.ReadAllText(@"..\..\..\BPe\Resources\procEventoBPe.xml"));
+            processo.EventoBPe = evento;
+            processo.RetEventoBPe.InfEvento.TpEvento = TipoEventoBPe.TributacaoSimplesNacional;
+
+            var xmlProcesso = processo.GerarXML();
+            var processoLido = XMLUtility.Deserializar<ProcEventoBPe>(xmlProcesso);
+            var consulta = XMLUtility.Deserializar<RetConsSitBPe>(File.ReadAllText(@"..\..\..\BPe\Resources\retConsSitBPe.xml"));
+            consulta.ProcEventoBPe = new List<ProcEventoBPe> { processoLido };
+
+            var xmlConsulta = consulta.GerarXML();
+            var consultaLida = XMLUtility.Deserializar<RetConsSitBPe>(xmlConsulta);
+            var detalheOriginal = evento.InfEvento.DetEvento.EvTribSN;
+            var detalheLido = Assert.Single(consultaLida.ProcEventoBPe).EventoBPe.InfEvento.DetEvento.EvTribSN;
+            Assert.Equal(detalheOriginal.GerarXML().InnerText, detalheLido.GerarXML().InnerText);
+
+            var processoNaConsulta = xmlConsulta.DocumentElement["procEventoBPe", NS];
+            foreach (var raiz in new[] { xmlProcesso.DocumentElement, processoNaConsulta })
+            {
+                var detalhe = raiz["eventoBPe", NS]["infEvento", NS]["detEvento", NS]["evTribSN", NS];
+                Assert.NotNull(detalhe);
+                Assert.Equal(detalheOriginal.GerarXML().InnerText, detalhe.InnerText);
+            }
         }
 
         [Fact]

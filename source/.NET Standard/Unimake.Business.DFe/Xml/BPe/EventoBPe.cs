@@ -185,8 +185,8 @@ namespace Unimake.Business.DFe.Xml.BPe
         public EvCancVincPgto EvCancVincPgto { get; set; }
 
         /// <summary>Evento de tributação do Simples Nacional.</summary>
-        [XmlElement("evTributacaoSN")]
-        public EvTributacaoSN EvTributacaoSN { get; set; }
+        [XmlElement("evTribSN")]
+        public EvTribSN EvTribSN { get; set; }
 
         /// <summary>Evento de cancelamento da tributação do Simples Nacional.</summary>
         [XmlElement("evCancTribSN")]
@@ -471,12 +471,12 @@ namespace Unimake.Business.DFe.Xml.BPe
     /// <summary>Tributacao do Simples Nacional</summary>
 #if INTEROP
     [ClassInterface(ClassInterfaceType.AutoDual)]
-    [ProgId("Unimake.Business.DFe.Xml.BPe.EvTributacaoSN")]
+    [ProgId("Unimake.Business.DFe.Xml.BPe.EvTribSN")]
     [ComVisible(true)]
 #endif
     [Serializable()]
-    [XmlRoot("evTributacaoSN", Namespace = "http://www.portalfiscal.inf.br/bpe", IsNullable = false)]
-    public class EvTributacaoSN : XMLBase
+    [XmlRoot("evTribSN", Namespace = "http://www.portalfiscal.inf.br/bpe", IsNullable = false)]
+    public class EvTribSN : XMLBase
     {
         /// <summary>Descrição do evento.</summary>
         [XmlElement("descEvento")]
