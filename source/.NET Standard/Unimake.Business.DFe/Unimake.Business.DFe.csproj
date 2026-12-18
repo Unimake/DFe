@@ -765,6 +765,8 @@
 		<None Remove="Xml\Schemas\BPe\DFeTiposBasicos_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evAlteracaoPoltrona_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evCancBPe_v1.00.xsd" />
+		<None Remove="Xml\Schemas\BPe\evCancConfirmacaoEmb_v1.00.xsd" />
+		<None Remove="Xml\Schemas\BPe\evConfirmacaoEmb_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evCancVincPgto_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evCancTributacaoSN_v1.00.xsd" />
 		<None Remove="Xml\Schemas\BPe\evTributacaoSN_v1.00.xsd" />
@@ -2455,6 +2457,8 @@
 		<EmbeddedResource Include="Xml\Schemas\BPe\DFeTiposBasicos_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evAlteracaoPoltrona_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evCancBPe_v1.00.xsd" />
+		<EmbeddedResource Include="Xml\Schemas\BPe\evCancConfirmacaoEmb_v1.00.xsd" />
+		<EmbeddedResource Include="Xml\Schemas\BPe\evConfirmacaoEmb_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evCancVincPgto_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evCancTributacaoSN_v1.00.xsd" />
 		<EmbeddedResource Include="Xml\Schemas\BPe\evTributacaoSN_v1.00.xsd" />

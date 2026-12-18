@@ -20917,6 +20917,14 @@ namespace Unimake.Business.DFe.Servicos
         [XmlEnum("110117")]
         ExcessoBagagem = 110117,
 
+        /// <summary>110130 - Confirmação do embarque.</summary>
+        [XmlEnum("110130")]
+        ConfirmacaoEmbarque = 110130,
+
+        /// <summary>110131 - Cancelamento da confirmação do embarque.</summary>
+        [XmlEnum("110131")]
+        CancelamentoConfirmacaoEmbarque = 110131,
+
         /// <summary>
         /// 110300 - Vinculacao do pagamento
         /// </summary>
@@ -20940,6 +20948,30 @@ namespace Unimake.Business.DFe.Servicos
         /// <summary>112140 - Fornecimento não realizado.</summary>
         [XmlEnum("112140")]
         FornecimentoNaoRealizado = 112140
+    }
+
+    /// <summary>Descrições aceitas para a confirmação do embarque do BP-e.</summary>
+    public enum DescricaoConfirmacaoEmbarqueBPe
+    {
+        /// <summary>Confirmação do Embarque.</summary>
+        [XmlEnum("Confirmação do Embarque")]
+        ComAcentos = 0,
+
+        /// <summary>Confirmacao do Embarque.</summary>
+        [XmlEnum("Confirmacao do Embarque")]
+        SemAcentos = 1
+    }
+
+    /// <summary>Descrições aceitas para o cancelamento da confirmação do embarque do BP-e.</summary>
+    public enum DescricaoCancelamentoConfirmacaoEmbarqueBPe
+    {
+        /// <summary>Cancelamento da Confirmação do Embarque.</summary>
+        [XmlEnum("Cancelamento da Confirmação do Embarque")]
+        ComAcentos = 0,
+
+        /// <summary>Cancelamento da Confirmacao do Embarque.</summary>
+        [XmlEnum("Cancelamento da Confirmacao do Embarque")]
+        SemAcentos = 1
     }
 
     /// <summary>Indicador de BP-e de fornecimento.</summary>

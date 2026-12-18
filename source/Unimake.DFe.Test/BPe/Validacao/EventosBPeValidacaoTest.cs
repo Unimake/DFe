@@ -13,10 +13,16 @@ namespace Unimake.DFe.Test.BPe.Validacao
         private static XmlDocument LerEvento(string codigo)
         {
             var xml = new XmlDocument();
-            var arquivo = codigo == "412140" ? "eventoBPe-412140-tributacao-sn.xml"
-                : codigo == "412141" ? "eventoBPe-412141-canc-tributacao-sn.xml"
-                : codigo == "112140" ? "eventoBPe-112140-fornecimento-nao-realizado.xml"
-                : "eventoBPe-110301-canc-vinc-pgto.xml";
+            var arquivo = codigo switch
+            {
+                "110130" => "eventoBPe-110130-confirmacao-embarque.xml",
+                "110131" => "eventoBPe-110131-cancelamento-confirmacao-embarque.xml",
+                "110301" => "eventoBPe-110301-canc-vinc-pgto.xml",
+                "112140" => "eventoBPe-112140-fornecimento-nao-realizado.xml",
+                "412140" => "eventoBPe-412140-tributacao-sn.xml",
+                "412141" => "eventoBPe-412141-canc-tributacao-sn.xml",
+                _ => throw new ArgumentOutOfRangeException(nameof(codigo))
+            };
             xml.Load(System.IO.Path.Combine(@"..\..\..\BPe\Resources", arquivo));
             return xml;
         }
@@ -50,6 +56,8 @@ namespace Unimake.DFe.Test.BPe.Validacao
         [InlineData("412141")]
         [InlineData("110301")]
         [InlineData("112140")]
+        [InlineData("110130")]
+        [InlineData("110131")]
         public void DeveValidarEventoPeloCatalogoCentralizado(string codigo)
         {
             var xml = LerEvento(codigo);
@@ -65,6 +73,8 @@ namespace Unimake.DFe.Test.BPe.Validacao
         [InlineData("412140")]
         [InlineData("412141")]
         [InlineData("112140")]
+        [InlineData("110130")]
+        [InlineData("110131")]
         public void DeveRejeitarPayloadInvalidoPeloSchemaEspecifico(string codigo)
         {
             var xml = LerEvento(codigo);

@@ -195,6 +195,208 @@ namespace Unimake.Business.DFe.Xml.BPe
         /// <summary>Evento de fornecimento não realizado.</summary>
         [XmlElement("evFornNaoRealizBPe")]
         public EvFornNaoRealizBPe EvFornNaoRealizBPe { get; set; }
+
+        /// <summary>Evento de confirmação do embarque.</summary>
+        [XmlElement("evConfirmacaoEmbarque")]
+        public EvConfirmacaoEmbarque EvConfirmacaoEmbarque { get; set; }
+
+        /// <summary>Evento de cancelamento da confirmação do embarque.</summary>
+        [XmlElement("evCancConfirmacaoEmb")]
+        public EvCancConfirmacaoEmb EvCancConfirmacaoEmb { get; set; }
+    }
+
+    /// <summary>Detalhamento do evento de confirmação do embarque do BP-e.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.BPe.EvConfirmacaoEmbarque")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlRoot("evConfirmacaoEmbarque", Namespace = "http://www.portalfiscal.inf.br/bpe", IsNullable = false)]
+    public class EvConfirmacaoEmbarque : XMLBase
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento")]
+        public DescricaoConfirmacaoEmbarqueBPe DescEvento { get; set; } = DescricaoConfirmacaoEmbarqueBPe.SemAcentos;
+
+        /// <summary>Número do protocolo de autorização do BP-e.</summary>
+        [XmlElement("nProt")]
+        public string NProt { get; set; }
+
+#if INTEROP
+        private DateTimeOffset _dhEmbarque;
+#endif
+
+        /// <summary>Data e hora do embarque. Em INTEROP, datas sem indicação de fuso são interpretadas em UTC.</summary>
+        [XmlIgnore]
+#if INTEROP
+        public DateTime DhEmbarque
+        {
+            get => _dhEmbarque.UtcDateTime;
+            set => _dhEmbarque = new DateTimeOffset(value.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+                : value.ToUniversalTime());
+        }
+#else
+        public DateTimeOffset DhEmbarque { get; set; }
+#endif
+
+        /// <summary>Data e hora do embarque com fuso horário no XML.</summary>
+        [XmlElement("dhEmbarque")]
+        public string DhEmbarqueField
+        {
+#if INTEROP
+            get => _dhEmbarque.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+            set => _dhEmbarque = DateTimeOffset.ParseExact(value, "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+#else
+            get => DhEmbarque.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+            set => DhEmbarque = DateTimeOffset.ParseExact(value, "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+#endif
+        }
+
+        /// <summary>Valores e tributação na data do embarque.</summary>
+        [XmlElement("gIBSCBS")]
+        public GIBSCBSConfirmacaoEmbarque GIBSCBS { get; set; }
+    }
+
+    /// <summary>Valores e tributação na data da confirmação do embarque.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.BPe.GIBSCBSConfirmacaoEmbarque")]
+    [ComVisible(true)]
+#endif
+    public class GIBSCBSConfirmacaoEmbarque
+    {
+        /// <summary>Valor total do BP-e.</summary>
+        [XmlIgnore]
+        public double VBP { get; set; }
+
+        /// <summary>Valor total do BP-e no XML.</summary>
+        [XmlElement("vBP")]
+        public string VBPField
+        {
+            get => BPeFormat.Format2(VBP);
+            set => VBP = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor da base de cálculo.</summary>
+        [XmlIgnore]
+        public double VBC { get; set; }
+
+        /// <summary>Valor da base de cálculo no XML.</summary>
+        [XmlElement("vBC")]
+        public string VBCField
+        {
+            get => BPeFormat.Format2(VBC);
+            set => VBC = Converter.ToDouble(value);
+        }
+
+        /// <summary>Alíquota do IBS da UF.</summary>
+        [XmlIgnore]
+        public double PIBSUF { get; set; }
+
+        /// <summary>Alíquota do IBS da UF no XML.</summary>
+        [XmlElement("pIBSUF")]
+        public string PIBSUFField
+        {
+            get => PIBSUF.ToString("0.00##", CultureInfo.InvariantCulture);
+            set => PIBSUF = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor do IBS da UF.</summary>
+        [XmlIgnore]
+        public double VIBSUF { get; set; }
+
+        /// <summary>Valor do IBS da UF no XML.</summary>
+        [XmlElement("vIBSUF")]
+        public string VIBSUFField
+        {
+            get => BPeFormat.Format2(VIBSUF);
+            set => VIBSUF = Converter.ToDouble(value);
+        }
+
+        /// <summary>Alíquota do IBS do município.</summary>
+        [XmlIgnore]
+        public double PIBSMun { get; set; }
+
+        /// <summary>Alíquota do IBS do município no XML.</summary>
+        [XmlElement("pIBSMun")]
+        public string PIBSMunField
+        {
+            get => PIBSMun.ToString("0.00##", CultureInfo.InvariantCulture);
+            set => PIBSMun = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor do IBS do município.</summary>
+        [XmlIgnore]
+        public double VIBSMun { get; set; }
+
+        /// <summary>Valor do IBS do município no XML.</summary>
+        [XmlElement("vIBSMun")]
+        public string VIBSMunField
+        {
+            get => BPeFormat.Format2(VIBSMun);
+            set => VIBSMun = Converter.ToDouble(value);
+        }
+
+        /// <summary>Alíquota da CBS.</summary>
+        [XmlIgnore]
+        public double PCBS { get; set; }
+
+        /// <summary>Alíquota da CBS no XML.</summary>
+        [XmlElement("pCBS")]
+        public string PCBSField
+        {
+            get => PCBS.ToString("0.00##", CultureInfo.InvariantCulture);
+            set => PCBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor da CBS.</summary>
+        [XmlIgnore]
+        public double VCBS { get; set; }
+
+        /// <summary>Valor da CBS no XML.</summary>
+        [XmlElement("vCBS")]
+        public string VCBSField
+        {
+            get => BPeFormat.Format2(VCBS);
+            set => VCBS = Converter.ToDouble(value);
+        }
+
+        /// <summary>Valor total do documento fiscal com IBS e CBS.</summary>
+        [XmlIgnore]
+        public double VTotDFe { get; set; }
+
+        /// <summary>Valor total do documento fiscal com IBS e CBS no XML.</summary>
+        [XmlElement("vTotDFe")]
+        public string VTotDFeField
+        {
+            get => BPeFormat.Format2(VTotDFe);
+            set => VTotDFe = Converter.ToDouble(value);
+        }
+    }
+
+    /// <summary>Detalhamento do evento de cancelamento da confirmação do embarque do BP-e.</summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.BPe.EvCancConfirmacaoEmb")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlRoot("evCancConfirmacaoEmb", Namespace = "http://www.portalfiscal.inf.br/bpe", IsNullable = false)]
+    public class EvCancConfirmacaoEmb : XMLBase
+    {
+        /// <summary>Descrição do evento.</summary>
+        [XmlElement("descEvento")]
+        public DescricaoCancelamentoConfirmacaoEmbarqueBPe DescEvento { get; set; } = DescricaoCancelamentoConfirmacaoEmbarqueBPe.SemAcentos;
+
+        /// <summary>Número do protocolo de autorização do BP-e.</summary>
+        [XmlElement("nProt")]
+        public string NProt { get; set; }
+
+        /// <summary>Número do protocolo de autorização da confirmação do embarque cancelada.</summary>
+        [XmlElement("nProtConfirmacaoEmb")]
+        public string NProtConfirmacaoEmb { get; set; }
     }
 
     /// <summary>

@@ -3173,6 +3173,16 @@
 					<SchemaArquivoEspecifico>evExcessoBagagem_v1.00.xsd</SchemaArquivoEspecifico>
 				</Tipo>
 				<Tipo>
+					<ID>110130</ID>
+					<SchemaArquivo>eventoBPe_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>evConfirmacaoEmb_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
+					<ID>110131</ID>
+					<SchemaArquivo>eventoBPe_v1.00.xsd</SchemaArquivo>
+					<SchemaArquivoEspecifico>evCancConfirmacaoEmb_v1.00.xsd</SchemaArquivoEspecifico>
+				</Tipo>
+				<Tipo>
 					<ID>110300</ID>
 					<SchemaArquivo>eventoBPe_v1.00.xsd</SchemaArquivo>
 					<SchemaArquivoEspecifico>evVincPgto_v1.00.xsd</SchemaArquivoEspecifico>
