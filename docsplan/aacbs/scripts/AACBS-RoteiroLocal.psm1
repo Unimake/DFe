@@ -8,6 +8,7 @@ $script:States = @('AberturaIniciada', 'AberturaAmbigua', 'AberturaRejeitada', '
 $script:ProtectedTextPrefix = 'aacbs-dpapi-utf8-v1:'
 $script:Utf8 = [Text.UTF8Encoding]::new($false, $true)
 $script:LoadedDll = $null
+if ($PSVersionTable.PSEdition -ceq 'Desktop') { Add-Type -AssemblyName System.Security -ErrorAction Stop }
 
 . (Join-Path $PSScriptRoot 'AACBS-AcessoLocal.ps1')
 
@@ -16,10 +17,19 @@ function Assert-RealEnvironment($Metadata) {
         throw 'Os testes reais AACBS estao desabilitados na configuracao local.'
     }
     if ($Metadata.ambiente -ceq 'ProducaoRestrita') {
-        throw 'Producao Restrita bloqueada neste roteiro real legado. As rotas estao publicadas, mas o roteiro e seus contextos de retomada ainda exigem adaptacao e nova autorizacao do DEV antes de qualquer request.'
+        if ($Metadata.permitirProducao) { throw 'Producao Restrita nao pode habilitar producao implicitamente.' }
+        return
     }
     if ($Metadata.ambiente -cne 'ProducaoBeta' -or -not $Metadata.permitirProducao) {
         throw 'Producao exige selecao e habilitacao explicitas na configuracao local.'
+    }
+}
+
+function Get-RoteiroEnvironment($Metadata) {
+    switch -CaseSensitive ($Metadata.ambiente) {
+        'ProducaoRestrita' { return 'Homologacao' }
+        'ProducaoBeta' { return 'Producao' }
+        default { throw 'Ambiente AACBS desconhecido; nenhum transporte autorizado.' }
     }
 }
 
@@ -96,7 +106,9 @@ function Read-ProtectedText([string]$Path) {
     }
     else {
         # O formato anterior usava ConvertFrom-SecureString com DPAPI e hex.
-        $cipher = [Convert]::FromHexString($encoded)
+        if ($encoded.Length % 2 -ne 0 -or $encoded -cnotmatch '\A[0-9A-Fa-f]+\z') { throw 'Estado cifrado legado invalido.' }
+        $cipher = [byte[]]::new($encoded.Length / 2)
+        for ($i = 0; $i -lt $cipher.Length; $i++) { $cipher[$i] = [Convert]::ToByte($encoded.Substring($i * 2, 2), 16) }
         $encoding = [Text.UnicodeEncoding]::new($false, $false, $true)
     }
     $clear = [Security.Cryptography.ProtectedData]::Unprotect($cipher, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
@@ -111,7 +123,7 @@ function Save-LocalState($Context) {
 function Read-LocalState([string]$Path) {
     Assert-OrdinaryPath $Path
     if (-not (Test-Path -LiteralPath $Path)) { return New-LocalState }
-    $state = ConvertFrom-Json -InputObject (Read-ProtectedText $Path) -DateKind String
+    $state = ConvertFrom-AccessJson (Read-ProtectedText $Path)
     # A integridade DPAPI e verificada na leitura. Um formato desconhecido bloqueia
     # a retomada e nao pode zerar silenciosamente os contadores de tentativas.
     $now = Get-Now
@@ -132,7 +144,7 @@ function Read-LocalState([string]$Path) {
             $run.Credential -cnotmatch '\A[0-9a-f]{64}\z' -or
             -not (($run.Stage -ceq 'AACBS-003' -and $run.Api -ceq 'Debitos') -or
                 ($run.Stage -ceq 'AACBS-004' -and $run.Api -cin @('Creditos', 'Pagamentos', 'Recolhimentos'))) -or
-            $run.Environment -cne 'ProducaoBeta' -or
+            $run.Environment -cnotin @('ProducaoBeta', 'ProducaoRestrita') -or
             $run.Phase -cnotin $script:States -or -not (Test-Integer $run.Opened 1 $now) -or
             -not (Test-Integer $run.Polls 0 120) -or -not (Test-Integer $run.LastPoll 0 $now) -or
             -not (Test-Integer $run.LinkAt 0 $now) -or -not (Test-Integer $run.DownloadAt 0 $now) -or
@@ -159,7 +171,7 @@ function Get-ContractFailure($Failure, [string]$Operation) {
     $current = $Failure
     while ($null -ne $current) {
         if ($current -is [FormatException] -and
-            $current.Message -cmatch '\AAACBS (Autenticar|ConsultarDebitos|ConsultarCreditos|ConsultarPagamentos|ConsultarRecolhimentos|ConsultarSituacaoSolicitacao|ConsultarLinkDownload|BaixarArquivoRetorno|GerarDarfAdquirente|GerarDarfContribuinte)(?: \((?:DEBITOS|CREDITOS|PAGAMENTOS|RECOLHIMENTOS)\))?: resposta incompatível com o contrato em (\$(?:\.[A-Za-z][A-Za-z0-9_]*(?:\[\])?)*)\.\z') {
+            $current.Message -cmatch '\AAACBS (Autenticar|ConsultarDebitos|ConsultarCreditos|ConsultarPagamentos|ConsultarRecolhimentos|GerarDarfAdquirente|GerarDarfContribuinte|ConsultarSituacaoSolicitacao|ConsultarLinkDownload|BaixarArquivoRetorno)(?: \((?:DEBITOS|CREDITOS|PAGAMENTOS|RECOLHIMENTOS)\))?: resposta incompat\u00EDvel com o contrato em (\$(?:\.[A-Za-z][A-Za-z0-9_]*(?:\[\])?)*)\.\z') {
             if ($Matches[1] -ceq $Operation -or $Matches[1] -ceq 'Autenticar') {
                 return @{ Operation = $Matches[1]; Path = $Matches[2] }
             }
@@ -176,18 +188,12 @@ function Get-LocalToken($Context, [long]$Now, [scriptblock]$Authenticate) {
     if ($cached.Count -eq 1) { return $cached[0].Value }
     if ($cached.Count -gt 1) { throw 'Cache de autenticacao AACBS inconsistente.' }
 
-    $state.AuthAttempts = @($state.AuthAttempts | Where-Object { $_ -gt ($Now - $script:Hour) })
-    if ($state.AuthBlockedUntil -gt $Now -or $state.AuthAttempts.Count -ge 2) {
-        throw 'Orcamento local de autenticacao AACBS esgotado. Aguarde a janela movel.'
-    }
-    $state.AuthAttempts += $Now
+    # Campos legados permanecem legiveis; o historico nao impoe quota ou cooldown.
+    $state.AuthBlockedUntil = 0L
+    $state.AuthAttempts = @(@($state.AuthAttempts) + $Now | Select-Object -Last 2)
     Save-LocalState $Context
 
     $issued = & $Authenticate $Context
-    if ($issued.Http -eq 429) {
-        $state.AuthBlockedUntil = $Now + $script:Hour
-        Save-LocalState $Context
-    }
     if ($issued.Http -ne 200 -or $null -eq $issued.Result -or
         [string]::IsNullOrWhiteSpace($issued.Result.AccessToken) -or $issued.Result.TokenType -ine 'Bearer') {
         throw 'A autenticacao AACBS nao forneceu token utilizavel.'
@@ -223,12 +229,8 @@ function Get-Run($Context, [bool]$NewRun, [long]$Now) {
             throw "Existe uma solicitacao de $($family.ToLowerInvariant()) que precisa ser retomada ou reconciliada."
         }
     }
-    # Janela movel para nao presumir o fuso adotado pela Receita. O limite e por
-    # credencial e API, inclusive para outra empresa representada.
-    $recent = @($Context.State.Runs | Where-Object { $_.Api -ceq $family -and $_.Opened -gt ($Now - $script:Day) })
-    if ($recent.Count -ge $Context.Metadata.limiteAberturasPorApiPorDia) {
-        throw "Orcamento local diario de abertura de $($family.ToLowerInvariant()) esgotado."
-    }
+    # Limites remotos pertencem a Receita; a protecao acima impede duplicar
+    # uma abertura pendente/ambigua, sem impor quota diaria local.
     return $null
 }
 
@@ -265,6 +267,11 @@ function Import-AACBSAssembly([string]$Path, [string]$Family = 'Debitos') {
             return $script:LoadedDll
         }
 
+        if ($PSVersionTable.PSEdition -ceq 'Desktop') {
+            $loadContext = $null
+            $assembly = [Reflection.Assembly]::LoadFrom($dll.FullName)
+        }
+        else {
         if (-not ('Unimake.AACBS.LocalAssemblyLoadContext' -as [type])) {
             Add-Type -TypeDefinition @'
 using System.IO;
@@ -295,6 +302,7 @@ namespace Unimake.AACBS
         # As dependencias do build ficam isoladas das versoes usadas pelo PowerShell.
         $loadContext = [Unimake.AACBS.LocalAssemblyLoadContext]::new($dll.DirectoryName)
         $assembly = $loadContext.LoadFromAssemblyPath($dll.FullName)
+        }
         $types = @{}
         $configurationType = $assembly.GetType('Unimake.Business.DFe.Servicos.Configuracao', $true)
         if ($null -eq $configurationType.GetProperty('AACBSToken')) { throw 'Contrato AACBS ausente.' }
@@ -320,7 +328,7 @@ function Invoke-DllCall($Context, [string]$Operation, [hashtable]$Fields, [strin
     $service = $null
     try {
         $configuration = [Activator]::CreateInstance($Context.Dll.Configuration)
-        $configuration.TipoAmbiente = 'Producao'
+        $configuration.TipoAmbiente = Get-RoteiroEnvironment $Context.Metadata
         $configuration.HasProxy = $false
         $configuration.UsaCertificadoDigital = $false
         if ($Operation -eq 'Autenticar') {
@@ -373,7 +381,7 @@ function Assert-DownloadWindow($Context, $Run, [long]$Now) {
     }
 }
 
-function Invoke-Query($Context, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWait = $false) {
+function Invoke-Query($Context, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWait = $false, [bool]$OpeningOnly = $false) {
     $family = Get-QueryFamily $Context
     $operation = 'Consultar' + $family
     $run = Get-Run $Context $NewRun (Get-Now)
@@ -391,11 +399,19 @@ function Invoke-Query($Context, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWai
         }
         else { $run.Phase = 'AberturaAmbigua' }
         Save-LocalState $Context
+        if ($null -ne $opened.Result -and $null -ne $opened.Result.PSObject.Properties['CodigoErro'] -and $opened.Result.CodigoErro -cin @('NAO_AUTORIZADO', 'REQUISICAO_INVALIDA', 'ERRO_INTERNO')) {
+            Write-Observation $Context $operation ([string]$opened.Result.CodigoErro) $opened.Http
+        }
         $rejected = Test-AuthorizationFailure $Context $opened $token
         if ($rejected -or $run.Phase -ne 'ComTiquete') {
             Write-Observation $Context $operation $run.Phase $opened.Http
             throw "Abertura de $($family.ToLowerInvariant()) interrompida. O resultado e o orcamento permanecem no journal cifrado."
         }
+    }
+
+    if ($OpeningOnly) {
+        Write-Observation $Context $operation $run.Phase $run.LastHttp
+        return
     }
 
     while ($run.Phase -eq 'ComTiquete') {
@@ -501,16 +517,19 @@ function Invoke-Query($Context, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWai
     Write-Observation $Context 'BaixarArquivoRetorno' 'Finalizada' $downloaded.Http
 }
 
-function Invoke-AACBSLocal([string]$Repository, [ValidateSet('Verificar', 'Autenticar', 'Debitos', 'Creditos', 'Pagamentos', 'Recolhimentos')][string]$Action, [string]$Dll, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWait = $false) {
+function Invoke-AACBSLocal([string]$Repository, [ValidateSet('Verificar', 'Autenticar', 'Debitos', 'Creditos', 'Pagamentos', 'Recolhimentos')][string]$Action, [string]$Dll, [bool]$NewRun, [bool]$KeepFinalXml, [bool]$NoWait = $false, [bool]$RestrictedDebits = $false, [bool]$OpeningOnly = $false) {
     if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'O roteiro AACBS exige Windows para usar DPAPI.' }
     $local = Get-LocalDirectory $Repository
     $access = Read-LocalAccess $local
     if ($Action -eq 'Verificar') {
         Write-Observation $access 'AcessoLocal' 'Verificado'
         if ($access.Metadata.ambiente -eq 'ProducaoRestrita') {
-            Write-Observation $access 'AcessoReal' 'RotaOficialPendente'
+            Write-Observation $access 'AcessoReal' 'RotaOficialPublicada'
         }
         return
+    }
+    if ($RestrictedDebits -and ($Action -cne 'Debitos' -or $access.Metadata.ambiente -cne 'ProducaoRestrita')) {
+        throw 'A liberacao PRR deste roteiro permite somente debitos em Producao Restrita.'
     }
     Assert-RealEnvironment $access.Metadata
     $family = switch ($Action) {
@@ -549,7 +568,7 @@ function Invoke-AACBSLocal([string]$Repository, [ValidateSet('Verificar', 'Auten
                 Write-Observation $access 'Autenticar' 'TokenDisponivel'
                 return
             }
-            Invoke-Query $access $NewRun $KeepFinalXml $NoWait
+            Invoke-Query $access $NewRun $KeepFinalXml $NoWait $OpeningOnly
         }
         finally {
             if ($locked) { $mutex.ReleaseMutex() }

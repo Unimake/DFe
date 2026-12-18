@@ -106,7 +106,8 @@ function Invoke-AACBSOffline([string]$Dll) {
     }
     $credential = [pscredential]::new('client-sintetico', (ConvertTo-SecureString 'segredo-sintetico +:%' -AsPlainText -Force))
     Assert-LocalMetadata $metadata $credential
-    Assert-OfflineFailure { Assert-RealEnvironment $metadata } 'Producao Restrita bloqueada neste roteiro real legado.*' 'roteiro-real-prr-pendente'
+    Assert-RealEnvironment $metadata
+    Assert-OfflineCondition ((Get-RoteiroEnvironment $metadata) -ceq 'Homologacao') 'roteiro-prr-homologacao'
     foreach ($case in @(
         @{ Field = 'cnpjMatriz'; Value = ('0000000000010' + [char]0x0660) },
         @{ Field = 'ambiente'; Value = 'producaoRestrita' },
@@ -130,6 +131,7 @@ function Invoke-AACBSOffline([string]$Dll) {
     $metadata.permitirProducao = $true
     Assert-LocalMetadata $metadata $credential
     Assert-RealEnvironment $metadata
+    Assert-OfflineCondition ((Get-RoteiroEnvironment $metadata) -ceq 'Producao') 'roteiro-producao-explicita'
     $metadata.habilitarTestesReais = $false
     Assert-OfflineFailure { Assert-RealEnvironment $metadata } 'Os testes reais AACBS estao desabilitados*' 'testes-desabilitados'
     $metadata.habilitarTestesReais = $true
@@ -171,11 +173,37 @@ function Invoke-AACBSOffline([string]$Dll) {
         $context.TokenScope = Get-Identity @('emissor-sintetico', 'cliente', 'revisao-2')
         Assert-OfflineFailure { Get-LocalToken $context $now { throw 'Timeout controlado.' } } 'Timeout controlado.' 'segunda-tentativa-reservada'
         $context.State = Read-LocalState $context.Path
-        Assert-OfflineFailure { Get-LocalToken $context $now { throw 'Emissao indevida no teste offline.' } } 'Orcamento local de autenticacao AACBS esgotado.*' 'limite-apos-reinicio-e-rotacao'
-        $windowLater = $now + $script:Hour
-        Assert-OfflineFailure { Get-LocalToken $context $windowLater { return @{ Http = 429; Result = $null } } } 'A autenticacao AACBS nao forneceu token*' 'http-429'
-        Assert-OfflineFailure { Get-LocalToken $context $windowLater { throw 'Emissao indevida no teste offline.' } } 'Orcamento local de autenticacao AACBS esgotado.*' 'http-429-bloqueia-emissao'
+        $context.AuthCalls = 0
+        $context.State.AuthBlockedUntil = $now + $script:Hour
+        Save-LocalState $context
+        $context.State = Read-LocalState $context.Path
+        Assert-OfflineFailure { Get-LocalToken $context $now {
+            param($context)
+            $context.AuthCalls++
+            return @{ Http = 429; Result = $null }
+        } } 'A autenticacao AACBS nao forneceu token*' '429-remoto-sem-bloqueio-legado'
+        Assert-OfflineCondition ($context.AuthCalls -eq 1 -and $context.State.AuthBlockedUntil -eq 0) '429-sem-repeticao-automatica-ou-cooldown'
+        $context.State = Read-LocalState $context.Path
+        $token = Get-LocalToken $context $now { param($context) $context.AuthCalls++; return $issued }
+        Assert-OfflineCondition ($context.AuthCalls -eq 2 -and $token -ceq $issued.Result.AccessToken) 'nova-execucao-explicita-sem-espera'
+        $token = Get-LocalToken $context $now { throw 'Emissao indevida com token em cache.' }
+        Assert-OfflineCondition ($context.AuthCalls -eq 2 -and $token -ceq $issued.Result.AccessToken) 'cache-preservado-sem-quota-local'
 
+        $context.State = New-LocalState
+        $context.Calls = @()
+        $context.State.Tokens += [pscustomobject]@{ Key = $context.TokenScope; Value = 'token-abertura-sintetico'; UsableUntil = (Get-Now) + 600000 }
+        $context.Dispatch = {
+            param($context, $operation, $fields, $token)
+            $context.Calls += $operation
+            if ($operation -cne 'ConsultarDebitos') { throw 'Operacao adicional indevida no teste de abertura.' }
+            return @{ Http = 201; Result = [pscustomobject]@{ TiqueteSolicitacao = 'TIQUETE-SINTETICO-ABERTURA'; CodigoErro = $null } }
+        }
+        Invoke-Query $context $false $false $true $true
+        Assert-OfflineCondition ($context.Calls.Count -eq 1 -and $context.Calls[0] -ceq 'ConsultarDebitos') 'somente-abertura-sem-acompanhamento'
+        Invoke-Query $context $false $false $true $true
+        Assert-OfflineCondition ($context.Calls.Count -eq 1) 'somente-abertura-retoma-sem-repetir'
+
+        $context.Calls = @()
         $context.State = New-LocalState
         $longToken = 'x' * 70000
         $context.State.Tokens += [pscustomobject]@{ Key = $context.TokenScope; Value = $longToken; UsableUntil = $now + 10000 }
@@ -197,7 +225,7 @@ function Invoke-AACBSOffline([string]$Dll) {
         $context.State = Read-LocalState $context.Path
         Assert-OfflineFailure { Get-Run $context $true ($now + 2 * $script:Day) } 'Abertura de debitos sem resultado confirmado.*' 'post-ambiguo-apos-virada'
         $context.RunScope = Get-Identity @('outra-empresa-sintetica', 'Debitos')
-        Assert-OfflineFailure { Get-Run $context $false $now } 'Orcamento local diario de abertura de debitos esgotado.' 'limite-diario-compartilhado'
+        Assert-OfflineCondition ($null -eq (Get-Run $context $false $now)) 'sem-quota-diaria-para-outro-contexto'
 
         $context.State = New-LocalState
         $run = Start-Run $context $now

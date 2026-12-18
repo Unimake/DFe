@@ -130,7 +130,7 @@ function Test-OfflineAACBS004($Metadata) {
             $before = $context.Calls.Count
             Invoke-Query $context $false $false $true
             Assert-OfflineCondition ($context.Calls.Count -eq $before) '004-finalizada-sem-request-extra'
-            Assert-OfflineFailure { Get-Run $context $true (Get-Now) } 'Orcamento local diario de abertura*esgotado.' '004-cota-por-api'
+            Assert-OfflineCondition ($null -eq (Get-Run $context $true (Get-Now))) '004-nova-abertura-explicita-sem-quota-local'
         }
         Assert-OfflineCondition ($context.State.Runs.Count -eq 4) '004-journal-preserva-familias-e-legado'
         Assert-OfflineCondition (@($context.Calls | Where-Object { $_ -ceq 'Autenticar' }).Count -eq 1) '004-cache-comum-sem-reemissao'

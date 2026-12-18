@@ -28,7 +28,10 @@ param(
     [switch]$NovaSolicitacao,
 
     [Parameter(ParameterSetName = 'Debitos')]
-    [switch]$GuardarXmlFinal
+    [switch]$GuardarXmlFinal,
+
+    [Parameter(ParameterSetName = 'Debitos')]
+    [switch]$SomenteAbertura
 )
 
 Set-StrictMode -Version Latest
@@ -53,4 +56,4 @@ if (-not $RepositorioLocal) {
     }
     $RepositorioLocal = $Matches[1]
 }
-Invoke-AACBSLocal $RepositorioLocal $action $Dll $NovaSolicitacao.IsPresent $GuardarXmlFinal.IsPresent
+Invoke-AACBSLocal $RepositorioLocal $action $Dll $NovaSolicitacao.IsPresent $GuardarXmlFinal.IsPresent -OpeningOnly $SomenteAbertura.IsPresent
