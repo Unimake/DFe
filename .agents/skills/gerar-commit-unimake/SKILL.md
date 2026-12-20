@@ -1,22 +1,19 @@
 ---
 name: gerar-commit-unimake
-description: Analisa somente alterações Git pendentes produzidas pela sessão atual do Codex e gera mensagens em português do Brasil integralmente compatíveis com Conventional Commits 1.0.0, exigindo que o usuário informe o ticket usado como footer. Usar quando o usuário pedir mensagens, textos ou sugestões de commit para o trabalho realizado neste chat. Apenas inspeciona e devolve textos prontos para copiar; nunca executa commit nem modifica o repositório.
+description: Gera mensagens Conventional Commits em pt-BR e cria os commits locais das alterações pendentes feitas pelo Codex no chat atual. Exige um ticket no formato ID #<número>. Use para pedidos de commit ou de mensagens de commit relativas ao trabalho deste chat.
 ---
 
-# Gerar mensagens Conventional Commits da sessão
+# Gerar e executar Conventional Commits da sessão
 
-Gerar mensagens para as alterações ainda pendentes que foram realizadas pelo Codex no chat atual. Seguir integralmente a especificação [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) e as regras locais compatíveis descritas abaixo.
+Gerar as mensagens, depois criar os commits locais com esses mesmos textos. Seguir a especificação [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) e as regras locais abaixo.
 
 ## Limites obrigatórios
 
-- Atuar somente em modo de leitura.
-- Analisar somente as alterações elegíveis da sessão atual e devolver apenas as mensagens propostas.
-- Nunca alterar, criar, excluir, corrigir ou formatar arquivos.
-- Nunca executar comandos que modifiquem repositório, staging, working tree, branches, remotos ou histórico, incluindo `git add`, `git commit`, `git push`, `git reset`, `git checkout`, `git restore`, `git clean`, `git rebase`, `git merge`, `git cherry-pick` e `git stash`.
-- Nunca criar branch, Pull Request ou qualquer artefato no repositório.
-- Não executar o commit, mesmo quando o pedido usar expressões como "gerar commit" ou "gerar os commits"; interpretar esses pedidos como geração das mensagens.
+- Ao invocar a skill para o trabalho da sessão, gere os textos e crie os commits locais na branch atual, sem confirmação adicional. Se o usuário pedir apenas mensagens, sugestões ou rascunhos, mantenha o fluxo em modo de leitura e entregue os textos.
+- Limite a gravação à preparação do índice e à criação dos commits elegíveis. Preserve os arquivos de trabalho, o staging externo ao grupo e os commits existentes.
+- Mantenha o fluxo local, sem push, PR, troca ou criação de branch, amend ou reescrita de histórico.
 
-Usar, quando necessário, somente comandos Git de leitura, como:
+Na análise, use comandos Git de leitura, como:
 
 - `git status` e `git status --short`;
 - `git diff`, `git diff --cached`, `git diff --stat` e `git diff HEAD`;
@@ -182,11 +179,19 @@ Manter alterações juntas quando pertencerem ao mesmo objetivo, forem necessár
 
 Não misturar responsabilidades independentes para reduzir o número de commits. Não fragmentar artificialmente pequenas alterações inseparáveis. Tratar testes ou documentação como commit próprio quando constituírem responsabilidade clara; manter ajustes mínimos junto do trabalho principal quando a separação não trouxer clareza.
 
-Não misturar mudanças externas à sessão para completar um grupo. Se um arquivo tiver hunks de origens diferentes, a mensagem deve descrever apenas os hunks desta sessão; a seleção correta desses hunks para staging permanece responsabilidade do usuário.
+Para cada grupo, associe a mensagem aos caminhos e, quando necessário, aos hunks elegíveis. A mensagem deve descrever somente o conteúdo que entrará no respectivo commit.
+
+## Criar e verificar os commits
+
+1. Prepare e valide todas as mensagens antes da primeira gravação. Ordene os grupos de modo que as dependências entrem primeiro.
+2. Confira separadamente o diff do índice e o da árvore de trabalho. Use staging por caminho somente quando o caminho inteiro pertencer ao grupo. Para caminhos com alterações misturadas, selecione apenas os hunks comprovados da sessão quando puder preservar o staging existente e o conteúdo externo. Se um grupo não puder ser isolado com segurança, informe o impedimento e prossiga com os grupos independentes.
+3. Antes de cada commit, confira o diff que entrará nele, inclusive novos arquivos, exclusões e os dois lados de renomes. Se houver alterações staged de outros grupos ou do usuário, preserve-as. Use `git commit --only` com caminhos explícitos somente quando a versão inteira de cada caminho na árvore de trabalho for exatamente a que precisa entrar no commit. Para commits parciais pelo índice, use `git commit` sem caminhos somente se o diff staged contiver exclusivamente o grupo aprovado. Evite staging global e interrompa o grupo se o diff incluir trabalho externo, arquivos ignorados ou segredos.
+4. Crie um commit local por grupo com o texto gerado, preservando título, corpo e footer. Para mensagens multilinha, passe o texto em UTF-8 por arquivo temporário fora do repositório com `git commit -F` ou pela entrada padrão com `git commit -F -`. Mantenha os hooks ativos.
+5. Depois de cada comando, verifique o hash, a mensagem e as alterações gravadas. Se houver falha, confira o HEAD e o índice antes de tentar novamente. Preserve os commits já criados, informe o que ficou pendente e continue os grupos independentes que ainda puderem ser executados com segurança.
 
 ## Produzir a saída
 
-Quando houver uma única responsabilidade lógica, retornar somente uma mensagem pronta para copiar, em bloco `text`. Não acrescentar introdução, explicação, justificativa, rótulos como `Sugestão:` ou `Commit:`, numeração, bullet ou conclusão.
+No modo de execução, apresente os hashes e as mensagens usadas, na ordem dos commits. Informe grupos pendentes e o motivo quando houver. No modo somente mensagens, devolva apenas um bloco `text` por grupo.
 
 ```text
 fix(sped): corrige a geração do registro 1010 que produzia XML inválido
