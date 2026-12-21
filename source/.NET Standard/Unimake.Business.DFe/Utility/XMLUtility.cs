@@ -1952,40 +1952,106 @@ namespace Unimake.Business.DFe.Utility
         /// </summary>
         /// <param name="xml">Conteúdo do XML para busca da chave</param>
         /// <param name="typeDFe">Tipo do DFe</param>
-        /// <returns>Chave do DFe (Documento Fiscal Eletrônico = NFe, NFCe, CTe, etc...)</returns>
+        /// <returns>Chave de acesso completa ou nulo quando o documento não contém a chave do tipo informado.</returns>
         public static string GetChaveDFe(string xml, TipoDFe typeDFe)
         {
-            var typeString = "";
+            if (string.IsNullOrWhiteSpace(xml))
+            {
+                return null;
+            }
+
+            string grupo;
+            string prefixo;
+            string dominio;
+            string[] documentos;
 
             switch (typeDFe)
             {
                 case TipoDFe.NFe:
                 case TipoDFe.NFCe:
-                    typeString = "NFe";
+                    (grupo, prefixo, dominio, documentos) = ("infNFe", "NFe", "nfe", new[] { "NFe" });
                     break;
-
                 case TipoDFe.CTe:
+                    (grupo, prefixo, dominio, documentos) = ("infCte", "CTe", "cte", new[] { "CTe", "CTeSimp" });
+                    break;
                 case TipoDFe.CTeOS:
-                    typeString = "CTe";
+                    (grupo, prefixo, dominio, documentos) = ("infCte", "CTe", "cte", new[] { "CTeOS" });
                     break;
-
                 case TipoDFe.MDFe:
-                    typeString = "MDFe";
+                    (grupo, prefixo, dominio, documentos) = ("infMDFe", "MDFe", "mdfe", new[] { "MDFe" });
                     break;
-
+                case TipoDFe.SAT:
                 case TipoDFe.CFe:
-                    typeString = "CFe";
+                    (grupo, prefixo, dominio, documentos) = ("infCFe", "CFe", "cfe", new[] { "CFe" });
                     break;
-
                 case TipoDFe.NF3e:
-                    typeString = "NF3e";
+                    (grupo, prefixo, dominio, documentos) = ("infNF3e", "NF3e", "nf3e", new[] { "NF3e" });
                     break;
+                case TipoDFe.NFCom:
+                    (grupo, prefixo, dominio, documentos) = ("infNFCom", "NFCom", "nfcom", new[] { "NFCom" });
+                    break;
+                case TipoDFe.DCe:
+                    (grupo, prefixo, dominio, documentos) = ("infDCe", "DCe", "dce", new[] { "DCe" });
+                    break;
+                case TipoDFe.NFGas:
+                    (grupo, prefixo, dominio, documentos) = ("infNFGas", "NFGas", "nfgas", new[] { "NFGas" });
+                    break;
+                case TipoDFe.BPe:
+                    (grupo, prefixo, dominio, documentos) = ("infBPe", "BPe", "bpe", new[] { "BPe", "BPeTA", "BPeTM" });
+                    break;
+                case TipoDFe.NFeABI:
+                    (grupo, prefixo, dominio, documentos) = ("infNFeABI", "NFeABI", "nfeabi", new[] { "NFeABI" });
+                    break;
+                case TipoDFe.NFSe:
+                    (grupo, prefixo, dominio, documentos) = ("infNFSe", "NFS", "nfse", new[] { "NFSe" });
+                    break;
+                default:
+                    return null;
             }
 
-            var pedacinhos = xml.Split(new string[] { $"Id=\"{typeString}" }, StringSplitOptions.None);
+            var nfseNacional = typeDFe == TipoDFe.NFSe;
+            var ns = nfseNacional ? "http://www.sped.fazenda.gov.br/nfse" : "http://www.portalfiscal.inf.br/" + dominio;
+            var tamanho = nfseNacional ? 50 : 44;
+            var elementos = CarregarXmlParaExtrairChave(xml).GetElementsByTagName(grupo, "*");
 
-            return pedacinhos.Length < 1 ? default : pedacinhos[1].Substring(0, 44);
+            foreach (XmlElement elemento in elementos)
+            {
+                if ((elemento.NamespaceURI != ns && (nfseNacional || elemento.NamespaceURI.Length != 0)) ||
+                    elemento.ParentNode.NamespaceURI != elemento.NamespaceURI ||
+                    !documentos.Contains(elemento.ParentNode.LocalName, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
+                var chave = ExtrairChaveComPrefixo(elemento.GetAttribute("Id"), prefixo, tamanho);
+                if (chave != null)
+                {
+                    return chave;
+                }
+            }
+
+            return null;
         }
+
+        private static XmlDocument CarregarXmlParaExtrairChave(string xml)
+        {
+            using (var texto = new StringReader(xml))
+            using (var leitor = XmlReader.Create(texto, new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            }))
+            {
+                var documento = new XmlDocument { XmlResolver = null };
+                documento.Load(leitor);
+                return documento;
+            }
+        }
+
+        private static string ExtrairChaveComPrefixo(string valor, string prefixo, int tamanho) =>
+            valor.Length == prefixo.Length + tamanho && valor.StartsWith(prefixo, StringComparison.Ordinal)
+                ? valor.Substring(prefixo.Length)
+                : null;
 
         /// <summary>
         /// Busca o número da chave do evento do CT-e
