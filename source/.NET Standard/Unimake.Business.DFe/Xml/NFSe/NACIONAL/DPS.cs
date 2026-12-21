@@ -2138,14 +2138,23 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
 #endif
     public class TotTrib
     {
+        private int? indTotTrib;
+
         [XmlElement("vTotTrib")]
         public VTotTrib VTotTrib { get; set; }
 
         [XmlElement("pTotTrib")]
         public PTotTrib PTotTrib { get; set; }
 
+        /// <summary>
+        /// Indicador de informação do total de tributos. Informe zero para declarar a ausência de valores estimados.
+        /// </summary>
         [XmlElement("indTotTrib")]
-        public int IndTotTrib { get; set; }
+        public int IndTotTrib
+        {
+            get => indTotTrib.GetValueOrDefault();
+            set => indTotTrib = value;
+        }
 
         [XmlIgnore]
         public double PTotTribSN { get; set; }
@@ -2161,10 +2170,17 @@ namespace Unimake.Business.DFe.Xml.NFSe.NACIONAL
         #region Should Serialize
 
         /// <summary>
-        /// Caso o cliente seja "Não Optante" do Simples Nacional, o campo "indTotTrib" é opcional, podendo ser omitida
-        /// Nos outros casos, a tag "indTotTrib" deve ser declarada
+        /// Determina se o indicador indTotTrib deve ser serializado. Um valor não negativo
+        /// atribuído à propriedade é serializado, inclusive zero. Sem atribuição, a tag é omitida.
         /// </summary>
-        public bool ShouldSerializeIndTotTrib() => IndTotTrib > 0;
+        /// <remarks>
+        /// Nos XSDs 1.01 e 1.02 da DPS, indTotTrib aceita somente zero e é uma das alternativas
+        /// do grupo totTrib. Para o MEI que opta por não informar estimativas de tributos, o zero
+        /// explícito preenche essa alternativa e evita que totTrib fique vazio e inválido no XSD.
+        /// A regra E0713 veda o indicador para emitentes não optantes do Simples Nacional.
+        /// A escolha da alternativa de totTrib cabe ao preenchimento da DPS conforme o regime tributário.
+        /// </remarks>
+        public bool ShouldSerializeIndTotTrib() => indTotTrib >= 0;
         public bool ShouldSerializePTotTribSNField() => PTotTribSN > 0;
         public void ValidarTotaisTributacao()
         {
