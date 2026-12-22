@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Xml;
+using Unimake.Business.DFe;
+using Unimake.Business.DFe.Utility;
 using Unimake.Business.DFe.Servicos;
 using Unimake.Business.DFe.Xml.NFe;
 using Unimake.Business.DFe.Xml.NFe.Txt;
@@ -7,6 +10,7 @@ using Xunit;
 
 namespace Unimake.DFe.Test.NFe.Utilitarios;
 
+[Trait("DFe", "NFe")]
 public class ConversoresTxtLegadoTest
 {
     private static TxtConversaoContexto Contexto => new() { TipoAmbiente = TipoAmbiente.Homologacao, CodigoUF = UFBrasil.PR, Modelo = ModeloDFe.NFe, TipoEmissao = TipoEmissao.Normal };
@@ -156,6 +160,77 @@ public class ConversoresTxtLegadoTest
             Assert.Contains(chave2, resultado.Xml);
             Assert.Contains("<tpEvento>210210</tpEvento>", resultado.Xml);
             Assert.Contains("<tpEvento>210220</tpEvento>", resultado.Xml);
+        }
+        finally { File.Delete(arquivo); }
+    }
+
+    [Fact]
+    public void ConverteEvento110300EValidaDetalheNoSchema()
+    {
+        var arquivo = Criar("idLote|1\r\nevento|1\r\nCNPJ|00000000000191\r\nchNFe|41261000000000000191550010000000011000000010\r\n" +
+            "dhEvento|2026-10-26T10:00:00-03:00\r\ntpEvento|110300\r\ncOrgaoAutor|41\r\ntpAutor|1\r\n" +
+            "verAplic|TESTE & XML\r\nnProt|141260000000001\r\ngPgto.idTransacao|TESTE&TRANSACAO\r\n" +
+            "gPgto.tpMeioPgto|01\r\ngPgto.CNPJReceb|00000000000191\r\ngPgto.CNPJBasePSP|00000000\r\n");
+        try
+        {
+            var resultado = new EventoTxtConverter().Converter(arquivo, Contexto);
+            var documento = new XmlDocument();
+            documento.LoadXml(resultado.Xml);
+            var detalhe = (XmlElement)documento.GetElementsByTagName("detEvento")[0];
+            Assert.Equal("Vinculação Pagamento", detalhe.GetElementsByTagName("descEvento")[0].InnerText);
+            Assert.Equal("TESTE&TRANSACAO", ((XmlElement)detalhe.GetElementsByTagName("gPgto")[0]).GetAttribute("idTransacao"));
+            Assert.Equal("TESTE & XML", detalhe.GetElementsByTagName("verAplic")[0].InnerText);
+            Assert.Equal("01", detalhe.GetElementsByTagName("tpMeioPgto")[0].InnerText);
+            var validar = new ValidarSchema();
+            var detalheIsolado = new XmlDocument();
+            detalheIsolado.AppendChild(detalheIsolado.ImportNode(detalhe, true));
+            validar.Validar(detalheIsolado, "NFe.e110300_v1.00.xsd", "http://www.portalfiscal.inf.br/nfe");
+            Assert.True(validar.Success, validar.ErrorMessage);
+        }
+        finally { File.Delete(arquivo); }
+    }
+
+    [Fact]
+    public void Evento110300AceitaPipeFinalEDataHoraEmColunasSeparadas()
+    {
+        const string conteudo = "idLote|1\r\nevento|1\r\nCNPJ|00000000000191\r\n" +
+            "chNFe|41261000000000000191550010000000011000000010\r\n" +
+            "dhEvento|2026-10-26T10:00:00-03:00\r\ntpEvento|110300\r\n" +
+            "cOrgaoAutor|41\r\ntpAutor|1\r\nverAplic|TESTE\r\nnProt|141260000000001\r\n" +
+            "gPgto.idTransacao|TRANSACAO-TESTE\r\ngPgto.tpMeioPgto|01\r\n" +
+            "gPgto.CNPJReceb|00000000000191\r\ngPgto.CNPJBasePSP|00000000";
+        var arquivoPadrao = Criar(conteudo);
+        var arquivoLegado = Criar(conteudo.Replace("dhEvento|2026-10-26T10:00:00-03:00", "dhEvento|2026-10-26|10:00:00-03:00")
+            .Replace("\r\n", "|\r\n") + "|");
+        try
+        {
+            var conversor = new EventoTxtConverter();
+            var esperado = conversor.Converter(arquivoPadrao, Contexto).Xml;
+            var atual = conversor.Converter(arquivoLegado, Contexto).Xml;
+            Assert.Equal(esperado, atual);
+        }
+        finally
+        {
+            File.Delete(arquivoPadrao);
+            File.Delete(arquivoLegado);
+        }
+    }
+
+    [Theory]
+    [InlineData("tpAutor|1", "tpAutor|2", "tpAutor")]
+    [InlineData("gPgto.CNPJBasePSP|00000000", "gPgto.CNPJBasePSP|", "CNPJBasePSP")]
+    [InlineData("gPgto.idTransacao|ABC", "gPgto.idTransacao|ABC\r\ngPgto.idTransacao|DEF", "exatamente um")]
+    public void Evento110300CriticaDadosObrigatoriosInvalidos(string original, string substituicao, string mensagem)
+    {
+        var conteudo = "evento|1\r\nCNPJ|00000000000191\r\nchNFe|41261000000000000191550010000000011000000010\r\n" +
+            "tpEvento|110300\r\ncOrgaoAutor|41\r\ntpAutor|1\r\nverAplic|TESTE\r\nnProt|141260000000001\r\n" +
+            "gPgto.idTransacao|ABC\r\ngPgto.tpMeioPgto|01\r\ngPgto.CNPJReceb|00000000000191\r\n" +
+            "gPgto.CNPJBasePSP|00000000\r\n";
+        var arquivo = Criar(conteudo.Replace(original, substituicao));
+        try
+        {
+            var erro = Assert.Throws<FormatException>(() => new EventoTxtConverter().Converter(arquivo, Contexto));
+            Assert.Contains(mensagem, erro.Message);
         }
         finally { File.Delete(arquivo); }
     }

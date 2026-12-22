@@ -193,11 +193,39 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             if (grupos.Count == 0)
                 grupos.Add(todos.Itens.Where(x => !string.Equals(x.Key, "idLote", StringComparison.OrdinalIgnoreCase)).ToList());
 
-            var documento = Novo("envEvento", NFeNs, todos.Get("versao", "1.00"));
-            Add(documento, "idLote", todos.Get("idLote", DateTime.Now.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture)));
+            var contemVinculacao = todos.Itens.Any(campo =>
+                string.Equals(campo.Key, "tpEvento", StringComparison.OrdinalIgnoreCase) &&
+                PrimeiraColunaEvento(campo.Value) == "110300");
+            var versaoLote = todos.Get("versao", "1.00");
+            var idLote = todos.Get("idLote", DateTime.Now.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture));
+            var documento = Novo("envEvento", NFeNs, contemVinculacao ? PrimeiraColunaEvento(versaoLote) : versaoLote);
+            Add(documento, "idLote", contemVinculacao ? PrimeiraColunaEvento(idLote) : idLote);
             foreach (var grupo in grupos)
-                AdicionarEvento(documento, TxtCampos.De(grupo), contexto);
+            {
+                var campos = TxtCampos.De(grupo);
+                if (PrimeiraColunaEvento(campos.Get("tpEvento")) == "110300")
+                    campos = TxtCampos.De(grupo.Select(campo => new KeyValuePair<string, string>(
+                        campo.Key, NormalizarCampoEvento110300(campo.Key, campo.Value))));
+                AdicionarEvento(documento, campos, contexto);
+            }
             return R(documento);
+        }
+
+        private static string PrimeiraColunaEvento(string valor)
+        {
+            return (valor ?? "").Split('|')[0].Trim();
+        }
+
+        private static string NormalizarCampoEvento110300(string nome, string valor)
+        {
+            var colunas = (valor ?? "").Split('|');
+            var primeiro = colunas[0].Trim();
+            DateTime data;
+            if (string.Equals(nome, "dhEvento", StringComparison.OrdinalIgnoreCase) && colunas.Length > 1 &&
+                DateTime.TryParseExact(primeiro, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out data) &&
+                !string.IsNullOrWhiteSpace(colunas[1]))
+                return primeiro + "T" + colunas[1].Trim();
+            return primeiro;
         }
 
         private static void AdicionarEvento(XmlDocument documento, TxtCampos campos, TxtConversaoContexto contexto)
@@ -265,12 +293,32 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
             else if (tipo == "411500" || tipo == "411501") AdicionarRespostaProrrogacao(d, det, f);
             else if (tipo == "411502" || tipo == "411503") AdicionarRespostaCancelamentoProrrogacao(d, det, f);
             else if (tipo == "110750") AdicionarConciliacao(d, det, f);
+            else if (tipo == "110300") AdicionarVinculacaoPagamento(d, det, f);
             else if (tipo == "110751")
             {
                 Add(d, det, "verAplic", Req(f, "verAplic"));
                 Add(d, det, "nProtEvento", Req(f, "cancConciliacaoFinanceira.nProtEvento"));
             }
             else if (!string.IsNullOrWhiteSpace(f.Get("xJust"))) Add(d, det, "xJust", f.Get("xJust"));
+        }
+
+        private static void AdicionarVinculacaoPagamento(XmlDocument d, XmlElement det, TxtCampos f)
+        {
+            if (f.Count("gPgto.idTransacao") != 1)
+                throw new FormatException("Evento 110300: informe exatamente um gPgto.idTransacao.");
+            Add(d, det, "cOrgaoAutor", Req(f, "cOrgaoAutor"));
+            var autor = Req(f, "tpAutor");
+            if (autor != "1")
+                throw new FormatException("Evento 110300: tpAutor deve ser 1 (empresa emitente).");
+            Add(d, det, "tpAutor", autor);
+            Add(d, det, "verAplic", Req(f, "verAplic"));
+            Add(d, det, "nProt", Req(f, "nProt"));
+            var pagamento = E(d, "gPgto");
+            pagamento.SetAttribute("idTransacao", Req(f, "gPgto.idTransacao"));
+            det.AppendChild(pagamento);
+            Add(d, pagamento, "tpMeioPgto", Req(f, "gPgto.tpMeioPgto"));
+            Add(d, pagamento, "CNPJReceb", Req(f, "gPgto.CNPJReceb"));
+            Add(d, pagamento, "CNPJBasePSP", Req(f, "gPgto.CNPJBasePSP"));
         }
 
         private static void AdicionarRespostaProrrogacao(XmlDocument d, XmlElement det, TxtCampos f)
@@ -341,7 +389,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
 
         private static TxtCampos Prefixo(TxtCampos campos, string prefixo) { return TxtCampos.De(campos.Itens.Where(x => x.Key.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase)).Select(x => new KeyValuePair<string, string>(x.Key.Substring(prefixo.Length), x.Value))); }
         private static string ReqAlternativo(TxtCampos campos, string primeiro, string segundo) { var valor = campos.Get(primeiro, campos.Get(segundo)); if (string.IsNullOrWhiteSpace(valor)) throw new FormatException("Informe o campo '" + primeiro + "' no arquivo TXT."); return valor; }
-        private static string Desc(string t) { switch (t) { case "110110": return "Carta de Correcao"; case "110111": return "Cancelamento"; case "110112": return "Cancelamento por substituicao"; case "210200": return "Confirmacao da Operacao"; case "210210": return "Ciencia da Operacao"; case "210220": return "Desconhecimento da Operacao"; case "210240": return "Operacao nao Realizada"; case "110140": return "EPEC"; default: return "Evento da NF-e"; } }
+        private static string Desc(string t) { switch (t) { case "110110": return "Carta de Correcao"; case "110111": return "Cancelamento"; case "110112": return "Cancelamento por substituicao"; case "110300": return "Vinculação Pagamento"; case "210200": return "Confirmacao da Operacao"; case "210210": return "Ciencia da Operacao"; case "210220": return "Desconhecimento da Operacao"; case "210240": return "Operacao nao Realizada"; case "110140": return "EPEC"; default: return "Evento da NF-e"; } }
         private static XmlDocument Novo(string r, string ns, string v) { var d = new XmlDocument { XmlResolver = null }; var e = d.CreateElement(r, ns); e.SetAttribute("versao", v); d.AppendChild(e); return d; }
         private static XmlElement E(XmlDocument d, string n) { return d.CreateElement(n, d.DocumentElement.NamespaceURI); }
         private static void Add(XmlDocument d, string n, string v) { Add(d, d.DocumentElement, n, v); }
