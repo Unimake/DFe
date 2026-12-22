@@ -102,7 +102,7 @@
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
-		<PackageReference Include="Unimake.Utils" Version="20261111.1051.53" />
+		<PackageReference Include="Unimake.Utils" Version="20261218.1648.34" />
 		<PackageReference Include="xunit.v3" Version="4.0.4" />
 		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
 			<PrivateAssets>all</PrivateAssets>

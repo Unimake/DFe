@@ -4,8 +4,8 @@
 		<TargetFrameworks>netstandard2.0</TargetFrameworks>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<LangVersion>7.3</LangVersion>
-    <AssemblyVersion>2026.12.18.1629</AssemblyVersion>
-    <FileVersion>2026.12.18.1629</FileVersion>
+    <AssemblyVersion>2026.12.22.1030</AssemblyVersion>
+    <FileVersion>2026.12.22.1030</FileVersion>
 		<RunPostBuildEvent>Always</RunPostBuildEvent>
 		<Configurations>Debug;Release;INTEROP_Release</Configurations>
 		<AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -4005,9 +4005,9 @@
 		<PackageReference Include="System.Text.Json" Version="8.0.6" />
 		<PackageReference Include="System.Net.Http.WinHttpHandler" Version="11.0.1" GeneratePathProperty="true" />
 		<PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
-		<PackageReference Include="Unimake.Cryptography" Version="20261111.1051.53" />
-		<PackageReference Include="Unimake.Extensions" Version="20261111.1051.53" />
-		<PackageReference Include="Unimake.Utils" Version="20261111.1051.53" />
+		<PackageReference Include="Unimake.Cryptography" Version="20261218.1648.34" />
+		<PackageReference Include="Unimake.Extensions" Version="20261218.1648.34" />
+		<PackageReference Include="Unimake.Utils" Version="20261218.1648.34" />
 	</ItemGroup>
 	<ItemGroup>
 		<None Include="$(PkgSystem_Net_Http_WinHttpHandler)\lib\net462\System.Net.Http.WinHttpHandler.dll" Link="System.Net.Http.WinHttpHandler.dll" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" Pack="false" Visible="false" />
