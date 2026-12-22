@@ -270,6 +270,13 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             {
                 TpIdentProd = TipoIdentificacaoProduto.RENAVAM, CIdentProd = "00123456789", IndAutomotor = SimNao.Nao
             };
+#if INTEROP
+            item.Prod.IdentProd.AddCIdentProd("00987654321");
+            Assert.Equal(2, item.Prod.IdentProd.GetCIdentProdCount);
+            Assert.Equal("00987654321", item.Prod.IdentProd.GetCIdentProd(1));
+#else
+            item.Prod.IdentProd.CIdentProdList.Add("00987654321");
+#endif
             item.DFeReferenciado = new DFeReferenciado { ChaveAcesso = chave1, NItem = "1" };
             var segundaRef = new DFeReferenciado { ChaveAcesso = chave2, NItem = "2", IndRefPerda = IndicadorReferenciaPerda.ICMS };
 #if INTEROP
@@ -290,6 +297,9 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             Assert.Equal("09", xml.GetElementsByTagName("tpNFDebito", Ns)[0].InnerText);
             Assert.Equal("01", xml.GetElementsByTagName("tpIdentProd", Ns)[0].InnerText);
             Assert.Equal("0", xml.GetElementsByTagName("indAutomotor", Ns)[0].InnerText);
+            var identificacaoXml = xml.GetElementsByTagName("identProd", Ns)[0];
+            Assert.Equal(new[] { "tpIdentProd", "cIdentProd", "cIdentProd", "indAutomotor" },
+                identificacaoXml.ChildNodes.Cast<XmlElement>().Select(e => e.LocalName));
             Assert.Equal("3", xml.GetElementsByTagName("indBemMovelUsado", Ns)[0].InnerText);
             Assert.Single(xml.GetElementsByTagName("indRefPerda", Ns).Cast<XmlElement>());
             Assert.Equal(2, xml.GetElementsByTagName("gRefNFe", Ns).Count);
@@ -302,10 +312,92 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             var itemLido = lido.Det[0];
             Assert.Equal("202600000000001", itemLido.Prod.NDPI);
             Assert.Equal(TipoIdentificacaoProduto.RENAVAM, itemLido.Prod.IdentProd.TpIdentProd);
+            Assert.Equal("00123456789", itemLido.Prod.IdentProd.CIdentProd);
+            Assert.Equal(new[] { "00123456789", "00987654321" }, itemLido.Prod.IdentProd.CIdentProdList);
             Assert.Equal(SimNao.Nao, itemLido.Prod.IdentProd.IndAutomotor);
             Assert.Equal(chave1, itemLido.DFeReferenciado.ChaveAcesso);
             Assert.Equal(IndicadorReferenciaPerda.ICMS, itemLido.DFeReferenciados[1].IndRefPerda);
             Assert.Equal(chave2, itemLido.GPagAntecipado.GRefNFe[1].RefNFe);
+        }
+
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(500, true)]
+        [InlineData(501, false)]
+        public void LeiauteAtualValidaCardinalidadeDosCodigosDeIdentificacao(int quantidade, bool aceito)
+        {
+            var nfe = CriarNFe();
+            nfe.InfNFeField.Det[0].Prod.IdentProd = new IdentProd
+            {
+                TpIdentProd = TipoIdentificacaoProduto.RENAVAM,
+                CIdentProdList = Enumerable.Range(0, quantidade).Select(i => i.ToString("D3")).ToList()
+            };
+
+            var xml = XMLUtility.Serializar(nfe);
+            Assert.Equal(quantidade, xml.GetElementsByTagName("cIdentProd", Ns).Count);
+            var validar = new ValidarSchema();
+            validar.Validar(xml, "NFe.nfe_v4.00.xsd", Ns);
+            Assert.Equal(aceito, validar.Success);
+            if (!aceito)
+            {
+                Assert.Contains("cIdentProd", validar.ErrorMessage);
+            }
+        }
+
+        [Theory]
+        [InlineData(null, null)]
+        [InlineData(0.0, "0.00")]
+        [InlineData(123.45, "123.45")]
+        public void LeiauteAtualDistingueBaseTotalAusenteDeZero(double? valor, string esperado)
+        {
+            var nfe = CriarNFe();
+            var totais = new IBSCBSTot { GTribSN = new GTribSNTot { VIBSSN = 10, VCBSSN = 5 } };
+            if (valor.HasValue)
+            {
+                totais.VBCIBSCBS = valor.Value;
+            }
+
+            nfe.InfNFeField.Total.IBSCBSTot = totais;
+            var xml = XMLUtility.Serializar(nfe);
+            Validar(xml, "nfe_v4.00.xsd");
+            Validar(GerarDocumentoPagamentos(nfe, true), "enviNFe_v4.00.xsd");
+            Assert.Equal(esperado, xml.GetElementsByTagName("vBCIBSCBS", Ns).Cast<XmlElement>().SingleOrDefault()?.InnerText);
+
+            var lida = XMLUtility.Deserializar<Business.DFe.Xml.NFe.NFe>(xml);
+            Assert.Equal(valor.GetValueOrDefault(), lida.InfNFeField.Total.IBSCBSTot.VBCIBSCBS);
+            Assert.Equal(esperado, XMLUtility.Serializar(lida).GetElementsByTagName("vBCIBSCBS", Ns)
+                .Cast<XmlElement>().SingleOrDefault()?.InnerText);
+        }
+
+        [Theory]
+        [InlineData("112140", "gItemNaoFornecido")]
+        [InlineData("112150", null)]
+        [InlineData("211110", "gCredPresOper")]
+        public void EventosValidamVersaoEUnicidadeDoItem(string codigo, string grupo)
+        {
+            var original = new XmlDocument();
+            original.Load($@"..\..\..\NFe\Resources\envEvento_{codigo}.xml");
+            var evento = XMLUtility.Deserializar<EnvEvento>(original);
+            var det = Documento(evento.GerarXML().GetElementsByTagName("detEvento", Ns)[0]);
+            var schema = $"e{codigo}_v1.00.xsd";
+            Validar(det, schema);
+
+            var validar = new ValidarSchema();
+            det.DocumentElement.RemoveAttribute("versao");
+            validar.Validar(det, "NFe." + schema, Ns);
+            Assert.False(validar.Success);
+            Assert.Contains("versao", validar.ErrorMessage);
+            det.DocumentElement.SetAttribute("versao", "1.00");
+
+            if (grupo != null)
+            {
+                var itens = det.GetElementsByTagName(grupo, Ns).Cast<XmlElement>().ToArray();
+                Assert.True(itens.Length >= 2);
+                itens[1].SetAttribute("nItem", itens[0].GetAttribute("nItem"));
+                validar.Validar(det, "NFe." + schema, Ns);
+                Assert.False(validar.Success);
+                Assert.Contains("pk_nItem", validar.ErrorMessage);
+            }
         }
 
         [Theory]

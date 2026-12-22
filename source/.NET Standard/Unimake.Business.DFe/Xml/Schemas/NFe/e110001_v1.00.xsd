@@ -36,7 +36,6 @@
 					<xs:simpleType>
 						<xs:restriction base="xs:string">
 							<xs:whiteSpace value="preserve"/>
-							<!-- A NT 2026.006 prevê o cancelamento da vinculação de pagamento pelo evento 110001. -->
 							<xs:enumeration value="110300"/>
 							<xs:enumeration value="112120"/>
 							<xs:enumeration value="112124"/>

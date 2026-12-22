@@ -107,6 +107,58 @@ public class NFeTxtSchemaAtualTest
     }
 
     [Fact]
+    public void I17BRepeteSomenteCodigoDentroDoMesmoProduto()
+    {
+        var linhas = Massa();
+        InserirApos(linhas, "I|0000000101|", "I17B|01|00123456789|0|", "I17B||00987654321||",
+            "I17B|01|00112233445|0|");
+        InserirApos(linhas, "I|0000057349|", "I17B|02|PRODUTO-02|1|");
+
+        var xml = Documento(Converter(linhas));
+        var grupos = xml.GetElementsByTagName("identProd", "http://www.portalfiscal.inf.br/nfe").Cast<XmlElement>().ToArray();
+        Assert.Equal(2, grupos.Length);
+        Assert.Equal(new[] { "tpIdentProd", "cIdentProd", "cIdentProd", "cIdentProd", "indAutomotor" },
+            grupos[0].ChildNodes.Cast<XmlElement>().Select(elemento => elemento.LocalName));
+        Assert.Equal(new[] { "01", "00123456789", "00987654321", "00112233445", "0" },
+            grupos[0].ChildNodes.Cast<XmlElement>().Select(elemento => elemento.InnerText));
+        Assert.Equal(new[] { "02", "PRODUTO-02", "1" },
+            grupos[1].ChildNodes.Cast<XmlElement>().Select(elemento => elemento.InnerText));
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(501)]
+    public void I17BRespeitaLimiteDeCodigosPorProduto(int quantidade)
+    {
+        var linhas = Massa();
+        InserirApos(linhas, "I|", Enumerable.Range(1, quantidade).Select(i => $"I17B||COD{i:D3}||").ToArray());
+
+        var resultado = Converter(linhas);
+        if (quantidade == 500)
+        {
+            Assert.Equal(500, Documento(resultado).GetElementsByTagName("cIdentProd", "http://www.portalfiscal.inf.br/nfe").Count);
+        }
+        else
+        {
+            Assert.False(resultado.Sucesso);
+            Assert.Contains("500 códigos cIdentProd por item", resultado.MensagemErro);
+        }
+    }
+
+    [Theory]
+    [InlineData("I17B|02|COD2||", "tpIdentProd")]
+    [InlineData("I17B||COD2|1|", "indAutomotor")]
+    public void I17BRejeitaDadosContraditoriosNoMesmoProduto(string segmento, string campo)
+    {
+        var linhas = Massa();
+        InserirApos(linhas, "I|", "I17B|01|COD1|0|", segmento);
+
+        var resultado = Converter(linhas);
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("I17B: " + campo, resultado.MensagemErro);
+    }
+
+    [Fact]
     public void TransferenciaDeCreditoExigeCompetenciaEGeraXmlValido()
     {
         var linhas = Massa();

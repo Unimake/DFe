@@ -344,6 +344,7 @@ namespace Unimake.DFe.Test.NFe.Serializacao
         public void DeveValidarLeiauteLegadoNoEnvelopeDeAutorizacao()
         {
             var nfe = CriarNFeBase();
+            nfe.InfNFeField.Total.IBSCBSTot = new IBSCBSTot();
             nfe.InfNFeField.Det[0].Imposto.IBSCBS = new IBSCBS
             {
                 CST = "620",
@@ -370,7 +371,10 @@ namespace Unimake.DFe.Test.NFe.Serializacao
                 NFe = new List<Business.DFe.Xml.NFe.NFe> { nfe }
             };
 
-            ValidarSchema(enviNFe.GerarXML(), "NFe.enviNFe_v4.00.xsd");
+            var xml = enviNFe.GerarXML();
+            ValidarSchema(xml, "NFe.enviNFe_v4.00.xsd");
+            Assert.Equal("0.00", xml.GetElementsByTagName("vBCIBSCBS")[0].InnerText);
+            Assert.Null(nfe.InfNFeField.Total.IBSCBSTot.VBCIBSCBSField);
         }
 
         [Fact]
@@ -430,13 +434,27 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             Assert.Null(gerado.SelectSingleNode("//*[local-name()='gIBSCBSMono']/*[local-name()='gMonoPadrao']"));
         }
 
-        [Fact]
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
         [Trait("DFe", "NFe")]
-        public void ConversorTxtDevePermitirLeiautesLegadoEAtual()
+        public void ConversorTxtDevePermitirLeiautesLegadoEAtual(bool informarBase)
         {
-            const string arquivo = @"..\..\..\NFe\Resources\Txt\NFe_Reforma_Tributaria_Monofasica-nfe.txt";
-            var legado = new NFeTxtConverter().Converter(arquivo);
-            var atual = new NFeTxtConverter().Converter(arquivo, VersaoLeiauteMonofasia.Atual);
+            const string origem = @"..\..\..\NFe\Resources\Txt\NFe_Reforma_Tributaria_Monofasica-nfe.txt";
+            var arquivo = Path.GetTempFileName();
+            NFeTxtConversaoResultado legado;
+            NFeTxtConversaoResultado atual;
+            try
+            {
+                File.WriteAllLines(arquivo, File.ReadLines(origem)
+                    .Where(linha => informarBase || !linha.StartsWith("W34|", StringComparison.Ordinal)));
+                legado = new NFeTxtConverter().Converter(arquivo);
+                atual = new NFeTxtConverter().Converter(arquivo, VersaoLeiauteMonofasia.Atual);
+            }
+            finally
+            {
+                File.Delete(arquivo);
+            }
 
             Assert.True(legado.Sucesso, legado.MensagemErro);
             Assert.True(atual.Sucesso, atual.MensagemErro);
@@ -448,6 +466,10 @@ namespace Unimake.DFe.Test.NFe.Serializacao
             AdicionarAssinaturaParaValidacao(xmlAtual);
             ValidarSchema(xmlLegado);
             ValidarSchema(xmlAtual);
+            Assert.Equal(informarBase ? "1.00" : "0.00",
+                xmlLegado.SelectSingleNode("//*[local-name()='IBSCBSTot']/*[local-name()='vBCIBSCBS']")?.InnerText);
+            Assert.Equal(informarBase ? "1.00" : null,
+                xmlAtual.SelectSingleNode("//*[local-name()='IBSCBSTot']/*[local-name()='vBCIBSCBS']")?.InnerText);
             Assert.NotNull(xmlLegado.SelectSingleNode("//*[local-name()='gIBSCBSMono']/*[local-name()='gMonoPadrao']"));
             Assert.NotNull(xmlAtual.SelectSingleNode("//*[local-name()='gIBSCBSMono']/*[local-name()='gIBSMonoAdRem']"));
             Assert.Equal("0.1000", xmlLegado.SelectSingleNode("//*[local-name()='gMonoPadrao']/*[local-name()='adRemIBS']").InnerText);

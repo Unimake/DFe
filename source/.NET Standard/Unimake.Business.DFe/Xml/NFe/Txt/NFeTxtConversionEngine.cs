@@ -260,7 +260,7 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 { "W17", this.ProcessarTotaisFcp },
                 { "W23", this.ProcessarTotaisIpi },
                 { "W31", this.ProcessarTotaisPis },
-                { "W34", this.ProcessarTotaisCofins },
+                { "W34", (_, __) => this.ProcessarBaseTotalIbsCbs() },
                 { "W36", this.ProcessarTotaisIssqn },
                 { "W37", this.ProcessarTotaisRetencoes },
                 { "W42", this.ProcessarTotaisTributos },
@@ -1865,7 +1865,8 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                 throw new InvalidOperationException("I17B: cIdentProd deve ter de 2 a 50 caracteres.");
             }
 
-            var identificacao = new DFeNFe.IdentProd { CIdentProd = codigo };
+            var produto = detalhesOficiais[nProd].Prod;
+            var identificacao = produto.IdentProd ?? new DFeNFe.IdentProd();
             if (tipoTexto != null)
             {
                 int tipo;
@@ -1875,7 +1876,13 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     throw new InvalidOperationException("I17B: tpIdentProd deve ser 01, 02, 03, 04, 05, 90, 91 ou 99.");
                 }
 
-                identificacao.TpIdentProd = (TipoIdentificacaoProduto)tipo;
+                var tipoIdentificacao = (TipoIdentificacaoProduto)tipo;
+                if (identificacao.ShouldSerializeTpIdentProd() && identificacao.TpIdentProd != tipoIdentificacao)
+                {
+                    throw new InvalidOperationException("I17B: tpIdentProd deve ser o mesmo em todos os registros do item.");
+                }
+
+                identificacao.TpIdentProd = tipoIdentificacao;
             }
 
             if (automotorTexto != null)
@@ -1885,10 +1892,26 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     throw new InvalidOperationException("I17B: indAutomotor deve ser 0 ou 1.");
                 }
 
-                identificacao.IndAutomotor = (SimNao)int.Parse(automotorTexto, CultureInfo.InvariantCulture);
+                var indicadorAutomotor = (SimNao)int.Parse(automotorTexto, CultureInfo.InvariantCulture);
+                if (identificacao.ShouldSerializeIndAutomotor() && identificacao.IndAutomotor != indicadorAutomotor)
+                {
+                    throw new InvalidOperationException("I17B: indAutomotor deve ser o mesmo em todos os registros do item.");
+                }
+
+                identificacao.IndAutomotor = indicadorAutomotor;
             }
 
-            detalhesOficiais[nProd].Prod.IdentProd = identificacao;
+            if (codigo != null)
+            {
+                if (identificacao.CIdentProdList.Count >= 500)
+                {
+                    throw new InvalidOperationException("I17B: informe no máximo 500 códigos cIdentProd por item.");
+                }
+
+                identificacao.CIdentProdList.Add(codigo);
+            }
+
+            produto.IdentProd = identificacao;
         }
         private void AdicionarDeclaracaoImportacao(int nProd, int lenPipesRegistro)
         {
@@ -4344,11 +4367,13 @@ namespace Unimake.Business.DFe.Xml.NFe.Txt
                     totalOficial.ISTot.VIS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IS>(nameof(DFeNFe.IS.VIS)), ObOp.Obrigatorio, 15);
         }
 
-        private void ProcessarTotaisCofins(int nProd, int lenPipesRegistro)
+        private void ProcessarBaseTotalIbsCbs()
         {
-                    //layout = "W34|vBCIBSCBS|"
-
-                    totalOficial.IBSCBSTot.VBCIBSCBS = this.LerDouble(TpcnTipoCampo.tcDouble2, XmlTag<DFeNFe.IBSCBSTot>(nameof(DFeNFe.IBSCBSTot.VBCIBSCBS)), ObOp.Obrigatorio, 15);
+            const string tag = "vBCIBSCBS";
+            if (!string.IsNullOrEmpty(RetornarConteudoTag(tag, true, ObOp.Opcional)))
+            {
+                totalOficial.IBSCBSTot.VBCIBSCBS = LerDouble(TpcnTipoCampo.tcDouble2, tag, ObOp.Obrigatorio, 15);
+            }
         }
 
         private void ProcessarTotaisIssqn(int nProd, int lenPipesRegistro)

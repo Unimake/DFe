@@ -30,7 +30,8 @@ Os grupos de diferimento pertencem ao bloco de ICMS próprio. Nos seis novos cam
 | `C23` | `cIndOpCN` aceita 1 a 5, conforme a contranota do produtor rural. |
 | `E06` | `cCIBObra` tem exatamente 12 caracteres. |
 | `I11B` | `nDPI` tem 15 dígitos e começa com `20`. |
-| `I17B` | `tpIdentProd` aceita 01–05, 90, 91 e 99; `cIdentProd` e `indAutomotor` (0/1) são opcionais. Informe ao menos um campo. |
+| `I17B` | Informe ao menos um campo. Para vários `cIdentProd`, repita o registro com um código por linha, na ordem desejada, até 500 códigos por item. `tpIdentProd` aceita 01–05, 90, 91 e 99. `indAutomotor` aceita 0 e 1. Nos registros do mesmo item, esses dois campos podem ser omitidos ou repetir o valor informado. |
+| `W34` | No leiaute atual, omita o registro ou deixe `vBCIBSCBS` vazio para omitir a tag. Informe `0.00` para gravar uma base zerada. O leiaute legado de monofasia exige a tag quando são gerados os totais de IBS e CBS. |
 | `NB01` | Informe `vICMSPrevisto`. Use no máximo um `NB01` por item e omita os segmentos de ICMS tradicional desse item. |
 | `UB01` | Informe `CSTIS` e `cClassTribIS`. Se qualquer campo de cálculo for preenchido, informe `vBCIS`, `pIS` e `vIS` juntos. O zero explícito conta como preenchimento. Se usar `uTrib` ou `qTrib`, preencha ambos. |
 | `UB15A` | Redução da base: informe `vRedBCIBS` e/ou `vRedBCCBS`. Campo vazio omite a tag; zero explícito a gera. |

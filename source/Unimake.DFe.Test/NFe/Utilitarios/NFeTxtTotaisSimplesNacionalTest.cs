@@ -252,6 +252,34 @@ public class NFeTxtTotaisSimplesNacionalTest
         ValidarContraSchema(xml);
     }
 
+    [Theory]
+    [InlineData("55", null, null)]
+    [InlineData("55", "W34||", null)]
+    [InlineData("55", "W34|0.00|", "0.00")]
+    [InlineData("65", null, null)]
+    [InlineData("65", "W34||", null)]
+    [InlineData("65", "W34|0.00|", "0.00")]
+    public void W34DistingueAusenciaDeZeroEmNFeENFCe(string modelo, string segmento, string esperado)
+    {
+        var linhas = MassaBase().ToList();
+        var indiceB = linhas.FindIndex(linha => linha.StartsWith("B|", StringComparison.Ordinal));
+        linhas[indiceB] = linhas[indiceB].Replace("|55|1|24855|", $"|{modelo}|1|24855|");
+        var indiceW34 = linhas.FindIndex(linha => linha.StartsWith("W34|", StringComparison.Ordinal));
+        linhas.RemoveAt(indiceW34);
+        if (segmento != null)
+        {
+            linhas.Insert(indiceW34, segmento);
+        }
+
+        var xml = XmlGerado(linhas.ToArray());
+        Assert.Equal(modelo, xml.SelectSingleNode("//*[local-name()='ide']/*[local-name()='mod']")?.InnerText);
+        var total = Total(xml);
+        Assert.NotNull(total);
+        Assert.Equal(esperado, total.SelectSingleNode("*[local-name()='vBCIBSCBS']")?.InnerText);
+        Assert.NotNull(total.SelectSingleNode("*[local-name()='gTribSN']"));
+        ValidarContraSchema(xml);
+    }
+
     [Fact]
     public void AlterarW34NaoDeveAlterarOutrosGruposDoXml()
     {

@@ -329,11 +329,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Dados dos totais da NFe/NFCe
         /// </summary>
-#if INTEROP
-        [XmlElement("total", Order = 8)]
-#else
-        [XmlElement("total", Order = 8)]
-#endif
+        [XmlIgnore]
         public Total Total { get; set; }
 
         /// <summary>
@@ -514,6 +510,27 @@ namespace Unimake.Business.DFe.Xml.NFe
                 return ChaveField;
             }
             set => throw new Exception("Não é permitido atribuir valor para a propriedade Chave. Ela é calculada automaticamente.");
+        }
+
+        /// <summary>Representação XML dos totais no leiaute de monofasia do documento.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("total", Order = 8)]
+        public Total TotalField
+        {
+            get
+            {
+                // O schema de monofasia legado exige a base quando há total de IBS/CBS.
+                if (Total?.IBSCBSTot == null || Total.IBSCBSTot.VBCIBSCBSField != null ||
+                    Det?.Exists(item => item?.Imposto?.IBSCBS?.GIBSCBSMono?.SerializaGrupoLegado == true) != true)
+                {
+                    return Total;
+                }
+
+                return Total.ComBaseIBSCBSZerada();
+            }
+            set => Total = value;
         }
 
 #if INTEROP
@@ -10459,6 +10476,13 @@ namespace Unimake.Business.DFe.Xml.NFe
         private double valorVProdLiqTot;
         private bool informadoVProdLiqTot;
 
+        internal Total ComBaseIBSCBSZerada()
+        {
+            var copia = (Total)MemberwiseClone();
+            copia.IBSCBSTot = IBSCBSTot.ComBaseZerada();
+            return copia;
+        }
+
         /// <summary>
         /// Valor total líquido dos produtos ou serviços, sem tributos.
         /// </summary>
@@ -14701,6 +14725,9 @@ namespace Unimake.Business.DFe.Xml.NFe
             gIBSMonoAdRem != null || gIBSMonoAdValorem != null ||
             gCBSMonoAdRem != null || gCBSMonoAdValorem != null;
 
+        internal bool SerializaGrupoLegado =>
+            ShouldSerializeGMonoPadrao() || ShouldSerializeGMonoReten() || ShouldSerializeGMonoRet() || ShouldSerializeGMonoDif();
+
         /// <summary>
         /// Versão do leiaute utilizada para serializar os grupos de tributação monofásica.
         /// </summary>
@@ -15417,11 +15444,24 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
     public class IBSCBSTot
     {
+        private double? vBCIBSCBS;
+
+        internal IBSCBSTot ComBaseZerada()
+        {
+            var copia = (IBSCBSTot)MemberwiseClone();
+            copia.VBCIBSCBS = 0;
+            return copia;
+        }
+
         /// <summary>
         /// Valor total da BC do IBS e da CBS
         /// </summary>
         [XmlIgnore]
-        public double VBCIBSCBS { get; set; }
+        public double VBCIBSCBS
+        {
+            get => vBCIBSCBS.GetValueOrDefault();
+            set => vBCIBSCBS = value;
+        }
 
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vBCIBSCBS para atribuir ou resgatar o valor)
@@ -15429,8 +15469,8 @@ namespace Unimake.Business.DFe.Xml.NFe
         [XmlElement("vBCIBSCBS", Order = 0)]
         public string VBCIBSCBSField
         {
-            get => VBCIBSCBS.ToString("F2", CultureInfo.InvariantCulture);
-            set => VBCIBSCBS = Converter.ToDouble(value);
+            get => vBCIBSCBS?.ToString("F2", CultureInfo.InvariantCulture);
+            set => vBCIBSCBS = value == null ? (double?)null : Converter.ToDouble(value);
         }
 
         /// <summary>
@@ -16463,9 +16503,13 @@ namespace Unimake.Business.DFe.Xml.NFe
         public bool ShouldSerializeTpIdentProd() => TpIdentProd.HasValue;
 #endif
 
-        /// <summary>Código de identificação do produto.</summary>
-        [XmlElement("cIdentProd", Order = 1)]
-        public string CIdentProd { get; set; }
+        /// <summary>Primeiro código de identificação. A atribuição substitui todos os códigos por um único código.</summary>
+        [XmlIgnore]
+        public string CIdentProd
+        {
+            get => CIdentProdList?.Count > 0 ? CIdentProdList[0] : null;
+            set => CIdentProdList = string.IsNullOrWhiteSpace(value) ? new List<string>() : new List<string> { value };
+        }
 
         /// <summary>Indica se o código de identificação foi informado.</summary>
         public bool ShouldSerializeCIdentProd() => !string.IsNullOrWhiteSpace(CIdentProd);
@@ -16483,6 +16527,32 @@ namespace Unimake.Business.DFe.Xml.NFe
         public bool ShouldSerializeIndAutomotor() => IndAutomotor != (SimNao)(-1);
 #else
         public bool ShouldSerializeIndAutomotor() => IndAutomotor.HasValue;
+#endif
+
+        /// <summary>Códigos de identificação do produto, na ordem em que constam no XML.</summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("cIdentProd", Order = 1)]
+        public List<string> CIdentProdList { get; set; } = new List<string>();
+
+#if INTEROP
+        /// <summary>Acrescenta um código de identificação do produto.</summary>
+        public void AddCIdentProd(string codigo)
+        {
+            if (CIdentProdList == null)
+            {
+                CIdentProdList = new List<string>();
+            }
+
+            CIdentProdList.Add(codigo);
+        }
+
+        /// <summary>Retorna o código de identificação pelo índice, começando em zero.</summary>
+        public string GetCIdentProd(int index) => GetCIdentProdCount > 0 ? CIdentProdList[index] : null;
+
+        /// <summary>Quantidade de códigos de identificação do produto.</summary>
+        public int GetCIdentProdCount => CIdentProdList?.Count ?? 0;
 #endif
     }
 
