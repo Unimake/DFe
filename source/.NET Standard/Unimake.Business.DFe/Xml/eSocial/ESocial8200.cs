@@ -408,6 +408,12 @@ namespace Unimake.Business.DFe.Xml.ESocial
 #endif
 
         /// <summary>
+        /// Observações do contrato de trabalho.
+        /// </summary>
+        [XmlElement("observacoes")]
+        public List<Observacoes8200> Observacoes { get; set; }
+
+        /// <summary>
         /// Informações de afastamento do trabalhador
         /// </summary>
         [XmlElement("afastamento")]
@@ -418,6 +424,34 @@ namespace Unimake.Business.DFe.Xml.ESocial
         /// </summary>
         [XmlElement("desligamento")]
         public Desligamento8200 Desligamento { get; set; }
+
+#if INTEROP
+        /// <summary>
+        /// Adiciona uma observação do contrato de trabalho.
+        /// </summary>
+        /// <param name="item">Observação a adicionar.</param>
+        public void AddObservacoes(Observacoes8200 item)
+        {
+            if (Observacoes == null)
+            {
+                Observacoes = new List<Observacoes8200>();
+            }
+
+            Observacoes.Add(item);
+        }
+
+        /// <summary>
+        /// Retorna a observação no índice informado ou nulo se a lista estiver vazia.
+        /// </summary>
+        /// <param name="index">Índice iniciado em zero.</param>
+        /// <returns>Observação do contrato de trabalho.</returns>
+        public Observacoes8200 GetObservacoes(int index) => GetObservacoesCount == 0 ? null : Observacoes[index];
+
+        /// <summary>
+        /// Quantidade de observações do contrato de trabalho.
+        /// </summary>
+        public int GetObservacoesCount => Observacoes?.Count ?? 0;
+#endif
 
         #region ShouldSerialize
 
@@ -433,6 +467,16 @@ namespace Unimake.Business.DFe.Xml.ESocial
 
         #endregion
     }
+
+    /// <summary>
+    /// Observação do contrato de trabalho na anotação judicial do vínculo.
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.ESocial.Observacoes8200")]
+    [ComVisible(true)]
+#endif
+    public class Observacoes8200 : Observacoes2200 { }
 
     /// <summary>
     /// Informações do cargo

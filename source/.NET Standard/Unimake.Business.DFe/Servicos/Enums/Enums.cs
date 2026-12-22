@@ -11825,6 +11825,12 @@ namespace Unimake.Business.DFe.Servicos
         [XmlEnum("22")]
         AppGovernamentalEmpregadorDomestico = 22,
 
+        /// <summary>
+        /// 8 - Aplicativo governamental para envio de eventos pelo Judiciário.
+        /// </summary>
+        [XmlEnum("8")]
+        AppGovernamentalJudiciario = 8,
+
     }
 
     #endregion Processo de emissão do evento eSocial 
@@ -14461,6 +14467,10 @@ namespace Unimake.Business.DFe.Servicos
     /// <summary>
     /// Tipo de jornada dos eventos S-2200 e S-2206 do eSocial.
     /// </summary>
+    /// <remarks>
+    /// Os códigos 13 a 19 são mantidos para compatibilidade da API e para leitura de XMLs
+    /// históricos. O XSD vigente da versão S-1.3 aceita somente 2, 3, 4, 5, 6, 7 e 9.
+    /// </remarks>
     public enum TpJornada
     {
         /// <summary>

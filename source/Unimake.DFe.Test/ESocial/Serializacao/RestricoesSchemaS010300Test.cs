@@ -368,18 +368,11 @@ namespace Unimake.DFe.Test.ESocial.Serializacao
         [InlineData(6)]
         [InlineData(7)]
         [InlineData(9)]
-        [InlineData(13)]
-        [InlineData(14)]
-        [InlineData(15)]
-        [InlineData(16)]
-        [InlineData(17)]
-        [InlineData(18)]
-        [InlineData(19)]
         public void JornadaPreservadaNosEventosDeAdmissaoEAlteracaoDentroEForaDoLote(int codigo)
         {
             var texto = codigo.ToString(CultureInfo.InvariantCulture);
-            var admissao = LerEventoComJornada<ESocial2200>("2200_evtAdmissao-esocial-evt.xml", "dtAdm", texto, codigo);
-            var alteracao = LerEventoComJornada<ESocial2206>("2206_evtAltContratual-esocial-evt.xml", "dtAlteracao", texto, codigo);
+            var admissao = LerEventoComJornada<ESocial2200>("2200_evtAdmissao-esocial-evt.xml", texto);
+            var alteracao = LerEventoComJornada<ESocial2206>("2206_evtAltContratual-esocial-evt.xml", texto);
             alteracao.EvtAltContratual.ID = "ID1000000000000002017102608080800002";
             admissao.Signature = AssinaturaEstrutural();
             alteracao.Signature = AssinaturaEstrutural();
@@ -423,16 +416,106 @@ namespace Unimake.DFe.Test.ESocial.Serializacao
                 evento => Assert.Equal((TpJornada)codigo, evento.ESocial2206.EvtAltContratual.AltContratual.Vinculo.InfoContrato.HorContratual.TpJornada));
         }
 
-        private static T LerEventoComJornada<T>(string arquivo, string campoData, string jornada, int codigo)
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(TpJornada.JornadaDSRDomingoEDiaFixo, "13")]
+        [InlineData(TpJornada.JornadaDSRDomingoEDiaVariavel, "14")]
+        [InlineData(TpJornada.JornadaDSRVariavelComDomingoPeriodico, "15")]
+        [InlineData(TpJornada.JornadaDSRFixoComFolgaExtraDomingoPeriodica, "16")]
+        [InlineData(TpJornada.JornadaDSRVariavelSemDomingo, "17")]
+        [InlineData(TpJornada.JornadaDSRFixoSemDomingo, "18")]
+        [InlineData(TpJornada.RegimeCompensatorioDiferenteDe5x2, "19")]
+        public void JornadaDeXmlHistoricoAindaPodeSerLidaMasXsdAtualRejeita(TpJornada codigo, string texto)
+        {
+            var admissao = LerEventoComJornada<ESocial2200>("2200_evtAdmissao-esocial-evt.xml", texto);
+            var alteracao = LerEventoComJornada<ESocial2206>("2206_evtAltContratual-esocial-evt.xml", texto);
+            admissao.Signature = AssinaturaEstrutural();
+            alteracao.Signature = AssinaturaEstrutural();
+
+            Assert.Equal(codigo, admissao.EvtAdmissao.Vinculo.InfoContrato.HorContratual.TpJornada);
+            Assert.Equal(codigo, alteracao.EvtAltContratual.AltContratual.Vinculo.InfoContrato.HorContratual.TpJornada);
+
+            foreach (var (xml, evento) in new[] { (admissao.GerarXML(), "evtAdmissao"), (alteracao.GerarXML(), "evtAltContratual") })
+            {
+                Assert.Equal(texto, ElementoDoEvento(xml, "tpJornada").InnerText);
+                var validador = new ValidarSchema();
+                validador.Validar(xml, "ESocial.S_01_03_00." + evento + ".xsd", xml.DocumentElement.NamespaceURI);
+                Assert.False(validador.Success);
+                Assert.Contains("tpJornada", validador.ErrorMessage);
+                Assert.Contains("'" + texto + "'", validador.ErrorMessage);
+            }
+        }
+
+        [Theory]
+        [Trait("DFe", "ESocial")]
+        [InlineData(0)]
+        [InlineData(2)]
+        [InlineData(99)]
+        public void AnotacaoJudicialPreservaObservacoesEntreIncorporacaoEAfastamento(int quantidade)
+        {
+            var modelo = Ler<ESocial8200>("8200_evtAnotJud-esocial-evt.xml");
+            Assert.Equal(ProcEmiESocial.AppGovernamentalJudiciario, modelo.EvtAnotJud.IdeEvento.ProcEmi);
+            var anotacao = modelo.EvtAnotJud.InfoAnotJud;
+            var textos = Enumerable.Range(1, quantidade).Select(numero => $"Observação de teste {numero}").ToArray();
+            var observacoes = textos.Select(texto => new Observacoes8200 { Observacao = texto });
+#if INTEROP
+            Assert.Equal(0, anotacao.GetObservacoesCount);
+            Assert.Null(anotacao.GetObservacoes(0));
+            foreach (var observacao in observacoes)
+            {
+                anotacao.AddObservacoes(observacao);
+            }
+#else
+            anotacao.Observacoes = observacoes.ToList();
+#endif
+            modelo.Signature = AssinaturaEstrutural();
+            var xml = modelo.GerarXML();
+            var grupo = ElementoDoEvento(xml, "infoAnotJud");
+            var tags = grupo.ChildNodes.OfType<XmlElement>()
+                .Where(tag => tag.LocalName == "observacoes" && tag.NamespaceURI == grupo.NamespaceURI).ToArray();
+
+            Assert.Equal(textos, tags.Select(tag => Assert.Single(tag.ChildNodes.OfType<XmlElement>()).InnerText));
+            if (quantidade > 0)
+            {
+                Assert.Equal("incorporacao", tags[0].PreviousSibling.LocalName);
+                Assert.Equal("afastamento", tags[quantidade - 1].NextSibling.LocalName);
+            }
+            Validar(xml, "evtAnotJud");
+
+            var retorno = modelo.LerXML<ESocial8200>(xml);
+            var anotacaoRetorno = retorno.EvtAnotJud.InfoAnotJud;
+#if INTEROP
+            Assert.Equal(quantidade, anotacaoRetorno.GetObservacoesCount);
+            Assert.Equal(textos, Enumerable.Range(0, quantidade).Select(index => anotacaoRetorno.GetObservacoes(index).Observacao));
+#else
+            Assert.Equal(textos, anotacaoRetorno.Observacoes?.Select(item => item.Observacao) ?? Enumerable.Empty<string>());
+#endif
+            Assert.Equal(xml.InnerText, retorno.GerarXML().InnerText);
+
+            var empregador = modelo.EvtAnotJud.IdeEmpregador;
+            var lote = new ESocialEnvioLoteEventos
+            {
+                EnvioLoteEventos = new EnvioLoteEventosESocial
+                {
+                    Grupo = "2",
+                    IdeEmpregador = empregador,
+                    IdeTransmissor = new IdeTransmissor { TpInsc = empregador.TpInsc, NrInsc = empregador.NrInsc },
+                    Eventos = new EventosESocial
+                    {
+                        Evento = [new EventoESocial { ID = modelo.EvtAnotJud.ID, ESocial8200 = modelo }]
+                    }
+                }
+            };
+            var eventosRetorno = lote.LerXML<ESocialEnvioLoteEventos>(lote.GerarXML()).EnvioLoteEventos.Eventos.Evento;
+            Assert.Equal(xml.InnerText, Assert.Single(eventosRetorno).ESocial8200.GerarXML().InnerText);
+        }
+
+        private static T LerEventoComJornada<T>(string arquivo, string jornada)
             where T : XMLBaseESocial, new()
         {
             var xml = new XmlDocument();
             xml.Load(Path.Combine(@"..\..\..\ESocial\Resources\S_01_03_00", arquivo));
             ElementoDoEvento(xml, "tpJornada").InnerText = jornada;
-            if (codigo >= 13)
-            {
-                ElementoDoEvento(xml, campoData).InnerText = "2026-12-01";
-            }
 
             return new T().LerXML<T>(xml);
         }
