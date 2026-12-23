@@ -1,6 +1,7 @@
 #if INTEROP
 using System.Runtime.InteropServices;
 #endif
+using System;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Unimake.Business.DFe.Servicos.Interop;
@@ -37,7 +38,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
             if (envio.OpcaoPagamento == "PAGAMENTO_PARCIAL" && envio.ValorDarfParcial.HasValue)
                 corpo["valorDarfParcial"] = envio.ValorDarfParcial.Value;
 
-            return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None),
+            return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None, Array.Empty<JsonConverter>()),
                 RespostaAACBS.DarfContribuinte);
         }
 

@@ -1,6 +1,7 @@
 #if INTEROP
 using System.Runtime.InteropServices;
 #endif
+using System;
 using System.Net;
 using System.Text.Json;
 using Newtonsoft.Json;
@@ -40,7 +41,7 @@ namespace Unimake.Business.DFe.Servicos.AACBS
         {
             var envio = Envio;
             var corpo = new JObject { ["urlRetorno"] = envio.UrlRetorno ?? string.Empty };
-            return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None), LerAbertura);
+            return EnviarFiscal(Rota.Replace("{cnpj}", envio.Cnpj), corpo.ToString(Formatting.None, Array.Empty<JsonConverter>()), LerAbertura);
         }
 
         private static RetConsultarRecolhimentos LerAbertura(JsonElement json, HttpStatusCode status)
