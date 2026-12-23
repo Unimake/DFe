@@ -13,6 +13,7 @@
 
 	<ItemGroup Label="Exclusoes gerais">
 		<Compile Remove="Properties\**" />
+		<Compile Remove="AACBS\BugFixes\Interop32\AACBSNewtonsoftInterop32Test.cs" />
 		<EmbeddedResource Remove="Properties\**" />
 		<None Remove="Properties\**" />
 	</ItemGroup>
