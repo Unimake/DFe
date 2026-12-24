@@ -2607,12 +2607,77 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// </summary>
         public bool ShouldSerializeVProdLiqField() => informadoVProdLiq;
 
+        private decimal valorVUnComFinal;
+        private bool informadoVUnComFinal;
+
+        /// <summary>
+        /// Valor unitário final do produto ou serviço, com IBS, CBS e IS atribuídos ao produto.
+        /// Informar em conjunto com VProdFinal.
+        /// </summary>
+        [XmlIgnore]
+        public decimal VUnComFinal
+        {
+            get => valorVUnComFinal;
+            set
+            {
+                valorVUnComFinal = value;
+                informadoVUnComFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor unitário final, com até dez casas decimais.
+        /// </summary>
+        [XmlElement("vUnComFinal", Order = 21)]
+        public string VUnComFinalField
+        {
+            get => VUnComFinal.ToString("0.##########", CultureInfo.InvariantCulture);
+            set => VUnComFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVUnComFinalField() => informadoVUnComFinal;
+
+        private double valorVProdFinal;
+        private bool informadoVProdFinal;
+
+        /// <summary>
+        /// Valor final do produto ou serviço (preço de gôndola). Informar em conjunto com VUnComFinal.
+        /// </summary>
+        [XmlIgnore]
+        public double VProdFinal
+        {
+            get => valorVProdFinal;
+            set
+            {
+                valorVProdFinal = value;
+                informadoVProdFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor final do produto ou serviço.
+        /// </summary>
+        [XmlElement("vProdFinal", Order = 22)]
+        public string VProdFinalField
+        {
+            get => VProdFinal.ToString("F2", CultureInfo.InvariantCulture);
+            set => VProdFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVProdFinalField() => informadoVProdFinal;
+
         private string CEANTribField = "";
 
         /// <summary>
         /// GTIN (Global Trade Item Number) da unidade tributável, antigo código EAN ou código de barras
         /// </summary>
-        [XmlElement("cEANTrib", Order = 21)]
+        [XmlElement("cEANTrib", Order = 23)]
         public string CEANTrib
         {
             get => CEANTribField;
@@ -2622,25 +2687,25 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Código de barras da unidade tributável diferente do padrão GTIN
         /// </summary>
-        [XmlElement("cBarraTrib", Order = 22)]
+        [XmlElement("cBarraTrib", Order = 24)]
         public string CBarraTrib { get; set; } = "";
 
         /// <summary>
         /// Unidade Tributável
         /// </summary>
-        [XmlElement("uTrib", Order = 23)]
+        [XmlElement("uTrib", Order = 25)]
         public string UTrib { get; set; }
 
         /// <summary>
         /// Quantidade Tributável - alterado para aceitar de 0 a 4 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("qTrib", Order = 24)]
+        [XmlElement("qTrib", Order = 26)]
         public decimal QTrib { get; set; }
 
         /// <summary>
         /// Valor unitário de tributação - - alterado para aceitar 0 a 10 casas decimais e 11 inteiros
         /// </summary>
-        [XmlElement("vUnTrib", Order = 25)]
+        [XmlElement("vUnTrib", Order = 27)]
         public decimal VUnTrib { get; set; }
 
         /// <summary>
@@ -2652,12 +2717,76 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VFrete para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vFrete", Order = 26)]
+        [XmlElement("vFrete", Order = 28)]
         public string VFreteField
         {
             get => VFrete.ToString("F2", CultureInfo.InvariantCulture);
             set => VFrete = Converter.ToDouble(value);
         }
+
+        private double valorVFreteLiq;
+        private bool informadoVFreteLiq;
+
+        /// <summary>
+        /// Valor líquido do frete (sem tributos). Informar em conjunto com VFreteFinal.
+        /// </summary>
+        [XmlIgnore]
+        public double VFreteLiq
+        {
+            get => valorVFreteLiq;
+            set
+            {
+                valorVFreteLiq = value;
+                informadoVFreteLiq = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor líquido do frete.
+        /// </summary>
+        [XmlElement("vFreteLiq", Order = 29)]
+        public string VFreteLiqField
+        {
+            get => VFreteLiq.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFreteLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVFreteLiqField() => informadoVFreteLiq;
+
+        private double valorVFreteFinal;
+        private bool informadoVFreteFinal;
+
+        /// <summary>
+        /// Valor final do frete (com IBS, CBS e IS). Informar em conjunto com VFreteLiq.
+        /// </summary>
+        [XmlIgnore]
+        public double VFreteFinal
+        {
+            get => valorVFreteFinal;
+            set
+            {
+                valorVFreteFinal = value;
+                informadoVFreteFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor final do frete.
+        /// </summary>
+        [XmlElement("vFreteFinal", Order = 30)]
+        public string VFreteFinalField
+        {
+            get => VFreteFinal.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFreteFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVFreteFinalField() => informadoVFreteFinal;
 
         /// <summary>
         /// Valor total do seguro
@@ -2668,12 +2797,76 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VSeg para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vSeg", Order = 27)]
+        [XmlElement("vSeg", Order = 31)]
         public string VSegField
         {
             get => VSeg.ToString("F2", CultureInfo.InvariantCulture);
             set => VSeg = Converter.ToDouble(value);
         }
+
+        private double valorVSegLiq;
+        private bool informadoVSegLiq;
+
+        /// <summary>
+        /// Valor líquido do seguro (sem tributos). Informar em conjunto com VSegFinal.
+        /// </summary>
+        [XmlIgnore]
+        public double VSegLiq
+        {
+            get => valorVSegLiq;
+            set
+            {
+                valorVSegLiq = value;
+                informadoVSegLiq = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor líquido do seguro.
+        /// </summary>
+        [XmlElement("vSegLiq", Order = 32)]
+        public string VSegLiqField
+        {
+            get => VSegLiq.ToString("F2", CultureInfo.InvariantCulture);
+            set => VSegLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVSegLiqField() => informadoVSegLiq;
+
+        private double valorVSegFinal;
+        private bool informadoVSegFinal;
+
+        /// <summary>
+        /// Valor final do seguro (com IBS, CBS e IS). Informar em conjunto com VSegLiq.
+        /// </summary>
+        [XmlIgnore]
+        public double VSegFinal
+        {
+            get => valorVSegFinal;
+            set
+            {
+                valorVSegFinal = value;
+                informadoVSegFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor final do seguro.
+        /// </summary>
+        [XmlElement("vSegFinal", Order = 33)]
+        public string VSegFinalField
+        {
+            get => VSegFinal.ToString("F2", CultureInfo.InvariantCulture);
+            set => VSegFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVSegFinalField() => informadoVSegFinal;
 
         /// <summary>
         /// Valor do desconto
@@ -2684,12 +2877,76 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VDesc para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vDesc", Order = 28)]
+        [XmlElement("vDesc", Order = 34)]
         public string VDescField
         {
             get => VDesc.ToString("F2", CultureInfo.InvariantCulture);
             set => VDesc = Converter.ToDouble(value);
         }
+
+        private double valorVDescLiq;
+        private bool informadoVDescLiq;
+
+        /// <summary>
+        /// Valor líquido do desconto (sem tributos). Informar em conjunto com VDescFinal.
+        /// </summary>
+        [XmlIgnore]
+        public double VDescLiq
+        {
+            get => valorVDescLiq;
+            set
+            {
+                valorVDescLiq = value;
+                informadoVDescLiq = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor líquido do desconto.
+        /// </summary>
+        [XmlElement("vDescLiq", Order = 35)]
+        public string VDescLiqField
+        {
+            get => VDescLiq.ToString("F2", CultureInfo.InvariantCulture);
+            set => VDescLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVDescLiqField() => informadoVDescLiq;
+
+        private double valorVDescFinal;
+        private bool informadoVDescFinal;
+
+        /// <summary>
+        /// Valor final do desconto (com IBS, CBS e IS). Informar em conjunto com VDescLiq.
+        /// </summary>
+        [XmlIgnore]
+        public double VDescFinal
+        {
+            get => valorVDescFinal;
+            set
+            {
+                valorVDescFinal = value;
+                informadoVDescFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor final do desconto.
+        /// </summary>
+        [XmlElement("vDescFinal", Order = 36)]
+        public string VDescFinalField
+        {
+            get => VDescFinal.ToString("F2", CultureInfo.InvariantCulture);
+            set => VDescFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVDescFinalField() => informadoVDescFinal;
 
         /// <summary>
         /// Outras despesas acessórias
@@ -2700,25 +2957,89 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VOutro para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vOutro", Order = 29)]
+        [XmlElement("vOutro", Order = 37)]
         public string VOutroField
         {
             get => VOutro.ToString("F2", CultureInfo.InvariantCulture);
             set => VOutro = Converter.ToDouble(value);
         }
 
+        private double valorVOutroLiq;
+        private bool informadoVOutroLiq;
+
+        /// <summary>
+        /// Valor líquido das outras despesas acessórias (sem tributos). Informar em conjunto com VOutroFinal.
+        /// </summary>
+        [XmlIgnore]
+        public double VOutroLiq
+        {
+            get => valorVOutroLiq;
+            set
+            {
+                valorVOutroLiq = value;
+                informadoVOutroLiq = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor líquido das outras despesas acessórias.
+        /// </summary>
+        [XmlElement("vOutroLiq", Order = 38)]
+        public string VOutroLiqField
+        {
+            get => VOutroLiq.ToString("F2", CultureInfo.InvariantCulture);
+            set => VOutroLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVOutroLiqField() => informadoVOutroLiq;
+
+        private double valorVOutroFinal;
+        private bool informadoVOutroFinal;
+
+        /// <summary>
+        /// Valor final das outras despesas acessórias (com IBS, CBS e IS). Informar em conjunto com VOutroLiq.
+        /// </summary>
+        [XmlIgnore]
+        public double VOutroFinal
+        {
+            get => valorVOutroFinal;
+            set
+            {
+                valorVOutroFinal = value;
+                informadoVOutroFinal = true;
+            }
+        }
+
+        /// <summary>
+        /// Representação XML do valor final das outras despesas acessórias.
+        /// </summary>
+        [XmlElement("vOutroFinal", Order = 39)]
+        public string VOutroFinalField
+        {
+            get => VOutroFinal.ToString("F2", CultureInfo.InvariantCulture);
+            set => VOutroFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Omite o valor quando não informado.
+        /// </summary>
+        public bool ShouldSerializeVOutroFinalField() => informadoVOutroFinal;
+
         /// <summary>
         /// Este campo deverá ser preenchido:
         /// 0 – o valor do item (vProd) não compõe o valor total da NF-e (vProd);
         /// 1 – o valor do item(vProd) compõe o valor total da NF-e(vProd)
         /// </summary>
-        [XmlElement("indTot", Order = 30)]
+        [XmlElement("indTot", Order = 40)]
         public SimNao IndTot { get; set; }
 
         /// <summary>
         /// 1 - Bem Móvel Usado
         /// </summary>
-        [XmlElement("indBemMovelUsado", Order = 31)]
+        [XmlElement("indBemMovelUsado", Order = 41)]
         public int IndBemMovelUsado { get; set; }
 
         /// <summary>Indicador de fornecimento de bem móvel usado com os códigos do leiaute NF-e.</summary>
@@ -2730,7 +3051,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>Código de atividade do Simples Nacional.</summary>
-        [XmlElement("cAtivSN", Order = 32)]
+        [XmlElement("cAtivSN", Order = 42)]
 #if INTEROP
         public CodigoAtividadeSimplesNacional CAtivSN { get; set; } = (CodigoAtividadeSimplesNacional)(-1);
 #else
@@ -2740,83 +3061,83 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Declaração de Importação
         /// </summary>
-        [XmlElement("DI", Order = 33)]
+        [XmlElement("DI", Order = 43)]
         public List<DI> DI { get; set; }
 
         /// <summary>
         /// Detalhe da exportação
         /// </summary>
-        [XmlElement("detExport", Order = 34)]
+        [XmlElement("detExport", Order = 44)]
         public List<DetExport> DetExport { get; set; }
 
         /// <summary>
         /// Pedido de compra - Informação de interesse do emissor para controle do B2B
         /// </summary>
-        [XmlElement("xPed", Order = 35)]
+        [XmlElement("xPed", Order = 45)]
         public string XPed { get; set; }
 
         /// <summary>
         /// Número do Item do Pedido de Compra - Identificação do número do item do pedido de Compra
         /// </summary>
-        [XmlElement("nItemPed", Order = 36)]
+        [XmlElement("nItemPed", Order = 46)]
         public string NItemPed { get; set; }
 
         /// <summary>
         /// Número de controle da FCI - Ficha de Conteúdo de Importação
         /// </summary>
-        [XmlElement("nFCI", Order = 37)]
+        [XmlElement("nFCI", Order = 47)]
         public string NFCI { get; set; }
 
         /// <summary>
         /// Grupo de informações de rastreabilidade
         /// </summary>
-        [XmlElement("rastro", Order = 38)]
+        [XmlElement("rastro", Order = 48)]
         public List<Rastro> Rastro { get; set; }
 
         /// <summary>
         /// Informações mais detalhadas do produto
         /// </summary>
-        [XmlElement("infProdNFF", Order = 39)]
+        [XmlElement("infProdNFF", Order = 49)]
         public InfProdNFF InfProdNFF { get; set; }
 
         /// <summary>
         /// Informações mais detalhadas do produto
         /// </summary>
-        [XmlElement("infProdEmb", Order = 40)]
+        [XmlElement("infProdEmb", Order = 50)]
         public InfProdEmb InfProdEmb { get; set; }
 
         /// <summary>
         /// Veículos novos
         /// </summary>
-        [XmlElement("veicProd", Order = 41)]
+        [XmlElement("veicProd", Order = 51)]
         public VeicProd VeicProd { get; set; }
 
         /// <summary>
         /// Grupo do detalhamento de Medicamentos e de matérias-primas farmacêuticas
         /// </summary>
-        [XmlElement("med", Order = 42)]
+        [XmlElement("med", Order = 52)]
         public Med Med { get; set; }
 
         /// <summary>
         /// Armamentos
         /// </summary>
-        [XmlElement("arma", Order = 43)]
+        [XmlElement("arma", Order = 53)]
         public List<Arma> Arma { get; set; }
 
         /// <summary>
         /// Informar apenas para operações com combustíveis líquidos
         /// </summary>
-        [XmlElement("comb", Order = 44)]
+        [XmlElement("comb", Order = 54)]
         public List<Comb> Comb { get; set; }
 
         /// <summary>
         /// Número do RECOPI
         /// </summary>
-        [XmlElement("nRECOPI", Order = 45)]
+        [XmlElement("nRECOPI", Order = 55)]
         public string NRECOPI { get; set; }
 
         /// <summary>Identificação do produto.</summary>
-        [XmlElement("identProd", Order = 46)]
+        [XmlElement("identProd", Order = 56)]
         public IdentProd IdentProd { get; set; }
 
         #region ShouldSerialize
@@ -10512,34 +10833,268 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// </summary>
         public bool ShouldSerializeVProdLiqTotField() => informadoVProdLiqTot;
 
+        private double valorVProdFinalTot;
+        private bool informadoVProdFinalTot;
+
+        /// <summary>
+        /// Valor total final dos produtos ou serviços.
+        /// </summary>
+        [XmlIgnore]
+        public double VProdFinalTot
+        {
+            get => valorVProdFinalTot;
+            set
+            {
+                valorVProdFinalTot = value;
+                informadoVProdFinalTot = true;
+            }
+        }
+
+        [XmlElement("vProdFinalTot", Order = 1)]
+        public string VProdFinalTotField
+        {
+            get => VProdFinalTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VProdFinalTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVProdFinalTotField() => informadoVProdFinalTot;
+
+        private double valorVDescLiqTot;
+        private bool informadoVDescLiqTot;
+
+        /// <summary>
+        /// Valor total líquido do desconto (sem tributos).
+        /// </summary>
+        [XmlIgnore]
+        public double VDescLiqTot
+        {
+            get => valorVDescLiqTot;
+            set
+            {
+                valorVDescLiqTot = value;
+                informadoVDescLiqTot = true;
+            }
+        }
+
+        [XmlElement("vDescLiqTot", Order = 2)]
+        public string VDescLiqTotField
+        {
+            get => VDescLiqTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VDescLiqTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVDescLiqTotField() => informadoVDescLiqTot;
+
+        private double valorVDescFinalTot;
+        private bool informadoVDescFinalTot;
+
+        /// <summary>
+        /// Valor total final do desconto.
+        /// </summary>
+        [XmlIgnore]
+        public double VDescFinalTot
+        {
+            get => valorVDescFinalTot;
+            set
+            {
+                valorVDescFinalTot = value;
+                informadoVDescFinalTot = true;
+            }
+        }
+
+        [XmlElement("vDescFinalTot", Order = 3)]
+        public string VDescFinalTotField
+        {
+            get => VDescFinalTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VDescFinalTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVDescFinalTotField() => informadoVDescFinalTot;
+
+        private double valorVFreteLiqTot;
+        private bool informadoVFreteLiqTot;
+
+        /// <summary>
+        /// Valor total líquido do frete (sem tributos).
+        /// </summary>
+        [XmlIgnore]
+        public double VFreteLiqTot
+        {
+            get => valorVFreteLiqTot;
+            set
+            {
+                valorVFreteLiqTot = value;
+                informadoVFreteLiqTot = true;
+            }
+        }
+
+        [XmlElement("vFreteLiqTot", Order = 4)]
+        public string VFreteLiqTotField
+        {
+            get => VFreteLiqTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFreteLiqTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVFreteLiqTotField() => informadoVFreteLiqTot;
+
+        private double valorVFreteFinalTot;
+        private bool informadoVFreteFinalTot;
+
+        /// <summary>
+        /// Valor total final do frete.
+        /// </summary>
+        [XmlIgnore]
+        public double VFreteFinalTot
+        {
+            get => valorVFreteFinalTot;
+            set
+            {
+                valorVFreteFinalTot = value;
+                informadoVFreteFinalTot = true;
+            }
+        }
+
+        [XmlElement("vFreteFinalTot", Order = 5)]
+        public string VFreteFinalTotField
+        {
+            get => VFreteFinalTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VFreteFinalTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVFreteFinalTotField() => informadoVFreteFinalTot;
+
+        private double valorVSegLiqTot;
+        private bool informadoVSegLiqTot;
+
+        /// <summary>
+        /// Valor total líquido do seguro (sem tributos).
+        /// </summary>
+        [XmlIgnore]
+        public double VSegLiqTot
+        {
+            get => valorVSegLiqTot;
+            set
+            {
+                valorVSegLiqTot = value;
+                informadoVSegLiqTot = true;
+            }
+        }
+
+        [XmlElement("vSegLiqTot", Order = 6)]
+        public string VSegLiqTotField
+        {
+            get => VSegLiqTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VSegLiqTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVSegLiqTotField() => informadoVSegLiqTot;
+
+        private double valorVSegFinalTot;
+        private bool informadoVSegFinalTot;
+
+        /// <summary>
+        /// Valor total final do seguro.
+        /// </summary>
+        [XmlIgnore]
+        public double VSegFinalTot
+        {
+            get => valorVSegFinalTot;
+            set
+            {
+                valorVSegFinalTot = value;
+                informadoVSegFinalTot = true;
+            }
+        }
+
+        [XmlElement("vSegFinalTot", Order = 7)]
+        public string VSegFinalTotField
+        {
+            get => VSegFinalTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VSegFinalTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVSegFinalTotField() => informadoVSegFinalTot;
+
+        private double valorVOutroLiqTot;
+        private bool informadoVOutroLiqTot;
+
+        /// <summary>
+        /// Valor total líquido das outras despesas acessórias (sem tributos).
+        /// </summary>
+        [XmlIgnore]
+        public double VOutroLiqTot
+        {
+            get => valorVOutroLiqTot;
+            set
+            {
+                valorVOutroLiqTot = value;
+                informadoVOutroLiqTot = true;
+            }
+        }
+
+        [XmlElement("vOutroLiqTot", Order = 8)]
+        public string VOutroLiqTotField
+        {
+            get => VOutroLiqTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VOutroLiqTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVOutroLiqTotField() => informadoVOutroLiqTot;
+
+        private double valorVOutroFinalTot;
+        private bool informadoVOutroFinalTot;
+
+        /// <summary>
+        /// Valor total final das outras despesas acessórias.
+        /// </summary>
+        [XmlIgnore]
+        public double VOutroFinalTot
+        {
+            get => valorVOutroFinalTot;
+            set
+            {
+                valorVOutroFinalTot = value;
+                informadoVOutroFinalTot = true;
+            }
+        }
+
+        [XmlElement("vOutroFinalTot", Order = 9)]
+        public string VOutroFinalTotField
+        {
+            get => VOutroFinalTot.ToString("F2", CultureInfo.InvariantCulture);
+            set => VOutroFinalTot = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVOutroFinalTotField() => informadoVOutroFinalTot;
+
         /// <summary>
         /// Totais referentes ao ICMS
         /// </summary>
-        [XmlElement("ICMSTot", Order = 1)]
+        [XmlElement("ICMSTot", Order = 10)]
         public ICMSTot ICMSTot { get; set; }
 
         /// <summary>
         /// Totais referentes ao ISSQN
         /// </summary>
-        [XmlElement("ISSQNtot", Order = 2)]
+        [XmlElement("ISSQNtot", Order = 11)]
         public ISSQNtot ISSQNtot { get; set; }
 
         /// <summary>
         /// Retenção de Tributos Federais
         /// </summary>
-        [XmlElement("retTrib", Order = 3)]
+        [XmlElement("retTrib", Order = 12)]
         public RetTrib RetTrib { get; set; }
 
         /// <summary>
         /// Grupo total do imposto seletivo
         /// </summary>
-        [XmlElement("ISTot", Order = 4)]
+        [XmlElement("ISTot", Order = 13)]
         public ISTot ISTot { get; set; }
 
         /// <summary>
         /// Totais da NF-e com IBS e CBS
         /// </summary>
-        [XmlElement("IBSCBSTot", Order = 5)]
+        [XmlElement("IBSCBSTot", Order = 14)]
         public IBSCBSTot IBSCBSTot { get; set; }
 
         /// <summary>
@@ -10562,7 +11117,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vNFTot para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vNFTot", Order = 6)]
+        [XmlElement("vNFTot", Order = 15)]
         public string VNFTotField
         {
             get => VNFTot.ToString("F2", CultureInfo.InvariantCulture);
@@ -13618,12 +14173,6 @@ namespace Unimake.Business.DFe.Xml.NFe
     [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
     public class IS
     {
-        private double? vBCIS;
-        private double? pIS;
-        private double? adRemIS;
-        private double? qTrib;
-        private double? vIS;
-
         /// <summary>
         /// Código de Situação Tributária do Imposto Seletivo
         /// </summary>
@@ -13637,7 +14186,140 @@ namespace Unimake.Business.DFe.Xml.NFe
         public string CClassTribIS { get; set; }
 
         /// <summary>
-        /// Valor da BC do Imposto Seletivo
+        /// Grupo de Informações do Imposto Seletivo (NT 2026.013-RTC)
+        /// </summary>
+        [XmlElement("gIS", Order = 2)]
+        public GIS GIS { get; set; }
+
+        /// <summary>
+        /// Valor da BC do Imposto Seletivo (atalho de compatibilidade para GIS.VBCIS)
+        /// </summary>
+        [XmlIgnore]
+        public double VBCIS
+        {
+            get => GIS?.VBCIS ?? 0;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.VBCIS = value;
+            }
+        }
+
+        /// <summary>
+        /// Alíquota do Imposto Seletivo (atalho de compatibilidade para GIS.PIS)
+        /// </summary>
+        [XmlIgnore]
+        public double PIS
+        {
+            get => GIS?.PIS ?? 0;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.PIS = value;
+            }
+        }
+
+        /// <summary>
+        /// Alíquota específica por unidade de medida apropriada (atalho de compatibilidade para GIS.AdRemIS)
+        /// </summary>
+        [XmlIgnore]
+        public double AdRemIS
+        {
+            get => GIS?.AdRemIS ?? 0;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.AdRemIS = value;
+            }
+        }
+
+        /// <summary>
+        /// Unidade de medida tributável (atalho de compatibilidade para GIS.UTrib)
+        /// </summary>
+        [XmlIgnore]
+        public string UTrib
+        {
+            get => GIS?.UTrib;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.UTrib = value;
+            }
+        }
+
+        /// <summary>
+        /// Quantidade Tributável (atalho de compatibilidade para GIS.QTrib)
+        /// </summary>
+        [XmlIgnore]
+        public double QTrib
+        {
+            get => GIS?.QTrib ?? 0;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.QTrib = value;
+            }
+        }
+
+        /// <summary>
+        /// Valor do Imposto Seletivo (atalho de compatibilidade para GIS.VIS)
+        /// </summary>
+        [XmlIgnore]
+        public double VIS
+        {
+            get => GIS?.VIS ?? 0;
+            set
+            {
+                if (GIS == null)
+                {
+                    GIS = new GIS();
+                }
+
+                GIS.VIS = value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Grupo de Informações do Imposto Seletivo (gIS - NT 2026.013-RTC)
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GIS")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GIS
+    {
+        private double? vBCIS;
+        private double? pIS;
+        private double? adRemIS;
+        private double? qTrib;
+        private double? vIS;
+
+        /// <summary>
+        /// Valor da Base de Cálculo do Imposto Seletivo
         /// </summary>
         [XmlIgnore]
         public double VBCIS
@@ -13647,9 +14329,9 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vBCIS para atribuir ou resgatar o valor)
+        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VBCIS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vBCIS", Order = 2)]
+        [XmlElement("vBCIS", Order = 0)]
         public string VBCISField
         {
             get => VBCIS.ToString("F2", CultureInfo.InvariantCulture);
@@ -13657,7 +14339,13 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>
-        /// Alíquota do Imposto Seletivo
+        /// Grupo de Informações Bebida Alcoólica
+        /// </summary>
+        [XmlElement("gInfAlcool", Order = 1)]
+        public GInfAlcoolIS GInfAlcool { get; set; }
+
+        /// <summary>
+        /// Alíquota do Imposto Seletivo (em percentual)
         /// </summary>
         [XmlIgnore]
         public double PIS
@@ -13669,7 +14357,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade PIS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("pIS", Order = 3)]
+        [XmlElement("pIS", Order = 2)]
         public string PISField
         {
             get => PIS.ToString("F4", CultureInfo.InvariantCulture);
@@ -13687,9 +14375,9 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade adRemIS para atribuir ou resgatar o valor)
+        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade AdRemIS para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("adRemIS", Order = 4)]
+        [XmlElement("adRemIS", Order = 3)]
         public string AdRemISField
         {
             get => AdRemIS.ToString("F4", CultureInfo.InvariantCulture);
@@ -13699,7 +14387,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         /// <summary>
         /// Unidade de medida tributável
         /// </summary>
-        [XmlElement("uTrib", Order = 5)]
+        [XmlElement("uTrib", Order = 4)]
         public string UTrib { get; set; }
 
         /// <summary>
@@ -13713,6 +14401,25 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização da quantidade tributável. Utilize QTrib para atribuir ou obter o valor.
+        /// </summary>
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        [XmlElement("qTrib", Order = 5)]
+        public string QTribField
+        {
+            get => QTrib.ToString(QTrib == Math.Truncate(QTrib) ? "F0" : "F4", CultureInfo.InvariantCulture);
+            set => QTrib = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Grupo de informações da redução de alíquota ad valorem
+        /// </summary>
+        [XmlElement("gRed", Order = 6)]
+        public GRedIS GRed { get; set; }
+
+        /// <summary>
         /// Valor do Imposto Seletivo
         /// </summary>
         [XmlIgnore]
@@ -13723,7 +14430,7 @@ namespace Unimake.Business.DFe.Xml.NFe
         }
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade vIS para atribuir ou resgatar o valor)
+        /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VIS para atribuir ou resgatar o valor)
         /// </summary>
         [XmlElement("vIS", Order = 7)]
         public string VISField
@@ -13732,10 +14439,14 @@ namespace Unimake.Business.DFe.Xml.NFe
             set => VIS = Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Grupo de informações da Tributação Regular
+        /// </summary>
+        [XmlElement("gTribRegular", Order = 8)]
+        public GTribRegularIS GTribRegular { get; set; }
+
         #region ShouldSerialize
 
-        public bool ShouldSerializeVBCISField() => ShouldSerializeVISField();
-        public bool ShouldSerializePISField() => ShouldSerializeVISField();
         public bool ShouldSerializeAdRemISField() => adRemIS.HasValue;
 
         public bool ShouldSerializeUTrib()
@@ -13751,36 +14462,169 @@ namespace Unimake.Business.DFe.Xml.NFe
 
         public bool ShouldSerializeQTrib() => ShouldSerializeUTrib();
 
-        /// <summary>
-        /// Indica se o bloco de cálculo do imposto foi informado.
-        /// </summary>
-#if INTEROP
-        [ComVisible(false)]
-#endif
-        public bool ShouldSerializeVISField() =>
-            vBCIS.HasValue || pIS.HasValue || adRemIS.HasValue || vIS.HasValue || ShouldSerializeUTrib();
-
-        /// <summary>
-        /// Indica se a quantidade tributável deve ser serializada.
-        /// </summary>
 #if INTEROP
         [ComVisible(false)]
 #endif
         public bool ShouldSerializeQTribField() => ShouldSerializeQTrib();
 
         #endregion
+    }
+
+    /// <summary>
+    /// Grupo de Informações Bebida Alcoólica (gInfAlcool - NT 2026.013-RTC)
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GInfAlcoolIS")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GInfAlcoolIS
+    {
+        private double? vTotalAlcoolFornecido;
 
         /// <summary>
-        /// Propriedade auxiliar para serialização/desserialização da quantidade tributável. Utilize QTrib para atribuir ou obter o valor.
+        /// Percentual de teor alcoólico da bebida
         /// </summary>
-#if INTEROP
-        [ComVisible(false)]
-#endif
-        [XmlElement("qTrib", Order = 6)]
-        public string QTribField
+        [XmlIgnore]
+        public double PAlcool { get; set; }
+
+        [XmlElement("pAlcool", Order = 0)]
+        public string PAlcoolField
         {
-            get => QTrib.ToString(QTrib == Math.Truncate(QTrib) ? "F0" : "F4", CultureInfo.InvariantCulture);
-            set => QTrib = Converter.ToDouble(value);
+            get => PAlcool.ToString("F1", CultureInfo.InvariantCulture);
+            set => PAlcool = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Volume total de fornecimento de álcool no ano-calendário anterior
+        /// </summary>
+        [XmlIgnore]
+        public double VTotalAlcoolFornecido
+        {
+            get => vTotalAlcoolFornecido.GetValueOrDefault();
+            set => vTotalAlcoolFornecido = value;
+        }
+
+        [XmlElement("vTotalAlcoolFornecido", Order = 1)]
+        public string VTotalAlcoolFornecidoField
+        {
+            get => VTotalAlcoolFornecido.ToString("F2", CultureInfo.InvariantCulture);
+            set => VTotalAlcoolFornecido = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeVTotalAlcoolFornecidoField() => vTotalAlcoolFornecido.HasValue;
+    }
+
+    /// <summary>
+    /// Grupo de informações da redução de alíquota ad valorem do Imposto Seletivo (gRed - NT 2026.013-RTC)
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GRedIS")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GRedIS
+    {
+        /// <summary>
+        /// Percentual da redução de alíquota
+        /// </summary>
+        [XmlIgnore]
+        public double PRedAliqIS { get; set; }
+
+        [XmlElement("pRedAliqIS", Order = 0)]
+        public string PRedAliqISField
+        {
+            get => PRedAliqIS.ToString("F4", CultureInfo.InvariantCulture);
+            set => PRedAliqIS = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Alíquota Efetiva do Imposto Seletivo aplicada à Base de Cálculo (em percentual)
+        /// </summary>
+        [XmlIgnore]
+        public double PAliqEfetIS { get; set; }
+
+        [XmlElement("pAliqEfetIS", Order = 1)]
+        public string PAliqEfetISField
+        {
+            get => PAliqEfetIS.ToString("F4", CultureInfo.InvariantCulture);
+            set => PAliqEfetIS = Converter.ToDouble(value);
+        }
+    }
+
+    /// <summary>
+    /// Grupo de informações da Tributação Regular do Imposto Seletivo (gTribRegular - NT 2026.013-RTC)
+    /// </summary>
+#if INTEROP
+    [ClassInterface(ClassInterfaceType.AutoDual)]
+    [ProgId("Unimake.Business.DFe.Xml.NFe.GTribRegularIS")]
+    [ComVisible(true)]
+#endif
+    [Serializable()]
+    [XmlType(AnonymousType = true, Namespace = "http://www.portalfiscal.inf.br/nfe")]
+    public class GTribRegularIS
+    {
+        private double? adRemRegIS;
+
+        /// <summary>
+        /// Código de Situação Tributária do Imposto Seletivo
+        /// </summary>
+        [XmlElement("CSTRegIS", Order = 0)]
+        public string CSTRegIS { get; set; }
+
+        /// <summary>
+        /// Código de Classificação Tributária do Imposto Seletivo
+        /// </summary>
+        [XmlElement("cClassTribRegIS", Order = 1)]
+        public string CClassTribRegIS { get; set; }
+
+        /// <summary>
+        /// Valor da alíquota efetiva do Imposto Seletivo em percentual
+        /// </summary>
+        [XmlIgnore]
+        public double PAliqEfetRegIS { get; set; }
+
+        [XmlElement("pAliqEfetRegIS", Order = 2)]
+        public string PAliqEfetRegISField
+        {
+            get => PAliqEfetRegIS.ToString("F4", CultureInfo.InvariantCulture);
+            set => PAliqEfetRegIS = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Alíquota específica por unidade de medida apropriada
+        /// </summary>
+        [XmlIgnore]
+        public double AdRemRegIS
+        {
+            get => adRemRegIS.GetValueOrDefault();
+            set => adRemRegIS = value;
+        }
+
+        [XmlElement("adRemRegIS", Order = 3)]
+        public string AdRemRegISField
+        {
+            get => AdRemRegIS.ToString("F4", CultureInfo.InvariantCulture);
+            set => AdRemRegIS = Converter.ToDouble(value);
+        }
+
+        public bool ShouldSerializeAdRemRegISField() => adRemRegIS.HasValue;
+
+        /// <summary>
+        /// Valor do Imposto Seletivo na tributação regular
+        /// </summary>
+        [XmlIgnore]
+        public double VTribRegIS { get; set; }
+
+        [XmlElement("vTribRegIS", Order = 4)]
+        public string VTribRegISField
+        {
+            get => VTribRegIS.ToString("F2", CultureInfo.InvariantCulture);
+            set => VTribRegIS = Converter.ToDouble(value);
         }
     }
 

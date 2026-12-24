@@ -1137,6 +1137,18 @@ Formato ”CFOP9999”.</xs:documentation>
 														</xs:annotation>
 													</xs:element>
 												</xs:sequence>
+												<xs:sequence minOccurs="0">
+													<xs:element name="vUnComFinal" type="TDec_1110v">
+														<xs:annotation>
+															<xs:documentation>Valor Unitário Final do Produto ou Serviço</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vProdFinal" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Final do Produto ou Serviço</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+												</xs:sequence>
 												<xs:element name="cEANTrib">
 													<xs:annotation>
 														<xs:documentation>GTIN (Global Trade Item Number) da unidade tributável, antigo código EAN ou código de barras</xs:documentation>
@@ -1185,21 +1197,69 @@ Formato ”CFOP9999”.</xs:documentation>
 														<xs:documentation>Valor Total do Frete</xs:documentation>
 													</xs:annotation>
 												</xs:element>
+												<xs:sequence minOccurs="0">
+													<xs:element name="vFreteLiq" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Líquido do Frete (sem tributos)</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vFreteFinal" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Final do Frete</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+												</xs:sequence>
 												<xs:element name="vSeg" type="TDec_1302Opc" minOccurs="0">
 													<xs:annotation>
 														<xs:documentation>Valor Total do Seguro</xs:documentation>
 													</xs:annotation>
 												</xs:element>
+												<xs:sequence minOccurs="0">
+													<xs:element name="vSegLiq" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Líquido do Seguro (sem tributos)</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vSegFinal" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Final do Seguro</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+												</xs:sequence>
 												<xs:element name="vDesc" type="TDec_1302Opc" minOccurs="0">
 													<xs:annotation>
 														<xs:documentation>Valor do Desconto</xs:documentation>
 													</xs:annotation>
 												</xs:element>
+												<xs:sequence minOccurs="0">
+													<xs:element name="vDescLiq" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Líquido do Desconto (sem tributos)</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vDescFinal" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Final do Desconto</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+												</xs:sequence>
 												<xs:element name="vOutro" type="TDec_1302Opc" minOccurs="0">
 													<xs:annotation>
 														<xs:documentation>Outras despesas acessórias</xs:documentation>
 													</xs:annotation>
 												</xs:element>
+												<xs:sequence minOccurs="0">
+													<xs:element name="vOutroLiq" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Líquido das Outras Despesas Acessórias (sem tributos)</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vOutroFinal" type="TDec_1302">
+														<xs:annotation>
+															<xs:documentation>Valor Final das Outras Despesas Acessórias</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+												</xs:sequence>
 												<xs:element name="indTot">
 													<xs:annotation>
 														<xs:documentation>Este campo deverá ser preenchido com:
@@ -5558,6 +5618,51 @@ pagamento</xs:documentation>
 									<xs:element name="vProdLiqTot" type="TDec_1302" minOccurs="0">
 										<xs:annotation>
 											<xs:documentation>Valor Total Líquido dos Produtos ou Serviços (sem tributos)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vProdFinalTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Final dos Produtos ou Serviços</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vDescLiqTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Líquido do Desconto (sem tributos)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vDescFinalTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Final do Desconto</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vFreteLiqTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Líquido do Frete (sem tributos)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vFreteFinalTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Final do Frete</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vSegLiqTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Líquido do Seguro (sem tributos)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vSegFinalTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Final do Seguro</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vOutroLiqTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Líquido das Outras Despesas Acessórias (sem tributos)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vOutroFinalTot" type="TDec_1302" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Valor Total Final das Outras Despesas Acessórias</xs:documentation>
 										</xs:annotation>
 									</xs:element>
 									<xs:element name="ICMSTot">
