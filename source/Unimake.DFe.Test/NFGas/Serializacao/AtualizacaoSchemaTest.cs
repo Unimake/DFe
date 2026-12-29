@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -140,6 +141,73 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             Assert.Equal(presente ? valor : null, relido.InfNFGas.Det[0].GNormal.Prod.VItemLiq);
             Assert.Equal(presente ? valor : null, relido.InfNFGas.Total.VProdLiq);
             Validar(gerado, "nfgas_v1.00.xsd");
+        }
+
+        [Theory]
+        [Trait("DFe", "NFGas")]
+        [InlineData(null, null, null, true)]
+        [InlineData("", "", "", true)]
+        [InlineData("0.00", "0.00", null, true)]
+        [InlineData(null, null, "0.00", true)]
+        [InlineData("0.00", null, null, false)]
+        [InlineData(null, "0.00", null, false)]
+        public void DeveRespeitarASequenciaOpcionalDosValoresFinais(string valorItem, string valorProduto, string valorTotal, bool valido)
+        {
+            var modelo = LerModelo();
+            var produto = modelo.InfNFGas.Det[0].GNormal.Prod;
+            produto.VItemFinal = valorItem;
+            produto.VProdFinal = valorProduto;
+            modelo.InfNFGas.Total.VProdFinal = valorTotal;
+
+            foreach (var processado in new[] { false, true })
+            {
+                var gerado = GerarDocumento(modelo, processado);
+                var prod = (XmlElement)gerado.GetElementsByTagName("prod", NamespaceNFGas)[0];
+                var total = (XmlElement)gerado.GetElementsByTagName("total", NamespaceNFGas)[0];
+                Assert.Equal(string.IsNullOrEmpty(valorItem) ? null : valorItem, prod["vItemFinal", NamespaceNFGas]?.InnerText);
+                Assert.Equal(string.IsNullOrEmpty(valorProduto) ? null : valorProduto, prod["vProdFinal", NamespaceNFGas]?.InnerText);
+                Assert.Equal(string.IsNullOrEmpty(valorTotal) ? null : valorTotal, total["vProdFinal", NamespaceNFGas]?.InnerText);
+
+                var validador = CriarValidador(gerado, processado ? "procNFGas_v1.00.xsd" : "nfgas_v1.00.xsd");
+                Assert.True(validador.Success == valido, validador.ErrorMessage);
+                if (!valido)
+                {
+                    Assert.Contains(string.IsNullOrEmpty(valorItem) ? "vItemFinal" : "vProdFinal", validador.ErrorMessage);
+                }
+            }
+        }
+
+        [Theory]
+        [Trait("DFe", "NFGas")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DeveOmitirValoresFinaisNaoInformadosNaDevolucao(bool processado)
+        {
+            var modelo = LerModelo();
+            var produto = modelo.InfNFGas.Det[0].GNormal.Prod;
+            produto.IndDevolucao = "1";
+            produto.VItemLiq = null;
+            produto.VProdLiq = null;
+            produto.VItemFinal = null;
+            produto.VProdFinal = null;
+            modelo.InfNFGas.Total.VProdLiq = null;
+            modelo.InfNFGas.Total.VProdFinal = null;
+
+            var gerado = GerarDocumento(modelo, processado);
+            var prod = (XmlElement)gerado.GetElementsByTagName("prod", NamespaceNFGas)[0];
+            var total = (XmlElement)gerado.GetElementsByTagName("total", NamespaceNFGas)[0];
+            Assert.Equal("1", prod["indDevolucao", NamespaceNFGas]?.InnerText);
+            Assert.Null(prod["vItemFinal", NamespaceNFGas]);
+            Assert.Null(prod["vProdFinal", NamespaceNFGas]);
+            Assert.Null(total["vProdFinal", NamespaceNFGas]);
+
+            var relido = processado ? XMLUtility.Deserializar<NFGasProc>(gerado).NFGas : XMLUtility.Deserializar<NFGasXml>(gerado);
+            var produtoRelido = relido.InfNFGas.Det[0].GNormal.Prod;
+            Assert.Equal("1", produtoRelido.IndDevolucao);
+            Assert.Null(produtoRelido.VItemFinal);
+            Assert.Null(produtoRelido.VProdFinal);
+            Assert.Null(relido.InfNFGas.Total.VProdFinal);
+            Validar(gerado, processado ? "procNFGas_v1.00.xsd" : "nfgas_v1.00.xsd");
         }
 
         [Theory]
@@ -372,6 +440,22 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             Assert.Equal("8.1234567890", normal.Prod.VItemLiq);
             Assert.Equal("81.2345678900", normal.Prod.VProdLiq);
             Assert.Equal("81.23", modelo.InfNFGas.Total.VProdLiq);
+            Assert.Null(normal.Prod.IndDevolucao);
+            Assert.Equal("10.8530000000", normal.Prod.VItemFinal);
+            Assert.Equal("108.53", normal.Prod.VProdFinal);
+            Assert.Equal(normal.Prod.VProdFinal, modelo.InfNFGas.Total.VProdFinal);
+
+            var culturaXML = CultureInfo.InvariantCulture;
+            var tributos = normal.Imposto.IBSCBS.GIBSCBS;
+            var valorFinal = decimal.Parse(normal.Prod.VProdFinal, culturaXML);
+            var quantidade = decimal.Parse(normal.Prod.QFaturada, culturaXML);
+            var valorUnitario = decimal.Parse(normal.Prod.VItemFinal, culturaXML);
+            var valorBruto = decimal.Parse(normal.Prod.VProd, culturaXML);
+            var ibs = decimal.Parse(tributos.VIBS, culturaXML);
+            var cbs = decimal.Parse(tributos.GCBS.VCBS, culturaXML);
+            Assert.Equal(valorUnitario * quantidade, valorFinal);
+            Assert.Equal(valorBruto + ibs + cbs, valorFinal);
+
             Assert.Equal("0.00", modelo.InfNFGas.Total.IBSCBSTot.GTribSN.VIBSSN);
             Assert.Equal("3.45", modelo.InfNFGas.Total.IBSCBSTot.GTribSN.VCBSSN);
             Assert.Equal("18.25", normal.Imposto.GICMSPrevistoPagtoAntecip.VICMSPrevisto);
@@ -389,7 +473,9 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             var prod = xml.SelectSingleNode("/n:NFGas/n:infNFGas/n:det/n:gNormal/n:prod", ns);
             Assert.Equal("vItemLiq", prod["vProd"].NextSibling.LocalName);
             Assert.Equal("vProdLiq", prod["vItemLiq"].NextSibling.LocalName);
-            Assert.Equal("indDevolucao", prod["vProdLiq"].NextSibling.LocalName);
+            Assert.Same(prod["vItemFinal", NamespaceNFGas], prod["vProdLiq"].NextSibling);
+            Assert.Same(prod["vProdFinal", NamespaceNFGas], prod["vItemFinal"].NextSibling);
+            Assert.Null(prod["indDevolucao", NamespaceNFGas]);
             var processo = xml.SelectSingleNode("/n:NFGas/n:infNFGas/n:det/n:gNormal/n:gProcRef", ns);
             Assert.Equal("gIBSCBS", processo["indDevolucao"].NextSibling.LocalName);
             Assert.Equal("gProc", processo["gIBSCBS"].NextSibling.LocalName);
@@ -399,7 +485,8 @@ namespace Unimake.DFe.Test.NFGas.Serializacao
             Assert.Equal("IBSCBS", imposto["gICMSPrevistoPagtoAntecip"].NextSibling.LocalName);
             var total = xml.SelectSingleNode("/n:NFGas/n:infNFGas/n:total", ns);
             Assert.Equal("vProdLiq", total["vProd"].NextSibling.LocalName);
-            Assert.Equal("ICMSTot", total["vProdLiq"].NextSibling.LocalName);
+            Assert.Same(total["vProdFinal", NamespaceNFGas], total["vProdLiq"].NextSibling);
+            Assert.Equal("ICMSTot", total["vProdFinal"].NextSibling.LocalName);
             var totalRtc = total["IBSCBSTot"];
             Assert.Equal(new[] { "vBCIBSCBS", "gIBS", "gCBS", "gTribSN", "gEstornoCred" },
                 totalRtc.ChildNodes.Cast<XmlNode>().Select(x => x.LocalName));
