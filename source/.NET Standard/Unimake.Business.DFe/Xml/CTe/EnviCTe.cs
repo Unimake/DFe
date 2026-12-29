@@ -2818,7 +2818,7 @@ namespace Unimake.Business.DFe.Xml.CTe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade "VTPrest" para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vTPrest")]
+        [XmlElement("vTPrest", Order = 0)]
         public string VTPrestField
         {
             get => VTPrest.ToString("F2", CultureInfo.InvariantCulture);
@@ -2838,7 +2838,7 @@ namespace Unimake.Business.DFe.Xml.CTe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização de VTPrestLiq.
         /// </summary>
-        [XmlElement("vTPrestLiq")]
+        [XmlElement("vTPrestLiq", Order = 1)]
         public string VTPrestLiqField
         {
 #if INTEROP
@@ -2867,7 +2867,7 @@ namespace Unimake.Business.DFe.Xml.CTe
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade "VRec" para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vRec")]
+        [XmlElement("vRec", Order = 3)]
         public string VRecField
         {
             get => VRec.ToString("F2", CultureInfo.InvariantCulture);
@@ -2877,7 +2877,7 @@ namespace Unimake.Business.DFe.Xml.CTe
         /// <summary>
         /// Lista de componentes do valor da prestação.
         /// </summary>
-        [XmlElement("Comp")]
+        [XmlElement("Comp", Order = 6)]
         public List<Comp> Comp { get; set; }
 
 #if INTEROP
@@ -2917,6 +2917,106 @@ namespace Unimake.Business.DFe.Xml.CTe
         public int GetCompCount => (Comp != null ? Comp.Count : 0);
 
 #endif
+
+        // Acrescente novos membros após os existentes para preservar a ordem da interface COM.
+        /// <summary>
+        /// Valor total da prestação acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VTPrestFinal { get; set; } = -1;
+#else
+        public double? VTPrestFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VTPrestFinal.
+        /// </summary>
+        [XmlElement("vTPrestFinal", Order = 2)]
+        public string VTPrestFinalField
+        {
+#if INTEROP
+            get => VTPrestFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VTPrestFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VTPrestFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Verifica se o valor foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVTPrestFinalField() => VTPrestFinal >= 0;
+#else
+        public bool ShouldSerializeVTPrestFinalField() => VTPrestFinal != null;
+#endif
+
+        /// <summary>
+        /// Valor líquido a receber, sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VRecLiq { get; set; } = -1;
+#else
+        public double? VRecLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VRecLiq.
+        /// </summary>
+        [XmlElement("vRecLiq", Order = 4)]
+        public string VRecLiqField
+        {
+#if INTEROP
+            get => VRecLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VRecLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VRecLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Verifica se o valor foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVRecLiqField() => VRecLiq >= 0;
+#else
+        public bool ShouldSerializeVRecLiqField() => VRecLiq != null;
+#endif
+
+        /// <summary>
+        /// Valor a receber acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VRecFinal { get; set; } = -1;
+#else
+        public double? VRecFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VRecFinal.
+        /// </summary>
+        [XmlElement("vRecFinal", Order = 5)]
+        public string VRecFinalField
+        {
+#if INTEROP
+            get => VRecFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VRecFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VRecFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Verifica se o valor foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVRecFinalField() => VRecFinal >= 0;
+#else
+        public bool ShouldSerializeVRecFinalField() => VRecFinal != null;
+#endif
     }
 
     /// <summary>
@@ -2952,6 +3052,72 @@ namespace Unimake.Business.DFe.Xml.CTe
             get => VComp.ToString("F2", CultureInfo.InvariantCulture);
             set => VComp = Utility.Converter.ToDouble(value);
         }
+
+        /// <summary>
+        /// Valor líquido do componente, sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VCompLiq { get; set; } = -1;
+#else
+        public double? VCompLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VCompLiq.
+        /// </summary>
+        [XmlElement("vCompLiq")]
+        public string VCompLiqField
+        {
+#if INTEROP
+            get => VCompLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VCompLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VCompLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Verifica se o valor foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVCompLiqField() => VCompLiq >= 0;
+#else
+        public bool ShouldSerializeVCompLiqField() => VCompLiq != null;
+#endif
+
+        /// <summary>
+        /// Valor do componente acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VCompFinal { get; set; } = -1;
+#else
+        public double? VCompFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VCompFinal.
+        /// </summary>
+        [XmlElement("vCompFinal")]
+        public string VCompFinalField
+        {
+#if INTEROP
+            get => VCompFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VCompFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VCompFinal = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Verifica se o valor foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVCompFinalField() => VCompFinal >= 0;
+#else
+        public bool ShouldSerializeVCompFinalField() => VCompFinal != null;
+#endif
     }
 
     /// <summary>
