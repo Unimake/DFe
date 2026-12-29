@@ -529,6 +529,11 @@ MigrationBackup/
 # Exemplos AACBS: compilacoes isoladas, testes simulados e verificacoes COM locais
 /.local/aacbs-exemplos*/
 
+# CT-e: cópias de validação e arquivos temporários dos exemplos
+/.cte-xsd-validacao/
+/.cte-revisao-validacao/
+/.cte-exemplos-temporario/
+
 # Exemplos CSharp de CIOT eFrete: credenciais locais e PDFs salvos nos testes
 /Exemplos/CSharp/.env
 /Exemplos/CSharp/.env.*
