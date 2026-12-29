@@ -1903,41 +1903,41 @@ namespace Unimake.Business.DFe.Xml.NF3e
 #endif
     public class Prod
     {
-        [XmlElement("indOrigemQtd")]
+        [XmlElement("indOrigemQtd", Order = 0)]
         public IndicadorOrigemQuantidadeFaturada IndOrigemQtd { get; set; }
 
-        [XmlElement("gMedicao")]
+        [XmlElement("gMedicao", Order = 1)]
         public GMedicao GMedicao { get; set; }
 
-        [XmlElement("cProd")]
+        [XmlElement("cProd", Order = 2)]
         public string CProd { get; set; }
 
-        [XmlElement("xProd")]
+        [XmlElement("xProd", Order = 3)]
         public string XProd { get; set; }
 
-        [XmlElement("cClass")]
+        [XmlElement("cClass", Order = 4)]
         public string CClass { get; set; }
 
-        [XmlElement("CFOP")]
+        [XmlElement("CFOP", Order = 5)]
         public string CFOP { get; set; }
 
-        [XmlElement("uMed")]
+        [XmlElement("uMed", Order = 6)]
         public UnidadeMedidaEnergia UMed { get; set; }
 
         [XmlIgnore]
         public double QFaturada { get; set; }
 
-        [XmlElement("qFaturada")]
+        [XmlElement("qFaturada", Order = 7)]
         public string QFaturadaField
         {
             get => QFaturada.ToString("F4", CultureInfo.InvariantCulture);
             set => QFaturada = Converter.ToDouble(value);
         }
 
-        [XmlElement("vItem")]
+        [XmlElement("vItem", Order = 8)]
         public decimal VItem { get; set; }
 
-        [XmlElement("vProd")]
+        [XmlElement("vProd", Order = 9)]
         public decimal VProd { get; set; }
 
         /// <summary>
@@ -1953,7 +1953,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização de VItemLiq.
         /// </summary>
-        [XmlElement("vItemLiq")]
+        [XmlElement("vItemLiq", Order = 10)]
         public string VItemLiqField
         {
 #if INTEROP
@@ -1977,7 +1977,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização de VProdLiq.
         /// </summary>
-        [XmlElement("vProdLiq")]
+        [XmlElement("vProdLiq", Order = 11)]
         public string VProdLiqField
         {
 #if INTEROP
@@ -1988,21 +1988,21 @@ namespace Unimake.Business.DFe.Xml.NF3e
             set => VProdLiq = decimal.Parse(value, CultureInfo.InvariantCulture);
         }
 
-        [XmlElement("indDevolucao")]
+        [XmlElement("indDevolucao", Order = 14)]
 #if INTEROP
         public SimNao IndDevolucao { get; set; } = (SimNao)(-1);
 #else
         public SimNao? IndDevolucao { get; set; }
 #endif
 
-        [XmlElement("indPrecoACL")]
+        [XmlElement("indPrecoACL", Order = 15)]
 #if INTEROP
         public SimNao IndPrecoACL { get; set; } = (SimNao)(-1);
 #else
         public SimNao? IndPrecoACL { get; set; }
 #endif
 
-        [XmlElement("gPagAntecipado")]
+        [XmlElement("gPagAntecipado", Order = 16)]
         public GPagAntecipado GPagAntecipado { get; set; }
 
         #region ShouldSerialize
@@ -2040,6 +2040,73 @@ namespace Unimake.Business.DFe.Xml.NF3e
 #endif
 
         #endregion ShouldSerialize
+
+        // Acrescente novos membros após os existentes para preservar a ordem da interface COM.
+        /// <summary>
+        /// Valor unitário bruto do item acrescido de IBS e CBS. Informar em conjunto com VProdFinal.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VItemFinal { get; set; } = -1;
+#else
+        public decimal? VItemFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VItemFinal.
+        /// </summary>
+        [XmlElement("vItemFinal", Order = 12)]
+        public string VItemFinalField
+        {
+#if INTEROP
+            get => VItemFinal.ToString("0.00########", CultureInfo.InvariantCulture);
+#else
+            get => VItemFinal?.ToString("0.00########", CultureInfo.InvariantCulture);
+#endif
+            set => VItemFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Valor bruto total do item acrescido de IBS e CBS. Informar em conjunto com VItemFinal.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VProdFinal { get; set; } = -1;
+#else
+        public decimal? VProdFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VProdFinal.
+        /// </summary>
+        [XmlElement("vProdFinal", Order = 13)]
+        public string VProdFinalField
+        {
+#if INTEROP
+            get => VProdFinal.ToString("0.00########", CultureInfo.InvariantCulture);
+#else
+            get => VProdFinal?.ToString("0.00########", CultureInfo.InvariantCulture);
+#endif
+            set => VProdFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Serializa o valor unitário bruto com IBS e CBS quando informado, inclusive zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVItemFinalField() => VItemFinal >= 0;
+#else
+        public bool ShouldSerializeVItemFinalField() => VItemFinal.HasValue;
+#endif
+
+        /// <summary>
+        /// Serializa o valor bruto total do item com IBS e CBS quando informado, inclusive zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVProdFinalField() => VProdFinal >= 0;
+#else
+        public bool ShouldSerializeVProdFinalField() => VProdFinal.HasValue;
+#endif
     }
 
 #if INTEROP
@@ -3731,7 +3798,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         [XmlIgnore]
         public double VProd { get; set; }
 
-        [XmlElement("vProd")]
+        [XmlElement("vProd", Order = 0)]
         public string VProdField
         {
             get => VProd.ToString("F2", CultureInfo.InvariantCulture);
@@ -3751,7 +3818,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização de VProdLiq.
         /// </summary>
-        [XmlElement("vProdLiq")]
+        [XmlElement("vProdLiq", Order = 1)]
         public string VProdLiqField
         {
 #if INTEROP
@@ -3771,16 +3838,16 @@ namespace Unimake.Business.DFe.Xml.NF3e
         public bool ShouldSerializeVProdLiqField() => VProdLiq != null;
 #endif
 
-        [XmlElement("ICMSTot")]
+        [XmlElement("ICMSTot", Order = 3)]
         public ICMSTot ICMSTot { get; set; }
 
-        [XmlElement("vRetTribTot")]
+        [XmlElement("vRetTribTot", Order = 4)]
         public VRetTribTot VRetTribTot { get; set; }
 
         [XmlIgnore]
         public double VCOFINS { get; set; }
 
-        [XmlElement("vCOFINS")]
+        [XmlElement("vCOFINS", Order = 5)]
         public string VCOFINSField
         {
             get => VCOFINS.ToString("F2", CultureInfo.InvariantCulture);
@@ -3790,7 +3857,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         [XmlIgnore]
         public double VCOFINSEfet { get; set; }
 
-        [XmlElement("vCOFINSEfet")]
+        [XmlElement("vCOFINSEfet", Order = 6)]
         public string VCOFINSEfetField
         {
             get => VCOFINSEfet.ToString("F2", CultureInfo.InvariantCulture);
@@ -3800,7 +3867,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         [XmlIgnore]
         public double VPIS { get; set; }
 
-        [XmlElement("vPIS")]
+        [XmlElement("vPIS", Order = 7)]
         public string VPISField
         {
             get => VPIS.ToString("F2", CultureInfo.InvariantCulture);
@@ -3810,7 +3877,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         [XmlIgnore]
         public double VPISEfet { get; set; }
 
-        [XmlElement("vPISEfet")]
+        [XmlElement("vPISEfet", Order = 8)]
         public string VPISEfetField
         {
             get => VPISEfet.ToString("F2", CultureInfo.InvariantCulture);
@@ -3820,7 +3887,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         [XmlIgnore]
         public double VNF { get; set; }
 
-        [XmlElement("vNF")]
+        [XmlElement("vNF", Order = 9)]
         public string VNFField
         {
             get => VNF.ToString("F2", CultureInfo.InvariantCulture);
@@ -3830,7 +3897,7 @@ namespace Unimake.Business.DFe.Xml.NF3e
         /// <summary>
         /// Grupo de informações para apuração do IBS e CBS declarado pelo contribuinte
         /// </summary>
-        [XmlElement("IBSCBSTot")]
+        [XmlElement("IBSCBSTot", Order = 10)]
         public IBSCBSTot IBSCBSTot { get; set; }
 
         /// <summary>
@@ -3843,12 +3910,46 @@ namespace Unimake.Business.DFe.Xml.NF3e
         /// <summary>
         /// Propriedade auxiliar para serialização/desserialização do XML (Utilize sempre a propriedade VTotDFe para atribuir ou resgatar o valor)
         /// </summary>
-        [XmlElement("vTotDFe")]
+        [XmlElement("vTotDFe", Order = 11)]
         public string VTotDFeField
         {
             get => VTotDFe.ToString("F2", CultureInfo.InvariantCulture);
             set => VTotDFe = Converter.ToDouble(value);
         }
+
+        // Acrescente novos membros após os existentes para preservar a ordem da interface COM.
+        /// <summary>
+        /// Soma dos valores dos produtos ou serviços acrescidos de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VProdFinal { get; set; } = -1;
+#else
+        public decimal? VProdFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VProdFinal.
+        /// </summary>
+        [XmlElement("vProdFinal", Order = 2)]
+        public string VProdFinalField
+        {
+#if INTEROP
+            get => VProdFinal.ToString("0.00########", CultureInfo.InvariantCulture);
+#else
+            get => VProdFinal?.ToString("0.00########", CultureInfo.InvariantCulture);
+#endif
+            set => VProdFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Serializa o total com IBS e CBS quando informado, inclusive zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVProdFinalField() => VProdFinal >= 0;
+#else
+        public bool ShouldSerializeVProdFinalField() => VProdFinal.HasValue;
+#endif
     }
 
 #if INTEROP

@@ -1480,6 +1480,18 @@ Este campo também corresponde ao preço médio efetivo relativo ao consumo ativ
 																					</xs:annotation>
 																				</xs:element>
 																			</xs:sequence>
+																			<xs:sequence minOccurs="0">
+																				<xs:element name="vItemFinal" type="TDec_1302_1310">
+																					<xs:annotation>
+																						<xs:documentation>Valor unitário bruto do item acrescido de IBS e CBS</xs:documentation>
+																					</xs:annotation>
+																				</xs:element>
+																				<xs:element name="vProdFinal" type="TDec_1302_1310">
+																					<xs:annotation>
+																						<xs:documentation>Valor bruto  total do item Valor unitário do item acrescido de IBS e CBS</xs:documentation>
+																					</xs:annotation>
+																				</xs:element>
+																			</xs:sequence>
 																			<xs:element name="indDevolucao" minOccurs="0">
 																				<xs:annotation>
 																					<xs:documentation>Indicador de devolução do valor do item</xs:documentation>
@@ -1853,6 +1865,11 @@ Deve sempre existir um detItemAnt que corresponda</xs:documentation>
 									<xs:element name="vProdLiq" type="TDec_1302" minOccurs="0">
 										<xs:annotation>
 											<xs:documentation>Valor Total líquido dos produtos e serviços sem tributos</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vProdFinal" type="TDec_1302_1310" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Soma dos valores dos produtos ou serviços acrescido de IBS e CBS</xs:documentation>
 										</xs:annotation>
 									</xs:element>
 									<xs:element name="ICMSTot">
