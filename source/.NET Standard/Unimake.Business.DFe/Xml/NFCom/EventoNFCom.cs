@@ -444,6 +444,7 @@ namespace Unimake.Business.DFe.Xml.NFCom
     public class DetEventoTributacaoSN : EventoDetalhe
     {
         private const string NamespaceNFCom = "http://www.portalfiscal.inf.br/nfcom";
+        private const string RaizTributacaoSN = "evTribSN";
         private const string RaizTribItemSN = "gTribItemSN";
         private const string RaizTotalSN = "gTotalSN";
 
@@ -500,7 +501,8 @@ namespace Unimake.Business.DFe.Xml.NFCom
             }
             XmlReader.Read();
             XNamespace ns = NamespaceNFCom;
-            var evento = detalhe.Element(ns + "evTributacaoSN");
+            var evento = detalhe.Element(ns + RaizTributacaoSN)
+                ?? throw new XmlException($"Elemento {RaizTributacaoSN} não encontrado no detalhe do evento 412140 da NFCom.");
             DescEvento = (string)evento.Element(ns + "descEvento");
             NProt = (string)evento.Element(ns + "nProt");
             GTribItemSN = new List<GTribItemSN>();
@@ -534,7 +536,7 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public override void WriteXml(XmlWriter writer)
         {
             base.WriteXml(writer);
-            writer.WriteStartElement("evTributacaoSN", NamespaceNFCom);
+            writer.WriteStartElement(RaizTributacaoSN, NamespaceNFCom);
             writer.WriteElementString("descEvento", DescEvento);
             writer.WriteElementString("nProt", NProt);
             if (GTribItemSN != null)

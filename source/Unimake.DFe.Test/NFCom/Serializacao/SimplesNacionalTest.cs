@@ -80,7 +80,7 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
 
         [Theory]
         [Trait("DFe", "NFCom")]
-        [InlineData("412140", "evTributacaoSN", "evTributacaoSN")]
+        [InlineData("412140", "evTribSN", "evTributacaoSN")]
         [InlineData("412141", "evCancTribSN", "evCancTributacaoSN")]
         public void EventosPreservamTiposConteudoEValidamSchema(string codigo, string raiz, string schema)
         {
@@ -116,6 +116,57 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
 
         [Fact]
         [Trait("DFe", "NFCom")]
+        public void EventoDeTributacaoProcessadoPreservaODetalhe()
+        {
+            var evento = XMLUtility.Deserializar<EventoNFCom>(
+                File.ReadAllText(@"..\..\..\NFCom\Resources\eventoNFCom-412140.xml"));
+            var processado = new ProcEventoNFCom
+            {
+                Versao = "1.00",
+                EventoNFCom = evento,
+                RetEventoNFCom = new RetEventoNFCom
+                {
+                    Versao = "1.00",
+                    InfEvento = new InfRetEvento
+                    {
+                        TpAmb = evento.InfEvento.TpAmb,
+                        COrgao = evento.InfEvento.COrgao,
+                        ChNFCom = evento.InfEvento.ChNFCom,
+                        TpEvento = evento.InfEvento.TpEvento,
+                        VerAplic = "TESTE",
+                        CStat = 135,
+                        XMotivo = "Evento registrado e vinculado a NFCom",
+                        DhRegEventoField = evento.InfEvento.DhEventoField,
+                        NProt = "1412600000000002"
+                    }
+                }
+            };
+
+            var xml = processado.GerarXML();
+            Validar(xml, "procEventoNFCom");
+            Validar(Extrair(xml, "evTribSN"), "evTributacaoSN");
+            var lido = XMLUtility.Deserializar<ProcEventoNFCom>(xml);
+            var detalhe = Assert.IsType<DetEventoTributacaoSN>(lido.EventoNFCom.InfEvento.DetEvento);
+            Assert.Equal(2, detalhe.GTribItemSN.Count);
+            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
+        }
+
+        [Fact]
+        [Trait("DFe", "NFCom")]
+        public void EventoRejeitaONomeAntigoDoDetalhe()
+        {
+            var legado = XDocument.Load(@"..\..\..\NFCom\Resources\eventoNFCom-412140.xml");
+            XNamespace ns = Ns;
+            legado.Descendants(ns + "evTribSN").Single().Name = ns + "evTributacaoSN";
+
+            using var reader = legado.CreateReader();
+            var serializer = new XmlSerializer(typeof(EventoNFCom));
+            var erro = Assert.Throws<InvalidOperationException>(() => serializer.Deserialize(reader));
+            Assert.Contains("evTribSN", Assert.IsType<XmlException>(erro.GetBaseException()).Message);
+        }
+
+        [Fact]
+        [Trait("DFe", "NFCom")]
         public void EventoCriadoPorObjetosPreservaListaOmissoesEZero()
         {
             var detalhe = new DetEventoTributacaoSN
@@ -136,7 +187,7 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
             };
             var xml = modelo.GerarXML();
             var esperado = XElement.Parse("""
-                <evTributacaoSN xmlns="http://www.portalfiscal.inf.br/nfcom">
+                <evTribSN xmlns="http://www.portalfiscal.inf.br/nfcom">
                   <descEvento>Tributação do Simples Nacional</descEvento>
                   <nProt>1412600000000001</nProt>
                   <gTribItemSN nItem="1">
@@ -153,11 +204,11 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
                     <vRBSNTot>100.00</vRBSNTot>
                     <vIBSSNTot>0.00</vIBSSNTot>
                   </gTotalSN>
-                </evTributacaoSN>
+                </evTribSN>
                 """);
-            var gerado = XElement.Parse(Extrair(xml, "evTributacaoSN").OuterXml);
+            var gerado = XElement.Parse(Extrair(xml, "evTribSN").OuterXml);
             Assert.True(XNode.DeepEquals(esperado, gerado), gerado.ToString());
-            Validar(Extrair(xml, "evTributacaoSN"), "evTributacaoSN");
+            Validar(Extrair(xml, "evTribSN"), "evTributacaoSN");
             var lido = XMLUtility.Deserializar<EventoNFCom>(xml);
             var detalheLido = Assert.IsType<DetEventoTributacaoSN>(lido.InfEvento.DetEvento);
             Assert.Collection(detalheLido.GTribItemSN,
@@ -172,12 +223,12 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
                 {
                     Assert.Equal("2", item.NItem);
                     Assert.Equal(0, item.VRBSNItem);
-                    Assert.Null(item.PIBSSN);
-                    Assert.Null(item.VIBSSN);
+                    Assert.False(item.ShouldSerializePIBSSNField());
+                    Assert.False(item.ShouldSerializeVIBSSNField());
                 });
             Assert.Equal(100, detalheLido.GTotalSN.VRBSNTot);
             Assert.Equal(0, detalheLido.GTotalSN.VIBSSNTot);
-            Assert.Null(detalheLido.GTotalSN.VCBSSNTot);
+            Assert.False(detalheLido.GTotalSN.ShouldSerializeVCBSSNTotField());
         }
 
         [Fact]
@@ -187,7 +238,7 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
             var xml = XDocument.Load(@"..\..\..\NFCom\Resources\eventoNFCom-412140.xml");
             XNamespace ns = Ns;
             XNamespace outroNs = "urn:teste";
-            var evento = xml.Descendants(ns + "evTributacaoSN").Single();
+            var evento = xml.Descendants(ns + "evTribSN").Single();
             var total = evento.Element(ns + "gTotalSN");
             evento.Elements(ns + "gTribItemSN").Remove();
             total.AddBeforeSelf(new XElement(outroNs + "gTribItemSN"), new XElement(outroNs + "gTotalSN"),
@@ -233,7 +284,7 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
             };
 
             XNamespace ns = Ns;
-            var evento = XElement.Parse(Extrair(modelo.GerarXML(), "evTributacaoSN").OuterXml);
+            var evento = XElement.Parse(Extrair(modelo.GerarXML(), "evTribSN").OuterXml);
             Assert.Equal(new[] { ns + "descEvento", ns + "nProt" }, evento.Elements().Select(e => e.Name));
         }
     }
