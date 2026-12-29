@@ -380,6 +380,16 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public TipoPagamentoAntecipadoNFCom? TpPagAnt { get; set; }
 #endif
 
+        /// <summary>
+        /// Indicador de nota de ajuste para devolução de cashback de pré-pago.
+        /// </summary>
+        [XmlElement("indCashBackPrePago")]
+#if INTEROP
+        public IndicadorCashBackPrePago IndCashBackPrePago { get; set; } = (IndicadorCashBackPrePago)(-1);
+#else
+        public IndicadorCashBackPrePago? IndCashBackPrePago { get; set; }
+#endif
+
         #region ShouldSerialize
 
 #if INTEROP
@@ -398,6 +408,15 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public bool ShouldSerializeIndNotaEntrada() => IndNotaEntrada != (IndicadorNotaEntrada)(-1);
 #else
         public bool ShouldSerializeIndNotaEntrada() => IndNotaEntrada != null;
+#endif
+
+        /// <summary>
+        /// Verifica se o indicador de cashback de pré-pago foi informado.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeIndCashBackPrePago() => IndCashBackPrePago != (IndicadorCashBackPrePago)(-1);
+#else
+        public bool ShouldSerializeIndCashBackPrePago() => IndCashBackPrePago.HasValue;
 #endif
 
         public bool ShouldSerializeDhContField() => TpEmis != (TipoEmissao)1;
@@ -1102,6 +1121,54 @@ namespace Unimake.Business.DFe.Xml.NFCom
             set => VDesc = Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Valor líquido do desconto do item sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VDescLiq { get; set; } = -1;
+#else
+        public double? VDescLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VDescLiq.
+        /// </summary>
+        [XmlElement("vDescLiq")]
+        public string VDescLiqField
+        {
+#if INTEROP
+            get => VDescLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VDescLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VDescLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor do desconto do item acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VDescFinal { get; set; } = -1;
+#else
+        public double? VDescFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VDescFinal.
+        /// </summary>
+        [XmlElement("vDescFinal")]
+        public string VDescFinalField
+        {
+#if INTEROP
+            get => VDescFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VDescFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VDescFinal = Converter.ToDouble(value);
+        }
+
         [XmlIgnore]
         public double VOutro { get; set; }
 
@@ -1110,6 +1177,54 @@ namespace Unimake.Business.DFe.Xml.NFCom
         {
             get => VOutro.ToString("F2", CultureInfo.InvariantCulture);
             set => VOutro = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor líquido das despesas acessórias do item sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VOutroLiq { get; set; } = -1;
+#else
+        public double? VOutroLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VOutroLiq.
+        /// </summary>
+        [XmlElement("vOutroLiq")]
+        public string VOutroLiqField
+        {
+#if INTEROP
+            get => VOutroLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VOutroLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VOutroLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor das despesas acessórias do item acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VOutroFinal { get; set; } = -1;
+#else
+        public double? VOutroFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VOutroFinal.
+        /// </summary>
+        [XmlElement("vOutroFinal")]
+        public string VOutroFinalField
+        {
+#if INTEROP
+            get => VOutroFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VOutroFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VOutroFinal = Converter.ToDouble(value);
         }
 
         [XmlIgnore]
@@ -1171,6 +1286,54 @@ namespace Unimake.Business.DFe.Xml.NFCom
             set => VProdLiq = decimal.Parse(value, CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// Valor unitário bruto do item acrescido de IBS e CBS. Informar em conjunto com VProdFinal.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VItemFinal { get; set; } = -1;
+#else
+        public decimal? VItemFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VItemFinal.
+        /// </summary>
+        [XmlElement("vItemFinal")]
+        public string VItemFinalField
+        {
+#if INTEROP
+            get => VItemFinal.ToString("0.00######", CultureInfo.InvariantCulture);
+#else
+            get => VItemFinal?.ToString("0.00######", CultureInfo.InvariantCulture);
+#endif
+            set => VItemFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Valor bruto total do item acrescido de IBS e CBS. Informar em conjunto com VItemFinal.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VProdFinal { get; set; } = -1;
+#else
+        public decimal? VProdFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VProdFinal.
+        /// </summary>
+        [XmlElement("vProdFinal")]
+        public string VProdFinalField
+        {
+#if INTEROP
+            get => VProdFinal.ToString("0.00######", CultureInfo.InvariantCulture);
+#else
+            get => VProdFinal?.ToString("0.00######", CultureInfo.InvariantCulture);
+#endif
+            set => VProdFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
         [XmlIgnore]
 #if INTEROP
         public DateTime DExpiracao { get; set; }
@@ -1203,6 +1366,12 @@ namespace Unimake.Business.DFe.Xml.NFCom
         [XmlElement("gPagAntecipado")]
         public GPagAntecipado GPagAntecipado { get; set; }
 
+        /// <summary>
+        /// Código IBGE do município do terminal de comunicação.
+        /// </summary>
+        [XmlElement("cMunTer")]
+        public string CMunTer { get; set; }
+
         #region ShouldSerialize
 
         public bool ShouldSerializeCFOP() => !string.IsNullOrEmpty(CFOP);
@@ -1214,6 +1383,42 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public bool ShouldSerializeVDescField() => VDesc > 0;
 
         public bool ShouldSerializeVOutroField() => VOutro > 0;
+
+        /// <summary>
+        /// Verifica se VDescLiq foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVDescLiqField() => VDescLiq >= 0;
+#else
+        public bool ShouldSerializeVDescLiqField() => VDescLiq.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VDescFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVDescFinalField() => VDescFinal >= 0;
+#else
+        public bool ShouldSerializeVDescFinalField() => VDescFinal.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VOutroLiq foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVOutroLiqField() => VOutroLiq >= 0;
+#else
+        public bool ShouldSerializeVOutroLiqField() => VOutroLiq.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VOutroFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVOutroFinalField() => VOutroFinal >= 0;
+#else
+        public bool ShouldSerializeVOutroFinalField() => VOutroFinal.HasValue;
+#endif
 
         /// <summary>
         /// Verifica se o valor unitário líquido foi informado, inclusive quando zero.
@@ -1233,7 +1438,30 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public bool ShouldSerializeVProdLiqField() => VProdLiq != null;
 #endif
 
+        /// <summary>
+        /// Verifica se VItemFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVItemFinalField() => VItemFinal >= 0;
+#else
+        public bool ShouldSerializeVItemFinalField() => VItemFinal.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VProdFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVProdFinalField() => VProdFinal >= 0;
+#else
+        public bool ShouldSerializeVProdFinalField() => VProdFinal.HasValue;
+#endif
+
         public bool ShouldSerializeDExpiracaoField() => DExpiracao > DateTime.MinValue;
+
+        /// <summary>
+        /// Verifica se o código do município do terminal foi informado.
+        /// </summary>
+        public bool ShouldSerializeCMunTer() => !string.IsNullOrEmpty(CMunTer);
 
 #if INTEROP
         public bool ShouldSerializeIndDevolucao() => IndDevolucao != (IndicadorDevolucao)(-1);
@@ -2818,6 +3046,30 @@ namespace Unimake.Business.DFe.Xml.NFCom
             set => VProdLiq = Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Soma dos valores dos produtos ou serviços acrescida de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public decimal VProdFinal { get; set; } = -1;
+#else
+        public decimal? VProdFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VProdFinal.
+        /// </summary>
+        [XmlElement("vProdFinal")]
+        public string VProdFinalField
+        {
+#if INTEROP
+            get => VProdFinal.ToString("0.00######", CultureInfo.InvariantCulture);
+#else
+            get => VProdFinal?.ToString("0.00######", CultureInfo.InvariantCulture);
+#endif
+            set => VProdFinal = decimal.Parse(value, CultureInfo.InvariantCulture);
+        }
+
         [XmlElement("ICMSTot")]
         public ICMSTot ICMSTot { get; set; }
 
@@ -2874,6 +3126,54 @@ namespace Unimake.Business.DFe.Xml.NFCom
             set => VDesc = Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Valor total líquido dos descontos sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VDescLiq { get; set; } = -1;
+#else
+        public double? VDescLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VDescLiq.
+        /// </summary>
+        [XmlElement("vDescLiq")]
+        public string VDescLiqField
+        {
+#if INTEROP
+            get => VDescLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VDescLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VDescLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor total dos descontos acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VDescFinal { get; set; } = -1;
+#else
+        public double? VDescFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VDescFinal.
+        /// </summary>
+        [XmlElement("vDescFinal")]
+        public string VDescFinalField
+        {
+#if INTEROP
+            get => VDescFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VDescFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VDescFinal = Converter.ToDouble(value);
+        }
+
         [XmlIgnore]
         public double VOutro { get; set; }
 
@@ -2882,6 +3182,54 @@ namespace Unimake.Business.DFe.Xml.NFCom
         {
             get => VOutro.ToString("F2", CultureInfo.InvariantCulture);
             set => VOutro = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor total líquido das despesas acessórias sem tributos.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VOutroLiq { get; set; } = -1;
+#else
+        public double? VOutroLiq { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VOutroLiq.
+        /// </summary>
+        [XmlElement("vOutroLiq")]
+        public string VOutroLiqField
+        {
+#if INTEROP
+            get => VOutroLiq.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VOutroLiq?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VOutroLiq = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor total das despesas acessórias acrescido de IBS e CBS.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        public double VOutroFinal { get; set; } = -1;
+#else
+        public double? VOutroFinal { get; set; }
+#endif
+
+        /// <summary>
+        /// Propriedade auxiliar para serialização/desserialização de VOutroFinal.
+        /// </summary>
+        [XmlElement("vOutroFinal")]
+        public string VOutroFinalField
+        {
+#if INTEROP
+            get => VOutroFinal.ToString("F2", CultureInfo.InvariantCulture);
+#else
+            get => VOutroFinal?.ToString("F2", CultureInfo.InvariantCulture);
+#endif
+            set => VOutroFinal = Converter.ToDouble(value);
         }
 
         [XmlIgnore]
@@ -2917,6 +3265,51 @@ namespace Unimake.Business.DFe.Xml.NFCom
         public bool ShouldSerializeVProdLiqField() => VProdLiq >= 0;
 #else
         public bool ShouldSerializeVProdLiqField() => VProdLiq != null;
+#endif
+
+        /// <summary>
+        /// Verifica se VProdFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVProdFinalField() => VProdFinal >= 0;
+#else
+        public bool ShouldSerializeVProdFinalField() => VProdFinal.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VDescLiq foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVDescLiqField() => VDescLiq >= 0;
+#else
+        public bool ShouldSerializeVDescLiqField() => VDescLiq.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VDescFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVDescFinalField() => VDescFinal >= 0;
+#else
+        public bool ShouldSerializeVDescFinalField() => VDescFinal.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VOutroLiq foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVOutroLiqField() => VOutroLiq >= 0;
+#else
+        public bool ShouldSerializeVOutroLiqField() => VOutroLiq.HasValue;
+#endif
+
+        /// <summary>
+        /// Verifica se VOutroFinal foi informado, inclusive quando zero.
+        /// </summary>
+#if INTEROP
+        public bool ShouldSerializeVOutroFinalField() => VOutroFinal >= 0;
+#else
+        public bool ShouldSerializeVOutroFinalField() => VOutroFinal.HasValue;
 #endif
 
         public bool ShouldSerializeVTotDFeField() => VTotDFe != null;

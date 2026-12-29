@@ -219,6 +219,20 @@ Este campo é opcional e apenas deve ser informado em notas de pagamento que oco
 A tabela cClass terá uma flag que sinaliza se o tipo de item é de prestação continuada ou não continuada</xs:documentation>
 										</xs:annotation>
 									</xs:element>
+									<xs:element name="indCashBackPrePago" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Indicador de CashBack do Pré-pago (nota de ajuste)</xs:documentation>
+											<xs:documentation>Informar quando se tratar de uma nota de Ajuste de devolução do cashback de pré-pago </xs:documentation>
+										</xs:annotation>
+										<xs:simpleType>
+											<xs:restriction base="xs:string">
+												<xs:minLength value="1"/>
+												<xs:maxLength value="1"/>
+												<xs:whiteSpace value="preserve"/>
+												<xs:enumeration value="1"/>
+											</xs:restriction>
+										</xs:simpleType>
+									</xs:element>
 								</xs:sequence>
 							</xs:complexType>
 						</xs:element>
@@ -751,9 +765,29 @@ Sequencia XML</xs:documentation>
 															<xs:documentation>Valor do Desconto</xs:documentation>
 														</xs:annotation>
 													</xs:element>
+													<xs:element name="vDescLiq" type="TDec_1302Opc" minOccurs="0">
+														<xs:annotation>
+															<xs:documentation>Valor Liquido do Desconto sem tributos</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vDescFinal" type="TDec_1302Opc" minOccurs="0">
+														<xs:annotation>
+															<xs:documentation>Valor do Desconto acrescido de IBS e CBS</xs:documentation>
+														</xs:annotation>
+													</xs:element>
 													<xs:element name="vOutro" type="TDec_1302Opc" minOccurs="0">
 														<xs:annotation>
 															<xs:documentation>Outras despesas acessórias</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vOutroLiq" type="TDec_1302Opc" minOccurs="0">
+														<xs:annotation>
+															<xs:documentation>Outras despesas acessórias liquido sem tributos</xs:documentation>
+														</xs:annotation>
+													</xs:element>
+													<xs:element name="vOutroFinal" type="TDec_1302Opc" minOccurs="0">
+														<xs:annotation>
+															<xs:documentation>Outras despesas acessórias acrescido de IBS e CBS</xs:documentation>
 														</xs:annotation>
 													</xs:element>
 													<xs:element name="vProd">
@@ -782,6 +816,18 @@ Sequencia XML</xs:documentation>
 															<xs:simpleType>
 																<xs:restriction base="TDec_1302_1308"/>
 															</xs:simpleType>
+														</xs:element>
+													</xs:sequence>
+													<xs:sequence minOccurs="0">
+														<xs:element name="vItemFinal" type="TDec_1302_1308">
+															<xs:annotation>
+																<xs:documentation>Valor unitário bruto do item acrescido de IBS e CBS</xs:documentation>
+															</xs:annotation>
+														</xs:element>
+														<xs:element name="vProdFinal" type="TDec_1302_1308">
+															<xs:annotation>
+																<xs:documentation>Valor bruto  total do item Valor unitário do item acrescido de IBS e CBS</xs:documentation>
+															</xs:annotation>
 														</xs:element>
 													</xs:sequence>
 													<xs:element name="dExpiracao" type="TData" minOccurs="0">
@@ -841,6 +887,12 @@ pagamento</xs:documentation>
 																</xs:element>
 															</xs:sequence>
 														</xs:complexType>
+													</xs:element>
+													<xs:element name="cMunTer" type="TCodMunIBGE" minOccurs="0">
+														<xs:annotation>
+															<xs:documentation>Código do município do terminal</xs:documentation>
+															<xs:documentation>Preencher somente quando se tratar de serviço de telefonia fixa e demais serviços de comunicação prestados por meio de cabos, fios, fibras e meios similares, conforme inciso IX do Art. 11 da LC 214/25. </xs:documentation>
+														</xs:annotation>
 													</xs:element>
 												</xs:sequence>
 											</xs:complexType>
@@ -1146,6 +1198,11 @@ TAG OPCIONAL, DEVE SER INFORMADA APENAS NOS CASOS PREVISTOS DE NOTA ANTERIOR REF
 												<xs:documentation>Valor Total Liquido dos produtos e serviços sem tributos</xs:documentation>
 											</xs:annotation>
 										</xs:element>
+										<xs:element name="vProdFinal" type="TDec_1302_1308" minOccurs="0">
+											<xs:annotation>
+												<xs:documentation>Soma dos valores dos produtos ou serviços acrescido de IBS e CBS</xs:documentation>
+											</xs:annotation>
+										</xs:element>
 										<xs:element name="ICMSTot">
 											<xs:annotation>
 												<xs:documentation>Totais referentes ao ICMS</xs:documentation>
@@ -1229,9 +1286,29 @@ TAG OPCIONAL, DEVE SER INFORMADA APENAS NOS CASOS PREVISTOS DE NOTA ANTERIOR REF
 												<xs:documentation>Valor Total do Desconto</xs:documentation>
 											</xs:annotation>
 										</xs:element>
+										<xs:element name="vDescLiq" type="TDec_1302Opc" minOccurs="0">
+											<xs:annotation>
+												<xs:documentation>Valor total Liquido do Desconto sem tributos</xs:documentation>
+											</xs:annotation>
+										</xs:element>
+										<xs:element name="vDescFinal" type="TDec_1302Opc" minOccurs="0">
+											<xs:annotation>
+												<xs:documentation>Valor total do Desconto acrescido de IBS e CBS</xs:documentation>
+											</xs:annotation>
+										</xs:element>
 										<xs:element name="vOutro" type="TDec_1302">
 											<xs:annotation>
-												<xs:documentation>Outras Despesas acessórias</xs:documentation>
+												<xs:documentation>Valor total de Despesas acessórias</xs:documentation>
+											</xs:annotation>
+										</xs:element>
+										<xs:element name="vOutroLiq" type="TDec_1302Opc" minOccurs="0">
+											<xs:annotation>
+												<xs:documentation>Valor total de despesas acessórias liquido sem tributos</xs:documentation>
+											</xs:annotation>
+										</xs:element>
+										<xs:element name="vOutroFinal" type="TDec_1302Opc" minOccurs="0">
+											<xs:annotation>
+												<xs:documentation>Valor total de  despesas acessórias acrescido de IBS e CBS</xs:documentation>
 											</xs:annotation>
 										</xs:element>
 										<xs:element name="vNF" type="TDec_1302">

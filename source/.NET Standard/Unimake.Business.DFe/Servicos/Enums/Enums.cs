@@ -18151,6 +18151,22 @@ namespace Unimake.Business.DFe.Servicos
 
     #endregion
 
+    #region IndicadorCashBackPrePago
+
+    /// <summary>
+    /// Indicador de nota de ajuste para devolução de cashback de pré-pago da NFCom.
+    /// </summary>
+    public enum IndicadorCashBackPrePago
+    {
+        /// <summary>
+        /// Nota de ajuste para devolução de cashback de pré-pago.
+        /// </summary>
+        [XmlEnum("1")]
+        DevolucaoCashBackPrePago = 1
+    }
+
+    #endregion IndicadorCashBackPrePago
+
     #region TipoPagamentoAntecipadoNFCom
 
     /// <summary>
