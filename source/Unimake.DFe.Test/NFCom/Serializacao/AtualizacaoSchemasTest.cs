@@ -373,6 +373,105 @@ namespace Unimake.DFe.Test.NFCom.Serializacao
             Validar(xml, "NFCom.procNFCom_v1.00.xsd");
         }
 
+        [Fact]
+        [Trait("DFe", "NFCom")]
+        public void CashbackMunicipioEValoresFinaisSaoPreservadosNaNotaENoProcessamento()
+        {
+            var modelo = LerModelo();
+            var inf = modelo.InfNFCom;
+            inf.Ide.IndCashBackPrePago = IndicadorCashBackPrePago.DevolucaoCashBackPrePago;
+            var produto = inf.Det[0].Prod;
+            produto.VDesc = 1d;
+            produto.VDescLiq = 0d;
+            produto.VDescFinal = 1.25d;
+            produto.VOutro = 2d;
+            produto.VOutroLiq = 2.50d;
+            produto.VOutroFinal = 2.75d;
+            produto.VItemFinal = 101.12345678m;
+            produto.VProdFinal = 0m;
+            produto.CMunTer = "4106902";
+            inf.Total.VProdFinal = 101.12345678m;
+            inf.Total.VDescLiq = 0d;
+            inf.Total.VDescFinal = 1.25d;
+            inf.Total.VOutroLiq = 2.50d;
+            inf.Total.VOutroFinal = 2.75d;
+
+            var xml = modelo.GerarXML();
+            Validar(xml);
+            const string caminho = "/n:NFCom/n:infNFCom";
+            Assert.Equal("1", Selecionar(xml, caminho + "/n:ide/n:indCashBackPrePago")?.InnerText);
+            Assert.Equal("4106902", Selecionar(xml, caminho + "/n:det/n:prod/n:cMunTer")?.InnerText);
+            Assert.Equal("101.12345678", Selecionar(xml, caminho + "/n:det/n:prod/n:vItemFinal")?.InnerText);
+            Assert.Equal("0.00", Selecionar(xml, caminho + "/n:det/n:prod/n:vProdFinal")?.InnerText);
+            Assert.Equal("101.12345678", Selecionar(xml, caminho + "/n:total/n:vProdFinal")?.InnerText);
+            Assert.Equal("0.00", Selecionar(xml, caminho + "/n:det/n:prod/n:vDescLiq")?.InnerText);
+            Assert.Equal("0.00", Selecionar(xml, caminho + "/n:total/n:vDescLiq")?.InnerText);
+
+            var lido = XMLUtility.Deserializar<ModeloNFCom>(xml);
+            VerificarCamposDeCashback(lido.InfNFCom);
+            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
+
+            var processada = CriarNFComProcessada(modelo).GerarXML();
+            Validar(processada, "NFCom.procNFCom_v1.00.xsd");
+            var processadaLida = XMLUtility.Deserializar<NFComProc>(processada);
+            VerificarCamposDeCashback(processadaLida.NFCom.InfNFCom);
+            Assert.Equal(processada.InnerText, processadaLida.GerarXML().InnerText);
+        }
+
+        [Fact]
+        [Trait("DFe", "NFCom")]
+        public void CamposDeCashbackSaoOmitidosQuandoAusentes()
+        {
+            var xml = LerModelo().GerarXML();
+            foreach (var campo in new[] { "indCashBackPrePago", "cMunTer", "vItemFinal", "vProdFinal",
+                "vDescLiq", "vDescFinal", "vOutroLiq", "vOutroFinal" })
+            {
+                Assert.Empty(xml.GetElementsByTagName(campo, NamespaceNFCom));
+            }
+            Validar(xml);
+        }
+
+        [Theory]
+        [Trait("DFe", "NFCom")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void SchemaRejeitaSequenciaFinalIncompleta(bool informarUnitario)
+        {
+            var modelo = LerModelo();
+            var produto = modelo.InfNFCom.Det[0].Prod;
+            if (informarUnitario)
+            {
+                produto.VItemFinal = 0m;
+            }
+            else
+            {
+                produto.VProdFinal = 0m;
+            }
+
+            var validador = new ValidarSchema();
+            validador.Validar(modelo.GerarXML(), "NFCom.nfcom_v1.00.xsd", NamespaceNFCom);
+            Assert.False(validador.Success);
+            Assert.Contains(informarUnitario ? "vProdFinal" : "vItemFinal", validador.ErrorMessage);
+        }
+
+        private static void VerificarCamposDeCashback(InfNFCom inf)
+        {
+            Assert.Equal(IndicadorCashBackPrePago.DevolucaoCashBackPrePago, inf.Ide.IndCashBackPrePago);
+            var produto = inf.Det[0].Prod;
+            Assert.Equal("4106902", produto.CMunTer);
+            Assert.Equal(0d, produto.VDescLiq);
+            Assert.Equal(1.25d, produto.VDescFinal);
+            Assert.Equal(2.50d, produto.VOutroLiq);
+            Assert.Equal(2.75d, produto.VOutroFinal);
+            Assert.Equal(101.12345678m, produto.VItemFinal);
+            Assert.Equal(0m, produto.VProdFinal);
+            Assert.Equal(101.12345678m, inf.Total.VProdFinal);
+            Assert.Equal(0d, inf.Total.VDescLiq);
+            Assert.Equal(1.25d, inf.Total.VDescFinal);
+            Assert.Equal(2.50d, inf.Total.VOutroLiq);
+            Assert.Equal(2.75d, inf.Total.VOutroFinal);
+        }
+
         private static NFComProc CriarNFComProcessada(ModeloNFCom nfcom)
         {
             return new NFComProc
