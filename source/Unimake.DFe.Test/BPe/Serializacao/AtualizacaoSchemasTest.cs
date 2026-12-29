@@ -94,34 +94,71 @@ namespace Unimake.DFe.Test.BPe.Serializacao
 
         [Theory]
         [Trait("DFe", "BPe")]
-        [InlineData("BPe", 81.82d)]
-        [InlineData("BPeTA", 99.70d)]
-        [InlineData("BPeTM", 9.90d)]
-        public void DesserializacaoPreservaValoresLiquidosDoXML(string documento, double esperado)
+        [InlineData("BPe", 81.82d, true)]
+        [InlineData("BPe", 81.82d, false)]
+        [InlineData("BPeTA", 99.70d, true)]
+        [InlineData("BPeTA", 99.70d, false)]
+        [InlineData("BPeTM", 9.90d, true)]
+        [InlineData("BPeTM", 9.90d, false)]
+        public void DesserializacaoPreservaValoresMonetariosDoXML(string documento, double esperado, bool comNovosValores)
         {
             var original = LerModelo(documento);
+            var novasTags = new[] { "vBPFinal", "vDescontoLiq", "vDescontoFinal", "vCompLiq", "vCompFinal" };
+            if (!comNovosValores)
+            {
+                foreach (var tag in novasTags)
+                {
+                    while (original.GetElementsByTagName(tag, NamespaceBPe)[0] is XmlNode campo)
+                    {
+                        campo.ParentNode.RemoveChild(campo);
+                    }
+                }
+            }
+
             XmlDocument gerado;
             switch (documento)
             {
                 case "BPe":
                     var bpe = XMLUtility.Deserializar<BPeXml.BPe>(original);
-                    Assert.Equal(esperado, bpe.InfBPe.InfValorBPe.VBPLiq);
+                    var valores = bpe.InfBPe.InfValorBPe;
+                    var componente = Assert.Single(valores.Comp);
+                    Assert.Equal(esperado, valores.VBPLiq);
+                    Assert.Equal(comNovosValores ? 82.55d : (double?)null, valores.VBPFinal);
+                    Assert.Equal(comNovosValores ? 0d : (double?)null, valores.VDescontoLiq);
+                    Assert.Equal(comNovosValores ? 0d : (double?)null, valores.VDescontoFinal);
+                    Assert.Equal(comNovosValores ? 81.82d : (double?)null, componente.VCompLiq);
+                    Assert.Equal(comNovosValores ? 82.55d : (double?)null, componente.VCompFinal);
                     gerado = bpe.GerarXML();
                     break;
                 case "BPeTA":
                     var bpeTA = XMLUtility.Deserializar<BPeTAXml.BPeTA>(original);
-                    Assert.Equal(esperado, bpeTA.InfBPe.InfValorBPe.VBPLiq);
+                    var valoresTA = bpeTA.InfBPe.InfValorBPe;
+                    var componenteTA = Assert.Single(valoresTA.Comp);
+                    Assert.Equal(esperado, valoresTA.VBPLiq);
+                    Assert.Equal(comNovosValores ? 101.23d : (double?)null, valoresTA.VBPFinal);
+                    Assert.Equal(comNovosValores ? 4.80d : (double?)null, valoresTA.VDescontoLiq);
+                    Assert.Equal(comNovosValores ? 4.87d : (double?)null, valoresTA.VDescontoFinal);
+                    Assert.Equal(comNovosValores ? 99.70d : (double?)null, componenteTA.VCompLiq);
+                    Assert.Equal(comNovosValores ? 101.23d : (double?)null, componenteTA.VCompFinal);
                     gerado = bpeTA.GerarXML();
                     break;
                 default:
                     var bpeTM = XMLUtility.Deserializar<BPeTMXml.BPeTM>(original);
-                    Assert.Equal(esperado, bpeTM.InfBPe.DetBPeTM[0].Det[0].VBPLiq);
+                    var detalhe = bpeTM.InfBPe.DetBPeTM[0].Det[0];
+                    Assert.Equal(esperado, detalhe.VBPLiq);
                     Assert.Equal(esperado, bpeTM.InfBPe.Total.VBPLiq);
+                    Assert.Equal(comNovosValores ? 10.15d : (double?)null, detalhe.VBPFinal);
+                    Assert.Equal(comNovosValores ? 10.15d : (double?)null, bpeTM.InfBPe.Total.VBPFinal);
                     gerado = bpeTM.GerarXML();
                     break;
             }
 
             Assert.Equal(original.InnerText, gerado.InnerText);
+            foreach (var tag in novasTags)
+            {
+                Assert.Equal(original.GetElementsByTagName(tag, NamespaceBPe).Count, gerado.GetElementsByTagName(tag, NamespaceBPe).Count);
+            }
+
             var schema = documento == "BPe" ? "bpe" : documento == "BPeTA" ? "bpeTA" : "bpeTM";
             Validar(original, schema);
             Validar(gerado, schema);
@@ -138,7 +175,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             modelo.InfBPe.InfValorBPe.VBPLiq = valor;
             var xml = modelo.GerarXML();
 
-            ConferirValor(xml.DocumentElement["infBPe"]["infValorBPe"], valor, "vDesconto");
+            ConferirValor(xml.DocumentElement["infBPe"]["infValorBPe"], valor, "vBPFinal");
             Assert.Equal(valor.HasValue ? 1 : 0, xml.GetElementsByTagName("vBPLiq", NamespaceBPe).Count);
             Assert.Equal(valor, XMLUtility.Deserializar<BPeXml.BPe>(xml).InfBPe.InfValorBPe.VBPLiq);
             Validar(xml, "bpe");
@@ -155,7 +192,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             modelo.InfBPe.InfValorBPe.VBPLiq = valor;
             var xml = modelo.GerarXML();
 
-            ConferirValor(xml.DocumentElement["infBPe"]["infValorBPe"], valor, "vDesconto");
+            ConferirValor(xml.DocumentElement["infBPe"]["infValorBPe"], valor, "vBPFinal");
             Assert.Equal(valor.HasValue ? 1 : 0, xml.GetElementsByTagName("vBPLiq", NamespaceBPe).Count);
             Assert.Equal(valor, XMLUtility.Deserializar<BPeTAXml.BPeTA>(xml).InfBPe.InfValorBPe.VBPLiq);
             Validar(xml, "bpeTA");
@@ -174,8 +211,8 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             var xml = modelo.GerarXML();
             var infBPe = xml.DocumentElement["infBPe"];
 
-            ConferirValor(infBPe["detBPeTM"]["det"], valor, "imp");
-            ConferirValor(infBPe["total"], valor, "ICMSTot");
+            ConferirValor(infBPe["detBPeTM"]["det"], valor, "vBPFinal");
+            ConferirValor(infBPe["total"], valor, "vBPFinal");
             Assert.Equal(valor.HasValue ? 2 : 0, xml.GetElementsByTagName("vBPLiq", NamespaceBPe).Count);
             var lido = XMLUtility.Deserializar<BPeTMXml.BPeTM>(xml);
             Assert.Equal(valor, lido.InfBPe.DetBPeTM[0].Det[0].VBPLiq);
@@ -190,6 +227,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             var modelo = XMLUtility.Deserializar<BPeTMXml.BPeTM>(LerModelo("BPeTM"));
             var primeiro = modelo.InfBPe.DetBPeTM[0].Det[0];
             primeiro.VBPLiq = 0;
+            primeiro.VBPFinalField = "0.00";
             modelo.InfBPe.DetBPeTM[0].Det.Add(new BPeTMXml.Det
             {
                 NViagem = 2,
@@ -197,6 +235,7 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                 QPass = primeiro.QPass,
                 VBP = primeiro.VBP,
                 VBPLiq = 9.90,
+                VBPFinal = 10.15,
                 Imp = primeiro.Imp,
                 Comp = primeiro.Comp
             });
@@ -209,6 +248,9 @@ namespace Unimake.DFe.Test.BPe.Serializacao
             Assert.Equal(0d, lido.InfBPe.DetBPeTM[0].Det[0].VBPLiq);
             Assert.Equal(9.90d, lido.InfBPe.DetBPeTM[0].Det[1].VBPLiq);
             Assert.Equal(9.90d, lido.InfBPe.Total.VBPLiq);
+            Assert.Equal(0d, lido.InfBPe.DetBPeTM[0].Det[0].VBPFinal);
+            Assert.Equal(10.15d, lido.InfBPe.DetBPeTM[0].Det[1].VBPFinal);
+            Assert.Equal(10.15d, lido.InfBPe.Total.VBPFinal);
             Validar(xml, "bpeTM");
         }
 
@@ -231,6 +273,8 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                 xml = processado.GerarXML();
                 var lido = XMLUtility.Deserializar<BPeXml.BPeProc>(xml);
                 Assert.Equal(81.82d, lido.BPe.InfBPe.InfValorBPe.VBPLiq);
+                Assert.Equal(82.55d, lido.BPe.InfBPe.InfValorBPe.VBPFinal);
+                Assert.Equal(82.55d, lido.BPe.InfBPe.InfValorBPe.Comp[0].VCompFinal);
                 Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
                 Validar(xml, "procBPe");
             }
@@ -246,6 +290,8 @@ namespace Unimake.DFe.Test.BPe.Serializacao
                 var lido = XMLUtility.Deserializar<BPeTMXml.BPeTMProc>(xml);
                 Assert.Equal(9.90d, lido.BPeTM.InfBPe.DetBPeTM[0].Det[0].VBPLiq);
                 Assert.Equal(9.90d, lido.BPeTM.InfBPe.Total.VBPLiq);
+                Assert.Equal(10.15d, lido.BPeTM.InfBPe.DetBPeTM[0].Det[0].VBPFinal);
+                Assert.Equal(10.15d, lido.BPeTM.InfBPe.Total.VBPFinal);
                 Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
                 Validar(xml, "procBPeTM");
             }

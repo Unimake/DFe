@@ -59,12 +59,17 @@
     <infValorBPe>
       <vBP>100.00</vBP>
       <vBPLiq>99.70</vBPLiq>
-      <vDesconto>0.00</vDesconto>
-      <vPgto>100.00</vPgto>
+      <vBPFinal>101.23</vBPFinal>
+      <vDesconto>5.00</vDesconto>
+      <vDescontoLiq>4.80</vDescontoLiq>
+      <vDescontoFinal>4.87</vDescontoFinal>
+      <vPgto>95.00</vPgto>
       <vTroco>0.00</vTroco>
       <Comp>
         <tpComp>01</tpComp>
         <vComp>100.00</vComp>
+        <vCompLiq>99.70</vCompLiq>
+        <vCompFinal>101.23</vCompFinal>
       </Comp>
     </infValorBPe>
     <imp>

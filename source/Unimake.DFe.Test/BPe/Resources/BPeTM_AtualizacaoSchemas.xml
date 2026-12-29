@@ -38,6 +38,7 @@
         <qPass>1</qPass>
         <vBP>10.00</vBP>
         <vBPLiq>9.90</vBPLiq>
+        <vBPFinal>10.15</vBPFinal>
         <imp>
           <ICMS>
             <ICMS00>
@@ -105,6 +106,7 @@
       <qPass>1</qPass>
       <vBP>10.00</vBP>
       <vBPLiq>9.90</vBPLiq>
+      <vBPFinal>10.15</vBPFinal>
       <ICMSTot>
         <vBC>10.00</vBC>
         <vICMS>1.80</vICMS>
