@@ -28,7 +28,7 @@ namespace Unimake.DFe.Test.CTe.Serializacao
 
         [Theory]
         [Trait("DFe", "CTe")]
-        [InlineData("412140", "evTributacaoSN", "evTributacaoSN")]
+        [InlineData("412140", "evTribSN", "evTributacaoSN")]
         [InlineData("412141", "evCancTribSN", "evCancTributacaoSN")]
         public void ModelosPreservamTodosOsCamposEValidamSchema(string codigo, string raiz, string schema)
         {
@@ -91,14 +91,25 @@ namespace Unimake.DFe.Test.CTe.Serializacao
             Assert.Equal(1, xml.GetElementsByTagName("pIBSSN", NS).Count);
             Assert.Equal("0.00", xml.GetElementsByTagName("pIBSSN", NS)[0].InnerText);
             Assert.Equal(0, xml.GetElementsByTagName("vCBSSNTot", NS).Count);
-            var grupo = xml.GetElementsByTagName("evTributacaoSN", NS)[0];
+            var grupo = xml.DocumentElement["infEvento", NS]["detEvento", NS]["evTribSN", NS];
             Assert.Equal(new[] { "descEvento", "nProt" }, grupo.ChildNodes.Cast<XmlNode>().Take(2).Select(n => n.LocalName));
             Assert.Equal("gTotalSN", grupo.LastChild.LocalName);
             Assert.All(grupo.ChildNodes.Cast<XmlNode>(), n => Assert.Equal(NS, n.NamespaceURI));
             var item = xml.GetElementsByTagName("gTribItemSN", NS)[0];
             Assert.Equal(new[] { "vRBSNItem", "tpRBSN", "pIBSSN", "vIBSSN" }, item.ChildNodes.Cast<XmlNode>().Select(n => n.LocalName));
             Assert.Equal(xml.InnerText, XMLUtility.Deserializar<EventoCTe>(xml).GerarXML().InnerText);
-            Validar(xml, "evTributacaoSN", "evTributacaoSN");
+            Validar(xml, "evTribSN", "evTributacaoSN");
+        }
+
+        [Fact]
+        [Trait("DFe", "CTe")]
+        public void EventoComNomeAnteriorDoDetalheERejeitado()
+        {
+            var original = File.ReadAllText(Caminho("412140"));
+            var legado = original.Replace("<evTribSN>", "<evTributacaoSN>")
+                                 .Replace("</evTribSN>", "</evTributacaoSN>");
+            var erro = Assert.Throws<XmlException>(() => XMLUtility.Deserializar<EventoCTe>(legado));
+            Assert.Contains("<evTribSN>", erro.Message);
         }
 
         [Theory]

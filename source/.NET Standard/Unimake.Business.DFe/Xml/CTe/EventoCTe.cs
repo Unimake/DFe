@@ -4159,6 +4159,7 @@ namespace Unimake.Business.DFe.Xml.CTe
     public class DetEventoTributacaoSN : EventoDetalhe
     {
         private const string NamespaceEvento = "http://www.portalfiscal.inf.br/cte";
+        private const string NomeElemento = "evTribSN";
         private static readonly XmlSerializer SerializadorItem = new XmlSerializer(typeof(GTribItemSN),
             new XmlRootAttribute("gTribItemSN") { Namespace = NamespaceEvento });
         private static readonly XmlSerializer SerializadorTotal = new XmlSerializer(typeof(GTotalSN),
@@ -4210,8 +4211,13 @@ namespace Unimake.Business.DFe.Xml.CTe
                 detalhe = XElement.Load(reader);
             }
             XmlReader.Read();
-            XNamespace ns = "http://www.portalfiscal.inf.br/cte";
-            var evento = detalhe.Element(ns + "evTributacaoSN");
+            XNamespace ns = NamespaceEvento;
+            var evento = detalhe.Element(ns + NomeElemento);
+            if (evento == null)
+            {
+                throw new XmlException($"A tag <{NomeElemento}> é obrigatória em <detEvento> para o evento 412140.");
+            }
+
             DescEvento = (string)evento.Element(ns + "descEvento");
             NProt = (string)evento.Element(ns + "nProt");
             GTribItemSN = new List<GTribItemSN>();
@@ -4245,7 +4251,7 @@ namespace Unimake.Business.DFe.Xml.CTe
         public override void WriteXml(XmlWriter writer)
         {
             base.WriteXml(writer);
-            writer.WriteStartElement("evTributacaoSN", "http://www.portalfiscal.inf.br/cte");
+            writer.WriteStartElement(NomeElemento, NamespaceEvento);
             writer.WriteElementString("descEvento", DescEvento);
             writer.WriteElementString("nProt", NProt);
             if (GTribItemSN != null)
