@@ -672,6 +672,25 @@ namespace Unimake.Business.DFe.Xml.BPe
             set => VBPLiq = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Valor total do bilhete acrescido de IBS e CBS. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VBPFinal { get; set; }
+
+        /// <summary>
+        /// Valor de vBPFinal formatado para o XML.
+        /// </summary>
+        [XmlElement("vBPFinal")]
+        public string VBPFinalField
+        {
+            get => BPeFormat.Format2(VBPFinal);
+            set => VBPFinal = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
+        }
+
         [XmlIgnore]
         public double VDesconto { get; set; }
 
@@ -680,6 +699,44 @@ namespace Unimake.Business.DFe.Xml.BPe
         {
             get => BPeFormat.Format2(VDesconto);
             set => VDesconto = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor líquido do desconto concedido, sem tributos. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VDescontoLiq { get; set; }
+
+        /// <summary>
+        /// Valor de vDescontoLiq formatado para o XML.
+        /// </summary>
+        [XmlElement("vDescontoLiq")]
+        public string VDescontoLiqField
+        {
+            get => BPeFormat.Format2(VDescontoLiq);
+            set => VDescontoLiq = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor final do desconto concedido, incluindo IBS e CBS quando aplicáveis. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VDescontoFinal { get; set; }
+
+        /// <summary>
+        /// Valor de vDescontoFinal formatado para o XML.
+        /// </summary>
+        [XmlElement("vDescontoFinal")]
+        public string VDescontoFinalField
+        {
+            get => BPeFormat.Format2(VDescontoFinal);
+            set => VDescontoFinal = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
         }
 
         [XmlIgnore]
@@ -748,6 +805,44 @@ namespace Unimake.Business.DFe.Xml.BPe
         {
             get => BPeFormat.Format2(VComp);
             set => VComp = Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor líquido do componente, sem tributos. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VCompLiq { get; set; }
+
+        /// <summary>
+        /// Valor de vCompLiq formatado para o XML.
+        /// </summary>
+        [XmlElement("vCompLiq")]
+        public string VCompLiqField
+        {
+            get => BPeFormat.Format2(VCompLiq);
+            set => VCompLiq = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor do componente acrescido de IBS e CBS. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VCompFinal { get; set; }
+
+        /// <summary>
+        /// Valor de vCompFinal formatado para o XML.
+        /// </summary>
+        [XmlElement("vCompFinal")]
+        public string VCompFinalField
+        {
+            get => BPeFormat.Format2(VCompFinal);
+            set => VCompFinal = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
         }
     }
 

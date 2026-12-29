@@ -576,6 +576,25 @@ namespace Unimake.Business.DFe.Xml.BPeTM
             set => VBPLiq = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
         }
 
+        /// <summary>
+        /// Valor total do bilhete acrescido de IBS e CBS. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VBPFinal { get; set; }
+
+        /// <summary>
+        /// Valor de vBPFinal formatado para o XML.
+        /// </summary>
+        [XmlElement("vBPFinal")]
+        public string VBPFinalField
+        {
+            get => BPeFormat.Format2(VBPFinal);
+            set => VBPFinal = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
+        }
+
         [XmlElement("imp")]
         public Imp Imp { get; set; }
 
@@ -1422,6 +1441,25 @@ namespace Unimake.Business.DFe.Xml.BPeTM
         {
             get => VBPLiq.HasValue ? BPeFormat.Format2(VBPLiq.Value) : null;
             set => VBPLiq = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
+        }
+
+        /// <summary>
+        /// Valor total do bilhete acrescido de IBS e CBS. Nulo quando não informado.
+        /// </summary>
+        [XmlIgnore]
+#if INTEROP
+        [ComVisible(false)]
+#endif
+        public double? VBPFinal { get; set; }
+
+        /// <summary>
+        /// Valor de vBPFinal formatado para o XML.
+        /// </summary>
+        [XmlElement("vBPFinal")]
+        public string VBPFinalField
+        {
+            get => BPeFormat.Format2(VBPFinal);
+            set => VBPFinal = string.IsNullOrWhiteSpace(value) ? (double?)null : Converter.ToDouble(value);
         }
 
         [XmlElement("ICMSTot")]
