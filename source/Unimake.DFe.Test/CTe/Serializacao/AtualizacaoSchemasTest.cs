@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Xml;
 using Unimake.Business.DFe;
 using Unimake.Business.DFe.Servicos;
@@ -11,6 +13,25 @@ namespace Unimake.DFe.Test.CTe.Serializacao
     public class AtualizacaoSchemasTest
     {
         private const string NamespaceCTe = "http://www.portalfiscal.inf.br/cte";
+
+#if INTEROP
+        [Theory]
+        [Trait("DFe", "CTe")]
+        [InlineData(typeof(Unimake.Business.DFe.Xml.CTe.VPrest), "get_GetCompCount")]
+        [InlineData(typeof(Unimake.Business.DFe.Xml.CTeOS.VPrest), "get_GetCompCount")]
+        [InlineData(typeof(Unimake.Business.DFe.Xml.CTeSimp.Det), "get_GetInfDocAntCount")]
+        [InlineData(typeof(Unimake.Business.DFe.Xml.CTeSimp.Total), "ShouldSerializeVTotDFeField")]
+        public void CamposNovosSaoExpostosDepoisDosMembrosComExistentes(Type tipo, string ultimoMembroExistente)
+        {
+            var membros = tipo.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+            var ultimo = Assert.Single(membros, membro => membro.Name == ultimoMembroExistente);
+            var membrosNovos = membros.Where(membro =>
+                membro.Name.Contains("VTPrestFinal") || membro.Name.Contains("VRecLiq") || membro.Name.Contains("VRecFinal"));
+
+            Assert.Equal(15, membrosNovos.Count());
+            Assert.All(membrosNovos, membro => Assert.True(membro.MetadataToken > ultimo.MetadataToken, membro.Name));
+        }
+#endif
 
         private static Unimake.Business.DFe.Xml.CTe.CTe LerModelo() => XMLUtility.Deserializar<Unimake.Business.DFe.Xml.CTe.CTe>(File.ReadAllText(@"..\..\..\CTe\Resources\CTe_AtualizacaoSchemas.xml"));
 
@@ -146,6 +167,51 @@ namespace Unimake.DFe.Test.CTe.Serializacao
             Assert.Equal(valor.ToString("F2", System.Globalization.CultureInfo.InvariantCulture), grupo.FirstChild.InnerText);
             Assert.Equal(valor, XMLUtility.Deserializar<Unimake.Business.DFe.Xml.CTe.CTe>(xml).InfCTe.Imp.ICMS.GICMSPrevistoPagtoAntecip.VICMSPrevisto);
             Validar(xml);
+        }
+
+        [Theory]
+        [Trait("DFe", "CTe")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ValoresDaPrestacaoEDosComponentesSeguemOSchema(bool informar)
+        {
+            var modelo = LerModelo();
+            var prestacao = modelo.InfCTe.VPrest;
+            var componente = new Unimake.Business.DFe.Xml.CTe.Comp { XNome = "FRETE", VComp = 104.76 };
+            prestacao.Comp = new() { componente };
+            if (informar)
+            {
+                prestacao.VTPrestFinal = 113.78;
+                prestacao.VRecLiq = 100.25;
+                prestacao.VRecFinal = 113.78;
+                componente.VCompLiq = 0;
+                componente.VCompFinal = 113.78;
+            }
+
+            var xml = modelo.GerarXML();
+            Validar(xml);
+            var grupo = xml.DocumentElement["infCte", NamespaceCTe]["vPrest", NamespaceCTe];
+            var valores = informar
+                ? new[] { "vTPrest", "vTPrestLiq", "vTPrestFinal", "vRec", "vRecLiq", "vRecFinal", "Comp" }
+                : new[] { "vTPrest", "vTPrestLiq", "vRec", "Comp" };
+            var camposComp = informar
+                ? new[] { "xNome", "vComp", "vCompLiq", "vCompFinal" }
+                : new[] { "xNome", "vComp" };
+            Assert.Equal(valores, grupo.ChildNodes.Cast<XmlElement>().Select(n => n.LocalName));
+            var compXml = grupo["Comp", NamespaceCTe];
+            Assert.Equal(camposComp, compXml.ChildNodes.Cast<XmlElement>().Select(n => n.LocalName));
+            if (informar)
+            {
+                Assert.Equal("0.00", compXml["vCompLiq", NamespaceCTe].InnerText);
+            }
+
+            var lido = XMLUtility.Deserializar<Unimake.Business.DFe.Xml.CTe.CTe>(xml).InfCTe.VPrest;
+            Assert.Equal(prestacao.VTPrestFinal, lido.VTPrestFinal);
+            Assert.Equal(prestacao.VRecLiq, lido.VRecLiq);
+            Assert.Equal(prestacao.VRecFinal, lido.VRecFinal);
+            var compLido = Assert.Single(lido.Comp);
+            Assert.Equal(componente.VCompLiq, compLido.VCompLiq);
+            Assert.Equal(componente.VCompFinal, compLido.VCompFinal);
         }
 
         [Theory]

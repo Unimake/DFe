@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Xml;
 using Unimake.Business.DFe;
 using Unimake.Business.DFe.Servicos;
@@ -81,6 +82,61 @@ namespace Unimake.DFe.Test.CTeSimp.Serializacao
             Assert.Equal(valorEsperado, lido.InfCTe.Det[0].VPrestLiq);
             Assert.Equal(valorEsperado, lido.InfCTe.Total.VTPrestLiq);
             Validar(xml);
+        }
+
+        [Theory]
+        [Trait("DFe", "CTeSimp")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ValoresDoDetalheEDosTotaisSeguemOSchema(bool informar)
+        {
+            var modelo = LerModelo();
+            var det = modelo.InfCTe.Det[0];
+            var comp = Assert.Single(det.Comp);
+            var total = modelo.InfCTe.Total;
+            total.VTotDFe = 341.34;
+            if (informar)
+            {
+                det.VTPrestFinal = 113.78;
+                det.VRecLiq = 100.25;
+                det.VRecFinal = 113.78;
+                comp.VCompLiq = 100.25;
+                comp.VCompFinal = 113.78;
+                total.VTPrestFinal = 341.34;
+                total.VRecLiq = 300.75;
+                total.VRecFinal = 341.34;
+            }
+
+            var xml = modelo.GerarXML();
+            Validar(xml);
+            var infCte = xml.DocumentElement["infCte", NamespaceCTe];
+            var detXml = infCte["det", NamespaceCTe];
+            var nomesDet = informar
+                ? new[] { "vPrest", "vPrestLiq", "vTPrestFinal", "vRec", "vRecLiq", "vRecFinal", "Comp", "IBSCBS" }
+                : new[] { "vPrest", "vPrestLiq", "vRec", "Comp", "IBSCBS" };
+            var nosDet = detXml.ChildNodes.Cast<XmlElement>().SkipWhile(n => n.LocalName != "vPrest").Take(nomesDet.Length);
+            Assert.Equal(nomesDet, nosDet.Select(n => n.LocalName));
+            var compXml = detXml["Comp", NamespaceCTe];
+            var nomesComp = informar
+                ? new[] { "xNome", "vComp", "vCompLiq", "vCompFinal" }
+                : new[] { "xNome", "vComp" };
+            Assert.Equal(nomesComp, compXml.ChildNodes.Cast<XmlElement>().Select(n => n.LocalName));
+            var nomesTotal = informar
+                ? new[] { "vTPrest", "vTPrestLiq", "vTPrestFinal", "vTRec", "vRecLiq", "vRecFinal", "IBSCBSTot", "vTotDFe" }
+                : new[] { "vTPrest", "vTPrestLiq", "vTRec", "IBSCBSTot", "vTotDFe" };
+            Assert.Equal(nomesTotal, infCte["total", NamespaceCTe].ChildNodes.Cast<XmlElement>().Select(n => n.LocalName));
+            Assert.Equal(informar ? 2 : 0, xml.GetElementsByTagName("vTPrestFinal", NamespaceCTe).Count);
+
+            var lido = XMLUtility.Deserializar<ModeloCTeSimp>(xml).InfCTe;
+            Assert.Equal(det.VTPrestFinal, lido.Det[0].VTPrestFinal);
+            Assert.Equal(det.VRecLiq, lido.Det[0].VRecLiq);
+            Assert.Equal(det.VRecFinal, lido.Det[0].VRecFinal);
+            var compLido = Assert.Single(lido.Det[0].Comp);
+            Assert.Equal(comp.VCompLiq, compLido.VCompLiq);
+            Assert.Equal(comp.VCompFinal, compLido.VCompFinal);
+            Assert.Equal(total.VTPrestFinal, lido.Total.VTPrestFinal);
+            Assert.Equal(total.VRecLiq, lido.Total.VRecLiq);
+            Assert.Equal(total.VRecFinal, lido.Total.VRecFinal);
         }
 
         [Theory]
