@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Xml;
 using Unimake.Business.DFe;
 using Unimake.Business.DFe.Servicos;
@@ -18,7 +19,26 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
         private const string NamespaceNF3e = "http://www.portalfiscal.inf.br/nf3e";
         private const string ArquivoModelo = @"..\..\..\NF3e\Resources\NF3e_AtualizacaoSchemas.xml";
         private const string CaminhoItem = "/n:NF3e/n:infNF3e/n:NFdet/n:det/n:detItem";
+        private const string CaminhoProduto = CaminhoItem + "/n:prod";
+        private const string CaminhoTotal = "/n:NF3e/n:infNF3e/n:total";
         private const string CaminhoTotalIBSCBS = "/n:NF3e/n:infNF3e/n:total/n:IBSCBSTot";
+
+#if INTEROP
+        [Theory]
+        [Trait("DFe", "NF3e")]
+        [InlineData(typeof(Prod), 10)]
+        [InlineData(typeof(Total), 5)]
+        public void CamposFinaisSucedemMembrosComExistentes(Type tipo, int quantidadeEsperada)
+        {
+            var membros = tipo.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .OrderBy(membro => membro.MetadataToken)
+                .ToArray();
+            var novos = membros.Where(membro => membro.Name.Contains("VItemFinal") || membro.Name.Contains("VProdFinal"));
+
+            Assert.Equal(quantidadeEsperada, novos.Count());
+            Assert.Equal(membros.TakeLast(quantidadeEsperada), novos);
+        }
+#endif
 
         private static ModeloNF3e LerModelo() => XMLUtility.Deserializar<ModeloNF3e>(File.ReadAllText(ArquivoModelo));
 
@@ -124,6 +144,104 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
             }
             Assert.Equal(valorEsperado, XMLUtility.Deserializar<ModeloNF3e>(xml).InfNF3e.Total.VProdLiq);
             Validar(xml);
+        }
+
+        [Theory]
+        [Trait("DFe", "NF3e")]
+        [InlineData(null, null)]
+        [InlineData("0.00", "1234567890123.1234567891")]
+        [InlineData("1234567890123.1234567891", "0.00")]
+        public void ValoresFinaisDoItemPreservamAusenciaZeroPrecisaoEOrdem(string valorUnitario, string valorProduto)
+        {
+            var modelo = LerModelo();
+            decimal? unitario = valorUnitario == null ? (decimal?)null : decimal.Parse(valorUnitario, CultureInfo.InvariantCulture);
+            decimal? produto = valorProduto == null ? (decimal?)null : decimal.Parse(valorProduto, CultureInfo.InvariantCulture);
+#if INTEROP
+            var unitarioEsperado = unitario ?? -1;
+            var produtoEsperado = produto ?? -1;
+#else
+            var unitarioEsperado = unitario;
+            var produtoEsperado = produto;
+#endif
+            Item(modelo).Prod.VItemFinal = unitarioEsperado;
+            Item(modelo).Prod.VProdFinal = produtoEsperado;
+
+            var xml = modelo.GerarXML();
+            var campoUnitario = Selecionar(xml, CaminhoProduto + "/n:vItemFinal");
+            var campoProduto = Selecionar(xml, CaminhoProduto + "/n:vProdFinal");
+            Assert.Equal(valorUnitario, campoUnitario?.InnerText);
+            Assert.Equal(valorProduto, campoProduto?.InnerText);
+            if (campoUnitario != null)
+            {
+                Assert.Equal("vProdLiq", campoUnitario.PreviousSibling.LocalName);
+                Assert.Same(campoProduto, campoUnitario.NextSibling);
+                Assert.Equal("indDevolucao", campoProduto.NextSibling.LocalName);
+            }
+            Assert.Null(Selecionar(xml, "//n:detItemAnt//n:vItemFinal | //n:detItemAnt//n:vProdFinal"));
+            Assert.Null(Selecionar(xml, CaminhoTotal + "/n:vProdFinal"));
+            Validar(xml);
+
+            var lido = XMLUtility.Deserializar<ModeloNF3e>(xml);
+            Assert.Equal(unitarioEsperado, Item(lido).Prod.VItemFinal);
+            Assert.Equal(produtoEsperado, Item(lido).Prod.VProdFinal);
+            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
+        }
+
+        [Theory]
+        [Trait("DFe", "NF3e")]
+        [InlineData(null)]
+        [InlineData("0.00")]
+        [InlineData("1234567890123.1234567891")]
+        public void TotalFinalPreservaAusenciaZeroPrecisaoEOrdem(string valor)
+        {
+            var modelo = LerModelo();
+            decimal? numero = valor == null ? (decimal?)null : decimal.Parse(valor, CultureInfo.InvariantCulture);
+#if INTEROP
+            var esperado = numero ?? -1;
+#else
+            var esperado = numero;
+#endif
+            modelo.InfNF3e.Total.VProdFinal = esperado;
+
+            var xml = modelo.GerarXML();
+            var campo = Selecionar(xml, CaminhoTotal + "/n:vProdFinal");
+            Assert.Equal(valor, campo?.InnerText);
+            if (campo != null)
+            {
+                Assert.Equal("vProdLiq", campo.PreviousSibling.LocalName);
+                Assert.Equal("ICMSTot", campo.NextSibling.LocalName);
+            }
+            Assert.Null(Selecionar(xml, CaminhoProduto + "/n:vProdFinal"));
+            Validar(xml);
+
+            var lido = XMLUtility.Deserializar<ModeloNF3e>(xml);
+            Assert.Equal(esperado, lido.InfNF3e.Total.VProdFinal);
+            Assert.Equal(xml.InnerText, lido.GerarXML().InnerText);
+        }
+
+        [Theory]
+        [Trait("DFe", "NF3e")]
+        [InlineData(true, "vItemFinal", "vProdFinal")]
+        [InlineData(false, "vProdFinal", "vItemFinal")]
+        public void SchemaRejeitaParFinalIncompleto(bool informarUnitario, string campoInformado, string outroCampo)
+        {
+            var modelo = LerModelo();
+            if (informarUnitario)
+            {
+                Item(modelo).Prod.VItemFinal = 0m;
+            }
+            else
+            {
+                Item(modelo).Prod.VProdFinal = 0m;
+            }
+
+            var xml = modelo.GerarXML();
+            Assert.Equal("0.00", Selecionar(xml, CaminhoProduto + "/n:" + campoInformado)?.InnerText);
+            Assert.Null(Selecionar(xml, CaminhoProduto + "/n:" + outroCampo));
+            var validador = new ValidarSchema();
+            validador.Validar(xml, "NF3e.nf3e_v1.00.xsd", NamespaceNF3e);
+            Assert.False(validador.Success);
+            Assert.Contains("vProdFinal", validador.ErrorMessage);
         }
 
         [Theory]
@@ -318,6 +436,9 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
         public void DocumentoProcessadoPreservaNovosCamposEValidaSchemaRaiz()
         {
             var nf3e = LerModelo();
+            Item(nf3e).Prod.VItemFinal = 90.1234567891m;
+            Item(nf3e).Prod.VProdFinal = 91.1234567892m;
+            nf3e.InfNF3e.Total.VProdFinal = 92.1234567893m;
             nf3e.InfNF3e.Total.IBSCBSTot.GTribSN = new GTribSNTot { VIBSSN = 12.34d, VCBSSN = 56.78d };
             var processado = new NF3eProc
             {
@@ -350,6 +471,9 @@ namespace Unimake.DFe.Test.NF3e.Serializacao
             Validar(xml, "NF3e.procNF3e_v1.00.xsd");
             var lido = XMLUtility.Deserializar<NF3eProc>(xml);
             Assert.Equal(80.1234567891m, Item(lido.NF3e).Prod.VItemLiq);
+            Assert.Equal(90.1234567891m, Item(lido.NF3e).Prod.VItemFinal);
+            Assert.Equal(91.1234567892m, Item(lido.NF3e).Prod.VProdFinal);
+            Assert.Equal(92.1234567893m, lido.NF3e.InfNF3e.Total.VProdFinal);
             Assert.Equal(18.25d, Item(lido.NF3e).Imposto.GICMSPrevistoPagtoAntecip.VICMSPrevisto);
             Assert.Equal(0.90d, Item(lido.NF3e).GProcRef.GIBSCBS.VCBS);
             Assert.Equal(12.34d, lido.NF3e.InfNF3e.Total.IBSCBSTot.GTribSN.VIBSSN);
