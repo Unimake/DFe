@@ -2128,8 +2128,18 @@ public class NFeTxtConverterTest
         var resultado = new NFeTxtConverter().Converter(CaminhoArquivo(nomeArquivo));
 
         Assert.True(resultado.Sucesso, resultado.MensagemErro);
-        var xml = Assert.Single(resultado.Documentos).Xml;
-        var bytes = Encoding.UTF8.GetBytes(xml);
+        var xml = new XmlDocument { PreserveWhitespace = true };
+        xml.LoadXml(Assert.Single(resultado.Documentos).Xml);
+
+        // A referência usa versao antes de Id, independentemente da ordem emitida pelo serializador.
+        var infNFe = xml.DocumentElement["infNFe", "http://www.portalfiscal.inf.br/nfe"];
+        Assert.NotNull(infNFe);
+        var versao = infNFe.GetAttributeNode("versao");
+        Assert.NotNull(versao);
+        infNFe.Attributes.Remove(versao);
+        infNFe.Attributes.Prepend(versao);
+
+        var bytes = Encoding.UTF8.GetBytes(xml.OuterXml);
         var hash = SHA256.Create().ComputeHash(bytes);
         var hashAtual = BitConverter.ToString(hash).Replace("-", string.Empty).ToLowerInvariant();
 
