@@ -689,6 +689,18 @@ namespace Unimake.Business.DFe.Xml.NFGas
         [XmlElement("vProdLiq")]
         public string VProdLiq { get; set; }
 
+        /// <summary>
+        /// Valor unitário bruto do item acrescido de IBS e CBS. Informar em conjunto com VProdFinal.
+        /// </summary>
+        [XmlElement("vItemFinal")]
+        public string VItemFinal { get; set; }
+
+        /// <summary>
+        /// Valor bruto total do item acrescido de IBS e CBS. Informar em conjunto com VItemFinal.
+        /// </summary>
+        [XmlElement("vProdFinal")]
+        public string VProdFinal { get; set; }
+
         [XmlElement("indDevolucao")]
         public string IndDevolucao { get; set; }
 
@@ -716,6 +728,16 @@ namespace Unimake.Business.DFe.Xml.NFGas
         /// Indica se o valor total líquido do item deve ser serializado.
         /// </summary>
         public bool ShouldSerializeVProdLiq() => !string.IsNullOrEmpty(VProdLiq);
+
+        /// <summary>
+        /// Indica se o valor unitário final do item deve ser serializado.
+        /// </summary>
+        public bool ShouldSerializeVItemFinal() => !string.IsNullOrEmpty(VItemFinal);
+
+        /// <summary>
+        /// Indica se o valor total final do item deve ser serializado.
+        /// </summary>
+        public bool ShouldSerializeVProdFinal() => !string.IsNullOrEmpty(VProdFinal);
 
         public bool ShouldSerializeIndDevolucao() => !string.IsNullOrEmpty(IndDevolucao);
     }
@@ -1620,6 +1642,12 @@ namespace Unimake.Business.DFe.Xml.NFGas
         [XmlElement("vProdLiq")]
         public string VProdLiq { get; set; }
 
+        /// <summary>
+        /// Soma dos valores dos produtos e serviços acrescidos de IBS e CBS.
+        /// </summary>
+        [XmlElement("vProdFinal")]
+        public string VProdFinal { get; set; }
+
         [XmlElement("ICMSTot")]
         public ICMSTot ICMSTot { get; set; }
 
@@ -1648,6 +1676,11 @@ namespace Unimake.Business.DFe.Xml.NFGas
         /// Indica se o valor total líquido dos produtos e serviços deve ser serializado.
         /// </summary>
         public bool ShouldSerializeVProdLiq() => !string.IsNullOrEmpty(VProdLiq);
+
+        /// <summary>
+        /// Indica se o valor total final dos produtos e serviços deve ser serializado.
+        /// </summary>
+        public bool ShouldSerializeVProdFinal() => !string.IsNullOrEmpty(VProdFinal);
     }
 
     public class ICMSTot
