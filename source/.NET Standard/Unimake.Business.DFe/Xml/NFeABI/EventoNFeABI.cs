@@ -155,11 +155,6 @@ namespace Unimake.Business.DFe.Xml.NFeABI
                 ThrowHelper.Instance.Throw(new ValidatorDFeException("O evento da NFeABI deve informar exatamente um autor: CNPJ ou CPF."));
             }
 
-            if (NSeqEvento != 1)
-            {
-                ThrowHelper.Instance.Throw(new ValidatorDFeException("A tag nSeqEvento da NFeABI deve ser igual a 1. Valor informado: " + NSeqEvento + "."));
-            }
-
             if (string.IsNullOrWhiteSpace(ChNFeABI) || ChNFeABI.Length != 44)
             {
                 ThrowHelper.Instance.Throw(new ValidatorDFeException("A tag chNFeABI do evento deve conter 44 caracteres."));

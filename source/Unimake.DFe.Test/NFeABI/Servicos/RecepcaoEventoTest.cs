@@ -27,14 +27,16 @@ namespace Unimake.DFe.Test.NFeABI.Servicos
         private const string Endpoint = "https://homologacao.nfeabi.fazenda.pr.gov.br/nfeabi/NFeABIRecepcaoEvento";
 
         [Theory]
-        [InlineData("cancelamento", 110111)]
-        [InlineData("pagamento-parcela", 112310)]
-        [InlineData("pagamento-complementar", 112310)]
-        [InlineData("desfazimento-alienacao", 112320)]
-        [InlineData("apropriacao-credito", 211310)]
-        public void PreparaEAssinaEventosComOContratoPublicado(string nome, int codigoEvento)
+        [InlineData("cancelamento", 110111, 2)]
+        [InlineData("pagamento-parcela", 112310, 1)]
+        [InlineData("pagamento-parcela", 112310, 2)]
+        [InlineData("pagamento-complementar", 112310, 3)]
+        [InlineData("desfazimento-alienacao", 112320, 27)]
+        [InlineData("apropriacao-credito", 211310, 999)]
+        public void PreparaEAssinaEventosComOContratoPublicado(string nome, int codigoEvento, int sequencia)
         {
             var evento = CarregarEvento(nome);
+            evento.InfEvento.NSeqEvento = sequencia;
             evento.Signature = null;
             using var certificado = CriarCertificado();
             var configuracao = new Configuracao { CertificadoDigital = certificado };
@@ -66,6 +68,9 @@ namespace Unimake.DFe.Test.NFeABI.Servicos
             Assert.Equal("#" + evento.InfEvento.Id, referencia.Uri);
             Assert.True(validadorAssinatura.CheckSignature(certificado, true));
             Assert.Equal(codigoEvento, (int)servico.EventoNFeABI.InfEvento.TpEvento);
+            var infEvento = Assert.IsType<XmlElement>(xml.GetElementsByTagName("infEvento", NamespaceEvento)[0]);
+            Assert.Equal(sequencia.ToString(), infEvento["nSeqEvento", NamespaceEvento].InnerText);
+            Assert.Equal($"ID{codigoEvento}{evento.InfEvento.ChNFeABI}{sequencia:000}", infEvento.GetAttribute("Id"));
         }
 
         [Fact]
@@ -253,7 +258,7 @@ namespace Unimake.DFe.Test.NFeABI.Servicos
                 Assert.Contains(evento.InfEvento.ChNFeABI, servico.GetConteudoXMLOriginal());
                 Assert.Contains(evento.InfEvento.ChNFeABI, servico.GetConteudoXMLAssinado());
                 evento.InfEvento.ChNFeABI = "41260912345678000123770010000000021012345678";
-                evento.InfEvento.NSeqEvento = 2;
+                evento.InfEvento.CPF = "12345678901";
                 Assert.Throws<ValidatorDFeException>(() => servico.Executar(evento, configuracao));
                 Assert.Empty(servico.GetConteudoXMLOriginal());
                 Assert.Empty(servico.GetConteudoXMLAssinado());

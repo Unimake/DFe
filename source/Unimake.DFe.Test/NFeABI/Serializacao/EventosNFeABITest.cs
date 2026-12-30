@@ -86,15 +86,27 @@ namespace Unimake.DFe.Test.NFeABI.Serializacao
 
         [Fact]
         [Trait("DFe", "NFeABI")]
-        public void RejeitaTipoDeEventoIncompativelESequenciaDiferenteDeUm()
+        public void RejeitaTipoDeEventoIncompativel()
         {
             var evento = CarregarEvento("eventoNFeABI-cancelamento-valido.xml");
             evento.InfEvento.TpEvento = DFeNFeABI.TipoEventoNFeABI.PagamentoParcela;
             Assert.Throws<ValidatorDFeException>(() => evento.Validar());
+        }
 
-            evento.InfEvento.TpEvento = DFeNFeABI.TipoEventoNFeABI.Cancelamento;
-            evento.InfEvento.NSeqEvento = 2;
-            Assert.Throws<ValidatorDFeException>(() => evento.Validar());
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1000)]
+        [Trait("DFe", "NFeABI")]
+        public void RejeitaSequenciaForaDoFormatoNoSchema(int sequencia)
+        {
+            var evento = CarregarEvento("eventoNFeABI-pagamento-parcela-valido.xml");
+            evento.InfEvento.NSeqEvento = sequencia;
+            evento.Validar();
+
+            var validador = new ValidarSchema();
+            validador.Validar(evento.GerarXML(), "NFeABI.eventoNFeABI_v1.00.xsd", NamespaceNFeABI);
+            Assert.False(validador.Success);
+            Assert.Contains("nSeqEvento", validador.ErrorMessage);
         }
 
         [Fact]
