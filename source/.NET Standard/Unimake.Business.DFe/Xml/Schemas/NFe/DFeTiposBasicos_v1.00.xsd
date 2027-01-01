@@ -101,6 +101,15 @@
 			<xs:pattern value="0|0\.[0-9]{2,4}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2,4})?"/>
 		</xs:restriction>
 	</xs:simpleType>
+	<xs:simpleType name="TDec_0201RTC">
+		<xs:annotation>
+			<xs:documentation>Tipo Decimal com até 2 dígitos inteiros e 1 decimal</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:whiteSpace value="preserve"/>
+			<xs:pattern value="0|0\.[0-9]{1}|[1-9]{1}[0-9]{0,1}(\.[0-9]{1})?"/>
+		</xs:restriction>
+	</xs:simpleType>
 	<xs:simpleType name="TOperCompraGov">
 		<xs:annotation>
 			<xs:documentation>Tipo da Operação com Ente Governamental</xs:documentation>
@@ -376,46 +385,125 @@
 				</xs:annotation>
 			</xs:element>
 			<xs:element name="cClassTribIS" type="TcClassTrib"/>
-			<xs:sequence minOccurs="0">
-				<xs:element name="vBCIS" type="TDec1302RTC">
-					<xs:annotation>
-						<xs:documentation>Valor do BC</xs:documentation>
-					</xs:annotation>
-				</xs:element>
-				<xs:element name="pIS" type="TDec_0302_04RTC">
-					<xs:annotation>
-						<xs:documentation>Alíquota do Imposto Seletivo (percentual)</xs:documentation>
-					</xs:annotation>
-				</xs:element>
-				<xs:element name="adRemIS" type="TDec_0302_04RTC" minOccurs="0">
-					<xs:annotation>
-						<xs:documentation>Alíquota do Imposto Seletivo (por valor)</xs:documentation>
-					</xs:annotation>
-				</xs:element>
-				<xs:sequence minOccurs="0">
-					<xs:element name="uTrib">
-						<xs:annotation>
-							<xs:documentation>Unidade de medida apropriada especificada em Lei Ordinaria para fins de apuração do Imposto Seletivo</xs:documentation>
-						</xs:annotation>
-						<xs:simpleType>
-							<xs:restriction base="TStringRTC">
-								<xs:minLength value="1"/>
-								<xs:maxLength value="6"/>
-							</xs:restriction>
-						</xs:simpleType>
-					</xs:element>
-					<xs:element name="qTrib" type="TDec_1104OpRTC">
-						<xs:annotation>
-							<xs:documentation>Quantidade com abse no campo uTrib informado</xs:documentation>
-						</xs:annotation>
-					</xs:element>
-				</xs:sequence>
-				<xs:element name="vIS" type="TDec1302RTC">
-					<xs:annotation>
-						<xs:documentation>Valor do Imposto Seletivo calculado</xs:documentation>
-					</xs:annotation>
-				</xs:element>
-			</xs:sequence>
+			<xs:element name="gIS" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Grupo de Informações do Imposto Seletivo</xs:documentation>
+				</xs:annotation>
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="vBCIS" type="TDec1302RTC">
+							<xs:annotation>
+								<xs:documentation>Valor da Base de Cálculo do Imposto Seletivo</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="gInfAlcool" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>Grupo de Informações Bebida Alcoólica</xs:documentation>
+							</xs:annotation>
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="pAlcool" type="TDec_0201RTC">
+										<xs:annotation>
+											<xs:documentation>Percentual de teor alcoólico da bebida</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vTotalAlcoolFornecido" type="TDec1302RTC" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Volume total de fornecimento de álcool no ano-calendário anterior</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="pIS" type="TDec_0302_04RTC">
+							<xs:annotation>
+								<xs:documentation>Alíquota do Imposto Seletivo (em percentual)</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="adRemIS" type="TDec_0302_04RTC" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>Alíquota específica por unidade de medida apropriada</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:sequence minOccurs="0">
+							<xs:element name="uTrib">
+								<xs:annotation>
+									<xs:documentation>Unidade de Medida Tributável</xs:documentation>
+								</xs:annotation>
+								<xs:simpleType>
+									<xs:restriction base="TStringRTC">
+										<xs:minLength value="1"/>
+										<xs:maxLength value="6"/>
+									</xs:restriction>
+								</xs:simpleType>
+							</xs:element>
+							<xs:element name="qTrib" type="TDec_1104OpRTC">
+								<xs:annotation>
+									<xs:documentation>Quantidade Tributável</xs:documentation>
+								</xs:annotation>
+							</xs:element>
+						</xs:sequence>
+						<xs:element name="gRed" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>Grupo de informações da redução de alíquota ad valorem</xs:documentation>
+							</xs:annotation>
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="pRedAliqIS" type="TDec_0302_04RTC">
+										<xs:annotation>
+											<xs:documentation>Percentual da redução de alíquota</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="pAliqEfetIS" type="TDec_0302_04RTC">
+										<xs:annotation>
+											<xs:documentation>Alíquota Efetiva do Imposto Seletivo aplicada à Base de Cálculo (em percentual)</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="vIS" type="TDec1302RTC">
+							<xs:annotation>
+								<xs:documentation>Valor do Imposto Seletivo</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="gTribRegular" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>Grupo de informações da Tributação Regular</xs:documentation>
+							</xs:annotation>
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="CSTRegIS" type="TCST">
+										<xs:annotation>
+											<xs:documentation>Código de Situação Tributária do Imposto Seletivo</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="cClassTribRegIS" type="TcClassTrib">
+										<xs:annotation>
+											<xs:documentation>Código de Classificação Tributária do Imposto Seletivo</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="pAliqEfetRegIS" type="TDec_0302_04RTC">
+										<xs:annotation>
+											<xs:documentation>Valor da alíquota efetiva do Imposto Seletivo em percentual</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="adRemRegIS" type="TDec_0302_04RTC" minOccurs="0">
+										<xs:annotation>
+											<xs:documentation>Alíquota específica por unidade de medida apropriada</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+									<xs:element name="vTribRegIS" type="TDec1302RTC">
+										<xs:annotation>
+											<xs:documentation>Valor do Imposto Seletivo na tributação regular</xs:documentation>
+										</xs:annotation>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
 		</xs:sequence>
 	</xs:complexType>
 	<xs:complexType name="TISTot">
